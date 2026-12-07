@@ -47,6 +47,9 @@ export const IO_TYPE_COLORS: Record<Io, string> = {
   KAFKA_CONNECTION: '#E53935', // red (stream/event)
   KAFKA_CONNECTION_ID: '#C62828', // deeper red (id/handle)
 
+  ICEBERG_CONNECTION: '#1E88E5', // blue (lakehouse catalog)
+  ICEBERG_CONNECTION_ID: '#64B5F6', // lighter blue (id/handle)
+
   // Generic
   OBJECT: '#757575', // neutral grey
   PRIMITIVE: '#3F51B5', // indigo-ish (base types umbrella)

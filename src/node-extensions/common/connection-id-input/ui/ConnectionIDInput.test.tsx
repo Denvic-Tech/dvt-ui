@@ -17,6 +17,13 @@ vi.mock('@/entities/data/db-connection', () => ({
       { id: 'kafka-1', name: 'Orders Kafka', kind: 'queue', type: 'kafka' },
       { id: 'sql-1', name: 'PostgreSQL', kind: 'sql', type: 'postgres' },
       { id: 'queue-1', name: 'Other queue', kind: 'queue', type: 'rabbitmq' },
+      {
+        id: 'iceberg-1',
+        name: 'Lakehouse',
+        kind: 'lakehouse',
+        type: 'iceberg',
+      },
+      { id: 's3-1', name: 'Files', kind: 'file', type: 's3' },
     ],
   }),
 }));
@@ -48,5 +55,34 @@ describe('Kafka connection selector', () => {
     expect(onChange).toHaveBeenCalledWith(makeConst('kafka-1'));
     expect(screen.queryByText('PostgreSQL')).not.toBeInTheDocument();
     expect(screen.queryByText('Other queue')).not.toBeInTheDocument();
+  });
+});
+
+describe('Iceberg connection selector', () => {
+  it('offers only Iceberg records and emits the selected catalog ID', () => {
+    const onChange = vi.fn();
+    render(
+      <ConnectionIDInput
+        nodeId='iceberg'
+        nodeName='GetExistIcebergConnection'
+        inputDefinition={
+          {
+            type: 'ICEBERG_CONNECTION_ID',
+            attr_name: 'connection_id',
+          } as InputDefinitionModel
+        }
+        value={makeConst(null)}
+        onChange={onChange}
+        context='modal'
+        variables={[]}
+      />
+    );
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    fireEvent.click(
+      screen.getByRole('option', { name: 'Lakehouse (iceberg)' })
+    );
+    expect(onChange).toHaveBeenCalledWith(makeConst('iceberg-1'));
+    expect(screen.queryByText('Files')).not.toBeInTheDocument();
   });
 });

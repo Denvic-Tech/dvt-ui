@@ -19,6 +19,8 @@ export const IOConnectionRequiredTypeSchema = zIo.extract([
   'SMB_CONNECTION_ID',
   'KAFKA_CONNECTION_ID',
   'KAFKA_CONNECTION',
+  'ICEBERG_CONNECTION_ID',
+  'ICEBERG_CONNECTION',
   'S3_CONNECTION,FTP_CONNECTION,SMB_CONNECTION',
   'VARIABLE',
   'SIGNAL',
@@ -48,4 +50,5 @@ export const IOHasWidgetTypeSchema = zIo.extract([
   'FTP_CONNECTION_ID',
   'SMB_CONNECTION_ID',
   'KAFKA_CONNECTION_ID',
+  'ICEBERG_CONNECTION_ID',
 ]);

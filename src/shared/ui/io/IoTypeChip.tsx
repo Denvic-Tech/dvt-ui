@@ -1,10 +1,6 @@
 import React, { useMemo } from 'react';
 import { Chip, type ChipProps } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { Io } from '@/shared/gatewayClient';
-
-import { IO_TYPE_COLORS } from '@/shared/colors';
-
 import {
   Bs123,
   BsBox,
@@ -15,9 +11,12 @@ import {
   BsToggleOn,
   BsType,
 } from 'react-icons/bs';
-import { TbDecimal } from 'react-icons/tb';
-import { MdDataObject } from 'react-icons/md';
 import { LuFileSpreadsheet } from 'react-icons/lu';
+import { MdDataObject } from 'react-icons/md';
+import { TbDecimal } from 'react-icons/tb';
+
+import { IO_TYPE_COLORS } from '@/shared/colors';
+import type { Io } from '@/shared/gatewayClient';
 
 type IoTypeChipProps = {
   io: Io;
@@ -60,6 +59,8 @@ const getIoIcon = (io: Io): React.ReactElement => {
     case 'S3_CONNECTION_ID':
     case 'KAFKA_CONNECTION':
     case 'KAFKA_CONNECTION_ID':
+    case 'ICEBERG_CONNECTION':
+    case 'ICEBERG_CONNECTION_ID':
       return <BsBox />;
     case 'UNKNOWN':
     case '*':
@@ -122,4 +123,3 @@ export const IoTypeChip: React.FC<IoTypeChipProps> = ({
     />
   );
 };
-

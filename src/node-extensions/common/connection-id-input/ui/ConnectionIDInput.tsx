@@ -35,6 +35,8 @@ export const ConnectionIDInput: React.FC<NodeInputExtensionProps> = ({
             return conn.type === 'ftp';
           case 'KAFKA_CONNECTION_ID':
             return conn.kind === 'queue' && conn.type === 'kafka';
+          case 'ICEBERG_CONNECTION_ID':
+            return conn.kind === 'lakehouse' && conn.type === 'iceberg';
           case 'SMB_CONNECTION_ID':
             return conn.type === 'smbprotocol';
           default:

@@ -10,6 +10,7 @@ const CONNECTION_NODE_IO_TYPES: Io[] = [
   'FTP_CONNECTION_ID',
   'SMB_CONNECTION_ID',
   'KAFKA_CONNECTION_ID',
+  'ICEBERG_CONNECTION_ID',
 ];
 
 const ConnectionIDInputExtension: NodeExtension = {

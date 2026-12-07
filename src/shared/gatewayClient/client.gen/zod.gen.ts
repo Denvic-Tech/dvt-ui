@@ -818,6 +818,8 @@ export const zIo = z.enum([
   'SMB_CONNECTION_ID',
   'KAFKA_CONNECTION',
   'KAFKA_CONNECTION_ID',
+  'ICEBERG_CONNECTION',
+  'ICEBERG_CONNECTION_ID',
   'DATETIME',
   'TIMEDELTA',
   'OBJECT',
@@ -3597,6 +3599,187 @@ export const zHttpValidationError = z.object({
 export type HttpValidationErrorZodType = z.infer<typeof zHttpValidationError>;
 
 /**
+ * IcebergS3StorageProperties
+ */
+export const zIcebergS3StorageProperties = z.object({
+  endpoint_url: z.optional(z.union([z.string(), z.null()])),
+  region_name: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type IcebergS3StoragePropertiesZodType = z.infer<
+  typeof zIcebergS3StorageProperties
+>;
+
+/**
+ * IcebergRestCatalogProperties
+ */
+export const zIcebergRestCatalogProperties = z.object({
+  catalog_type: z.literal('rest'),
+  uri: z.string().min(1),
+  catalog_name: z.optional(z.string().min(1)).default('default'),
+  warehouse: z.optional(z.union([z.string(), z.null()])),
+  oauth2_server_uri: z.optional(z.union([z.string(), z.null()])),
+  scope: z.optional(z.union([z.string(), z.null()])),
+  verify: z.optional(z.boolean()).default(true),
+  namespace: z.optional(z.union([z.string(), z.null()])),
+  storage: z.optional(z.union([zIcebergS3StorageProperties, z.null()])),
+});
+
+export type IcebergRestCatalogPropertiesZodType = z.infer<
+  typeof zIcebergRestCatalogProperties
+>;
+
+/**
+ * IcebergSqlCatalogProperties
+ */
+export const zIcebergSqlCatalogProperties = z.object({
+  catalog_type: z.literal('sql'),
+  drivername: z.string().min(1),
+  host: z.optional(z.union([z.string(), z.null()])),
+  port: z.optional(z.union([z.int(), z.null()])),
+  username: z.optional(z.union([z.string(), z.null()])),
+  database: z.string().min(1),
+  catalog_name: z.optional(z.string().min(1)).default('default'),
+  warehouse: z.optional(z.union([z.string(), z.null()])),
+  init_catalog_tables: z.optional(z.boolean()).default(false),
+  namespace: z.optional(z.union([z.string(), z.null()])),
+  storage: z.optional(z.union([zIcebergS3StorageProperties, z.null()])),
+});
+
+export type IcebergSqlCatalogPropertiesZodType = z.infer<
+  typeof zIcebergSqlCatalogProperties
+>;
+
+/**
+ * IcebergProperties
+ */
+export const zIcebergPropertiesInput = z.union([
+  z
+    .object({
+      catalog_type: z.literal('rest'),
+    })
+    .and(zIcebergRestCatalogProperties),
+  z
+    .object({
+      catalog_type: z.literal('sql'),
+    })
+    .and(zIcebergSqlCatalogProperties),
+]);
+
+export type IcebergPropertiesInputZodType = z.infer<
+  typeof zIcebergPropertiesInput
+>;
+
+/**
+ * IcebergSecrets
+ */
+export const zIcebergSecrets = z.object({
+  token: z.optional(z.union([z.string(), z.null()])),
+  credential: z.optional(z.union([z.string(), z.null()])),
+  password: z.optional(z.union([z.string(), z.null()])),
+  s3_access_key_id: z.optional(z.union([z.string(), z.null()])),
+  s3_secret_access_key: z.optional(z.union([z.string(), z.null()])),
+  s3_session_token: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type IcebergSecretsZodType = z.infer<typeof zIcebergSecrets>;
+
+/**
+ * IcebergLakehouseNoDriverConnectionCreateRequest
+ */
+export const zIcebergLakehouseNoDriverConnectionCreateRequest = z.object({
+  name: z.string(),
+  kind: z.literal('lakehouse'),
+  type: z.literal('iceberg'),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: zIcebergPropertiesInput,
+  secrets: z.optional(zIcebergSecrets),
+  labels: z.optional(z.record(z.string(), z.string())),
+  metadata: z.optional(z.record(z.string(), z.unknown())),
+  user_id: z.optional(z.union([z.string(), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type IcebergLakehouseNoDriverConnectionCreateRequestZodType = z.infer<
+  typeof zIcebergLakehouseNoDriverConnectionCreateRequest
+>;
+
+/**
+ * IcebergProperties
+ */
+export const zIcebergPropertiesOutput = z.union([
+  z
+    .object({
+      catalog_type: z.literal('rest'),
+    })
+    .and(zIcebergRestCatalogProperties),
+  z
+    .object({
+      catalog_type: z.literal('sql'),
+    })
+    .and(zIcebergSqlCatalogProperties),
+]);
+
+export type IcebergPropertiesOutputZodType = z.infer<
+  typeof zIcebergPropertiesOutput
+>;
+
+/**
+ * IcebergLakehouseNoDriverConnectionReadResponse
+ */
+export const zIcebergLakehouseNoDriverConnectionReadResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.literal('lakehouse'),
+  type: z.literal('iceberg'),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: zIcebergPropertiesOutput,
+  labels: z.optional(z.record(z.string(), z.string())),
+  metadata: z.optional(z.record(z.string(), z.unknown())),
+  created_at: z.iso.datetime({
+    offset: true,
+  }),
+  updated_at: z.iso.datetime({
+    offset: true,
+  }),
+  deleted_at: z.optional(
+    z.union([
+      z.iso.datetime({
+        offset: true,
+      }),
+      z.null(),
+    ])
+  ),
+  user_id: z.union([z.string(), z.null()]),
+  organization_id: z.union([z.string(), z.null()]),
+});
+
+export type IcebergLakehouseNoDriverConnectionReadResponseZodType = z.infer<
+  typeof zIcebergLakehouseNoDriverConnectionReadResponse
+>;
+
+/**
+ * IcebergLakehouseNoDriverConnectionUpdateRequest
+ */
+export const zIcebergLakehouseNoDriverConnectionUpdateRequest = z.object({
+  name: z.optional(z.union([z.string(), z.null()])),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: z.optional(z.union([zIcebergPropertiesInput, z.null()])),
+  secrets: z.optional(z.union([zIcebergSecrets, z.null()])),
+  labels: z.optional(z.union([z.record(z.string(), z.string()), z.null()])),
+  metadata: z.optional(z.union([z.record(z.string(), z.unknown()), z.null()])),
+  user_id: z.optional(z.union([z.string(), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type IcebergLakehouseNoDriverConnectionUpdateRequestZodType = z.infer<
+  typeof zIcebergLakehouseNoDriverConnectionUpdateRequest
+>;
+
+/**
  * ManifestInfoSchema
  */
 export const zManifestInfoSchema = z.object({
@@ -5329,6 +5512,7 @@ export const zProjectCreateSchema = z.object({
   graph_revision: z.optional(z.int().gte(0)).default(0),
   ttl_time: z.optional(z.union([z.int().gte(0), z.null()])),
   workers_count: z.optional(z.union([z.int().gte(0), z.null()])),
+  shuffle_method: z.optional(z.union([z.enum(['disk', 'tasks']), z.null()])),
 });
 
 export type ProjectCreateSchemaZodType = z.infer<typeof zProjectCreateSchema>;
@@ -5448,6 +5632,7 @@ export const zProjectReadSchema = z.object({
   graph_revision: z.optional(z.int().gte(0)).default(0),
   ttl_time: z.optional(z.union([z.int().gte(0), z.null()])),
   workers_count: z.optional(z.union([z.int().gte(0), z.null()])),
+  shuffle_method: z.optional(z.union([z.enum(['disk', 'tasks']), z.null()])),
 });
 
 export type ProjectReadSchemaZodType = z.infer<typeof zProjectReadSchema>;
@@ -5712,6 +5897,7 @@ export const zProjectUpdateSchema = z.object({
   graph_revision: z.optional(z.union([z.int().gte(0), z.null()])),
   ttl_time: z.optional(z.union([z.int().gte(0), z.null()])),
   workers_count: z.optional(z.union([z.int().gte(0), z.null()])),
+  shuffle_method: z.optional(z.union([z.enum(['disk', 'tasks']), z.null()])),
 });
 
 export type ProjectUpdateSchemaZodType = z.infer<typeof zProjectUpdateSchema>;
@@ -11028,6 +11214,7 @@ export const zDbConnectionCreateV1 = z.union([
   zClickhouseSqlHttpConnectionCreateRequest,
   zDvtServiceFilesFileNoDriverConnectionCreateRequest,
   zFtpFileNoDriverConnectionCreateRequest,
+  zIcebergLakehouseNoDriverConnectionCreateRequest,
   zKafkaQueueNoDriverConnectionCreateRequest,
   zMongodbSqlNoDriverConnectionCreateRequest,
   zMssqlSqlPyodbcDefaultDriverConnectionCreateRequest,
@@ -11046,6 +11233,24 @@ export const zDbConnectionCreateV1 = z.union([
 export type DbConnectionCreateV1ZodType = z.infer<typeof zDbConnectionCreateV1>;
 
 /**
+ * IcebergProperties
+ */
+export const zIcebergProperties = z.union([
+  z
+    .object({
+      catalog_type: z.literal('rest'),
+    })
+    .and(zIcebergRestCatalogProperties),
+  z
+    .object({
+      catalog_type: z.literal('sql'),
+    })
+    .and(zIcebergSqlCatalogProperties),
+]);
+
+export type IcebergPropertiesZodType = z.infer<typeof zIcebergProperties>;
+
+/**
  * ODBCDriverOptions
  */
 export const zOdbcDriverOptions = z.object({
@@ -11059,6 +11264,7 @@ export const zDbConnectionReadV1 = z.union([
   zClickhouseSqlHttpConnectionReadResponse,
   zDvtServiceFilesFileNoDriverConnectionReadResponse,
   zFtpFileNoDriverConnectionReadResponse,
+  zIcebergLakehouseNoDriverConnectionReadResponse,
   zKafkaQueueNoDriverConnectionReadResponse,
   zMongodbSqlNoDriverConnectionReadResponse,
   zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -11081,6 +11287,7 @@ export const zDbConnectionUpdateV1 = z.union([
   zClickhouseSqlHttpConnectionUpdateRequest,
   zDvtServiceFilesFileNoDriverConnectionUpdateRequest,
   zFtpFileNoDriverConnectionUpdateRequest,
+  zIcebergLakehouseNoDriverConnectionUpdateRequest,
   zKafkaQueueNoDriverConnectionUpdateRequest,
   zMongodbSqlNoDriverConnectionUpdateRequest,
   zMssqlSqlPyodbcDefaultDriverConnectionUpdateRequest,
@@ -11099,7 +11306,7 @@ export const zDbConnectionUpdateV1 = z.union([
 export type DbConnectionUpdateV1ZodType = z.infer<typeof zDbConnectionUpdateV1>;
 
 export const zConnectionKindV1 = z.union([
-  z.enum(['file', 'queue', 'sql']),
+  z.enum(['file', 'lakehouse', 'queue', 'sql']),
   z.string(),
 ]);
 
@@ -11110,6 +11317,7 @@ export const zConnectionTypeV1 = z.union([
     'clickhouse',
     'dvt_service_files',
     'ftp',
+    'iceberg',
     'kafka',
     'mongodb',
     'mssql',
@@ -13068,7 +13276,11 @@ export const zListConnectionsDbConnectionsGetData = z.object({
   query: z.optional(
     z.object({
       kind: z.optional(
-        z.union([z.enum(['file', 'queue', 'sql']), z.string(), z.null()])
+        z.union([
+          z.enum(['file', 'lakehouse', 'queue', 'sql']),
+          z.string(),
+          z.null(),
+        ])
       ),
       type: z.optional(
         z.union([
@@ -13076,6 +13288,7 @@ export const zListConnectionsDbConnectionsGetData = z.object({
             'clickhouse',
             'dvt_service_files',
             'ftp',
+            'iceberg',
             'kafka',
             'mongodb',
             'mssql',
@@ -13113,6 +13326,7 @@ export const zListConnectionsDbConnectionsGetResponse = z.array(
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -13140,6 +13354,7 @@ export const zCreateConnectionDbConnectionsPostData = z.object({
     zClickhouseSqlHttpConnectionCreateRequest,
     zDvtServiceFilesFileNoDriverConnectionCreateRequest,
     zFtpFileNoDriverConnectionCreateRequest,
+    zIcebergLakehouseNoDriverConnectionCreateRequest,
     zKafkaQueueNoDriverConnectionCreateRequest,
     zMongodbSqlNoDriverConnectionCreateRequest,
     zMssqlSqlPyodbcDefaultDriverConnectionCreateRequest,
@@ -13172,6 +13387,7 @@ export const zCreateConnectionDbConnectionsPostResponse = z.union([
   zClickhouseSqlHttpConnectionReadResponse,
   zDvtServiceFilesFileNoDriverConnectionReadResponse,
   zFtpFileNoDriverConnectionReadResponse,
+  zIcebergLakehouseNoDriverConnectionReadResponse,
   zKafkaQueueNoDriverConnectionReadResponse,
   zMongodbSqlNoDriverConnectionReadResponse,
   zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -13213,6 +13429,7 @@ export const zDeleteConnectionDbConnectionsConnectionIdDeleteResponse = z.union(
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -13255,6 +13472,7 @@ export const zGetConnectionDbConnectionsConnectionIdGetResponse = z.union([
   zClickhouseSqlHttpConnectionReadResponse,
   zDvtServiceFilesFileNoDriverConnectionReadResponse,
   zFtpFileNoDriverConnectionReadResponse,
+  zIcebergLakehouseNoDriverConnectionReadResponse,
   zKafkaQueueNoDriverConnectionReadResponse,
   zMongodbSqlNoDriverConnectionReadResponse,
   zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -13281,6 +13499,7 @@ export const zUpdateConnectionDbConnectionsConnectionIdPatchData = z.object({
     zClickhouseSqlHttpConnectionUpdateRequest,
     zDvtServiceFilesFileNoDriverConnectionUpdateRequest,
     zFtpFileNoDriverConnectionUpdateRequest,
+    zIcebergLakehouseNoDriverConnectionUpdateRequest,
     zKafkaQueueNoDriverConnectionUpdateRequest,
     zMongodbSqlNoDriverConnectionUpdateRequest,
     zMssqlSqlPyodbcDefaultDriverConnectionUpdateRequest,
@@ -13315,6 +13534,7 @@ export const zUpdateConnectionDbConnectionsConnectionIdPatchResponse = z.union([
   zClickhouseSqlHttpConnectionReadResponse,
   zDvtServiceFilesFileNoDriverConnectionReadResponse,
   zFtpFileNoDriverConnectionReadResponse,
+  zIcebergLakehouseNoDriverConnectionReadResponse,
   zKafkaQueueNoDriverConnectionReadResponse,
   zMongodbSqlNoDriverConnectionReadResponse,
   zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -13340,6 +13560,7 @@ export const zCheckConnectionDbConnectionsCheckPostData = z.object({
     zClickhouseSqlHttpConnectionCreateRequest,
     zDvtServiceFilesFileNoDriverConnectionCreateRequest,
     zFtpFileNoDriverConnectionCreateRequest,
+    zIcebergLakehouseNoDriverConnectionCreateRequest,
     zKafkaQueueNoDriverConnectionCreateRequest,
     zMongodbSqlNoDriverConnectionCreateRequest,
     zMssqlSqlPyodbcDefaultDriverConnectionCreateRequest,
@@ -13380,6 +13601,7 @@ export const zCheckStoredConnectionDbConnectionsConnectionIdCheckPostData =
         zClickhouseSqlHttpConnectionUpdateRequest,
         zDvtServiceFilesFileNoDriverConnectionUpdateRequest,
         zFtpFileNoDriverConnectionUpdateRequest,
+        zIcebergLakehouseNoDriverConnectionUpdateRequest,
         zKafkaQueueNoDriverConnectionUpdateRequest,
         zMongodbSqlNoDriverConnectionUpdateRequest,
         zMssqlSqlPyodbcDefaultDriverConnectionUpdateRequest,
@@ -14792,7 +15014,11 @@ export const zListConnectionsPublicDbConnectionsGetData = z.object({
   query: z.optional(
     z.object({
       kind: z.optional(
-        z.union([z.enum(['file', 'queue', 'sql']), z.string(), z.null()])
+        z.union([
+          z.enum(['file', 'lakehouse', 'queue', 'sql']),
+          z.string(),
+          z.null(),
+        ])
       ),
       type: z.optional(
         z.union([
@@ -14800,6 +15026,7 @@ export const zListConnectionsPublicDbConnectionsGetData = z.object({
             'clickhouse',
             'dvt_service_files',
             'ftp',
+            'iceberg',
             'kafka',
             'mongodb',
             'mssql',
@@ -14837,6 +15064,7 @@ export const zListConnectionsPublicDbConnectionsGetResponse = z.array(
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -14864,6 +15092,7 @@ export const zCreateConnectionPublicDbConnectionsPostData = z.object({
     zClickhouseSqlHttpConnectionCreateRequest,
     zDvtServiceFilesFileNoDriverConnectionCreateRequest,
     zFtpFileNoDriverConnectionCreateRequest,
+    zIcebergLakehouseNoDriverConnectionCreateRequest,
     zKafkaQueueNoDriverConnectionCreateRequest,
     zMongodbSqlNoDriverConnectionCreateRequest,
     zMssqlSqlPyodbcDefaultDriverConnectionCreateRequest,
@@ -14896,6 +15125,7 @@ export const zCreateConnectionPublicDbConnectionsPostResponse = z.union([
   zClickhouseSqlHttpConnectionReadResponse,
   zDvtServiceFilesFileNoDriverConnectionReadResponse,
   zFtpFileNoDriverConnectionReadResponse,
+  zIcebergLakehouseNoDriverConnectionReadResponse,
   zKafkaQueueNoDriverConnectionReadResponse,
   zMongodbSqlNoDriverConnectionReadResponse,
   zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -14938,6 +15168,7 @@ export const zDeleteConnectionPublicDbConnectionsConnectionIdDeleteResponse =
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -14981,6 +15212,7 @@ export const zGetConnectionPublicDbConnectionsConnectionIdGetResponse = z.union(
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -15008,6 +15240,7 @@ export const zUpdateConnectionPublicDbConnectionsConnectionIdPatchData =
       zClickhouseSqlHttpConnectionUpdateRequest,
       zDvtServiceFilesFileNoDriverConnectionUpdateRequest,
       zFtpFileNoDriverConnectionUpdateRequest,
+      zIcebergLakehouseNoDriverConnectionUpdateRequest,
       zKafkaQueueNoDriverConnectionUpdateRequest,
       zMongodbSqlNoDriverConnectionUpdateRequest,
       zMssqlSqlPyodbcDefaultDriverConnectionUpdateRequest,
@@ -15042,6 +15275,7 @@ export const zUpdateConnectionPublicDbConnectionsConnectionIdPatchResponse =
     zClickhouseSqlHttpConnectionReadResponse,
     zDvtServiceFilesFileNoDriverConnectionReadResponse,
     zFtpFileNoDriverConnectionReadResponse,
+    zIcebergLakehouseNoDriverConnectionReadResponse,
     zKafkaQueueNoDriverConnectionReadResponse,
     zMongodbSqlNoDriverConnectionReadResponse,
     zMssqlSqlPyodbcDefaultDriverConnectionReadResponse,
@@ -15067,6 +15301,7 @@ export const zCheckConnectionPublicDbConnectionsCheckPostData = z.object({
     zClickhouseSqlHttpConnectionCreateRequest,
     zDvtServiceFilesFileNoDriverConnectionCreateRequest,
     zFtpFileNoDriverConnectionCreateRequest,
+    zIcebergLakehouseNoDriverConnectionCreateRequest,
     zKafkaQueueNoDriverConnectionCreateRequest,
     zMongodbSqlNoDriverConnectionCreateRequest,
     zMssqlSqlPyodbcDefaultDriverConnectionCreateRequest,
@@ -15106,6 +15341,7 @@ export const zCheckStoredConnectionPublicDbConnectionsConnectionIdCheckPostData 
         zClickhouseSqlHttpConnectionUpdateRequest,
         zDvtServiceFilesFileNoDriverConnectionUpdateRequest,
         zFtpFileNoDriverConnectionUpdateRequest,
+        zIcebergLakehouseNoDriverConnectionUpdateRequest,
         zKafkaQueueNoDriverConnectionUpdateRequest,
         zMongodbSqlNoDriverConnectionUpdateRequest,
         zMssqlSqlPyodbcDefaultDriverConnectionUpdateRequest,

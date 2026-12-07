@@ -87,6 +87,12 @@ describe('entities/node-io', () => {
         type: 'KAFKA_CONNECTION',
       } as any)
     ).toBe(true);
+    expect(
+      isConnectRequiredType({
+        type: 'ICEBERG_CONNECTION',
+      } as any)
+    ).toBe(true);
+    expect(isWidgetType('ICEBERG_CONNECTION_ID' as any)).toBe(true);
 
     expect(isWidgetType('STRING' as any)).toBe(true);
     expect(isWidgetType('JSON' as any)).toBe(true);
