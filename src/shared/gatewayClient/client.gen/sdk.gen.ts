@@ -46,6 +46,9 @@ import type {
   ClearProjectsProjectIdCacheClearPostData,
   ClearProjectsProjectIdCacheClearPostErrors,
   ClearProjectsProjectIdCacheClearPostResponses,
+  CommitMasterFormExcelMasterFormsFormIdExcelCommitPostData,
+  CommitMasterFormExcelMasterFormsFormIdExcelCommitPostErrors,
+  CommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponses,
   ConfirmFieldRenameDataCatalogDatasetsDatasetIdFieldsRenameConfirmPostData,
   ConfirmFieldRenameDataCatalogDatasetsDatasetIdFieldsRenameConfirmPostErrors,
   ConfirmFieldRenameDataCatalogDatasetsDatasetIdFieldsRenameConfirmPostResponses,
@@ -73,6 +76,9 @@ import type {
   CreateFolderStorageFolderCreatePostData,
   CreateFolderStorageFolderCreatePostErrors,
   CreateFolderStorageFolderCreatePostResponses,
+  CreateMasterFormMasterFormsPostData,
+  CreateMasterFormMasterFormsPostErrors,
+  CreateMasterFormMasterFormsPostResponses,
   CreateMcpTokenMcpTokensPostData,
   CreateMcpTokenMcpTokensPostErrors,
   CreateMcpTokenMcpTokensPostResponses,
@@ -142,6 +148,9 @@ import type {
   DeleteFolderStorageFolderDeletePostData,
   DeleteFolderStorageFolderDeletePostErrors,
   DeleteFolderStorageFolderDeletePostResponses,
+  DeleteMasterFormMasterFormsFormIdDeleteData,
+  DeleteMasterFormMasterFormsFormIdDeleteErrors,
+  DeleteMasterFormMasterFormsFormIdDeleteResponses,
   DeleteNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNameDeleteData,
   DeleteNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNameDeleteErrors,
   DeleteNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNameDeleteResponses,
@@ -181,6 +190,9 @@ import type {
   DisableExtensionExtensionsExtensionNameDisablePostData,
   DisableExtensionExtensionsExtensionNameDisablePostErrors,
   DisableExtensionExtensionsExtensionNameDisablePostResponses,
+  DiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
+  DiscardMasterFormDraftMasterFormsFormIdDraftDeleteErrors,
+  DiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponses,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetErrors,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetResponses,
@@ -193,6 +205,9 @@ import type {
   ExplainFieldProjectsProjectIdLineageExplainGetData,
   ExplainFieldProjectsProjectIdLineageExplainGetErrors,
   ExplainFieldProjectsProjectIdLineageExplainGetResponses,
+  ExportMasterFormExcelMasterFormsFormIdExcelExportGetData,
+  ExportMasterFormExcelMasterFormsFormIdExcelExportGetErrors,
+  ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponses,
   ExportProjectsProjectsExportPostData,
   ExportProjectsProjectsExportPostErrors,
   ExportProjectsProjectsExportPostResponses,
@@ -274,6 +289,12 @@ import type {
   GetGraphProjectsProjectIdGraphGetResponses,
   GetLogsLogsGetData,
   GetLogsLogsGetResponses,
+  GetMasterFormMasterFormsFormIdGetData,
+  GetMasterFormMasterFormsFormIdGetErrors,
+  GetMasterFormMasterFormsFormIdGetResponses,
+  GetMasterFormRowsMasterFormsFormIdRowsGetData,
+  GetMasterFormRowsMasterFormsFormIdRowsGetErrors,
+  GetMasterFormRowsMasterFormsFormIdRowsGetResponses,
   GetNodeDefinitionByNameNodesNodeNameGetData,
   GetNodeDefinitionByNameNodesNodeNameGetErrors,
   GetNodeDefinitionByNameNodesNodeNameGetResponses,
@@ -434,6 +455,12 @@ import type {
   ListKindsDbConnectionsKindsGetResponses,
   ListKindsPublicDbConnectionsKindsGetData,
   ListKindsPublicDbConnectionsKindsGetResponses,
+  ListMasterFormsMasterFormsGetData,
+  ListMasterFormsMasterFormsGetErrors,
+  ListMasterFormsMasterFormsGetResponses,
+  ListMasterFormVersionsMasterFormsFormIdVersionsGetData,
+  ListMasterFormVersionsMasterFormsFormIdVersionsGetErrors,
+  ListMasterFormVersionsMasterFormsFormIdVersionsGetResponses,
   ListMcpTokensMcpTokensGetData,
   ListMcpTokensMcpTokensGetResponses,
   ListSchemasDbConnectionsConnectionIdCatalogSchemasGetData,
@@ -459,6 +486,9 @@ import type {
   PairSetupSetupPairingPostData,
   PairSetupSetupPairingPostErrors,
   PairSetupSetupPairingPostResponses,
+  PatchMasterFormRowsMasterFormsFormIdRowsPatchData,
+  PatchMasterFormRowsMasterFormsFormIdRowsPatchErrors,
+  PatchMasterFormRowsMasterFormsFormIdRowsPatchResponses,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchErrors,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchResponses,
@@ -471,9 +501,15 @@ import type {
   PreviewImportProjectsImportPreviewPostData,
   PreviewImportProjectsImportPreviewPostErrors,
   PreviewImportProjectsImportPreviewPostResponses,
+  PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
+  PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostErrors,
+  PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponses,
   ProcessGraphOpProjectsProjectIdGraphOpsPostData,
   ProcessGraphOpProjectsProjectIdGraphOpsPostErrors,
   ProcessGraphOpProjectsProjectIdGraphOpsPostResponses,
+  PublishMasterFormDraftMasterFormsFormIdDraftPublishPostData,
+  PublishMasterFormDraftMasterFormsFormIdDraftPublishPostErrors,
+  PublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponses,
   ReadExcelColumnsProjectsProjectIdGraphNodesNodeIdExcelColumnsPostData,
   ReadExcelColumnsProjectsProjectIdGraphNodesNodeIdExcelColumnsPostErrors,
   ReadExcelColumnsProjectsProjectIdGraphNodesNodeIdExcelColumnsPostResponses,
@@ -510,6 +546,9 @@ import type {
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostErrors,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponses,
+  RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData,
+  RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostErrors,
+  RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponses,
   RevokeConnectLinkAgentsConnectCodeIdDeleteData,
   RevokeConnectLinkAgentsConnectCodeIdDeleteErrors,
   RevokeConnectLinkAgentsConnectCodeIdDeleteResponses,
@@ -519,6 +558,9 @@ import type {
   RunUpdateUpdateRunPostData,
   RunUpdateUpdateRunPostErrors,
   RunUpdateUpdateRunPostResponses,
+  SaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
+  SaveMasterFormSchemaMasterFormsFormIdSchemaPostErrors,
+  SaveMasterFormSchemaMasterFormsFormIdSchemaPostResponses,
   ScheduleProjectsSchedulerSchedulePostData,
   ScheduleProjectsSchedulerSchedulePostErrors,
   ScheduleProjectsSchedulerSchedulePostResponses,
@@ -581,6 +623,12 @@ import type {
   UpdateExtensionStateExtensionsExtensionNameStatePutData,
   UpdateExtensionStateExtensionsExtensionNameStatePutErrors,
   UpdateExtensionStateExtensionsExtensionNameStatePutResponses,
+  UpdateMasterFormMetaMasterFormsFormIdPatchData,
+  UpdateMasterFormMetaMasterFormsFormIdPatchErrors,
+  UpdateMasterFormMetaMasterFormsFormIdPatchResponses,
+  UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData,
+  UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchErrors,
+  UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponses,
   UpdateMcpTokenMcpTokensTokenIdPatchData,
   UpdateMcpTokenMcpTokensTokenIdPatchErrors,
   UpdateMcpTokenMcpTokensTokenIdPatchResponses,
@@ -653,6 +701,8 @@ import {
   zClearMetadataProjectsProjectIdCacheClearMetadataPostResponse,
   zClearProjectsProjectIdCacheClearPostData,
   zClearProjectsProjectIdCacheClearPostResponse,
+  zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostData,
+  zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponse,
   zConfirmFieldRenameDataCatalogDatasetsDatasetIdFieldsRenameConfirmPostData,
   zConfirmFieldRenameDataCatalogDatasetsDatasetIdFieldsRenameConfirmPostResponse,
   zCopyProjectProjectsProjectIdCopyPostData,
@@ -671,6 +721,8 @@ import {
   zCreateDatabaseUtilsDdlCreateDatabasePostResponse,
   zCreateFolderStorageFolderCreatePostData,
   zCreateFolderStorageFolderCreatePostResponse,
+  zCreateMasterFormMasterFormsPostData,
+  zCreateMasterFormMasterFormsPostResponse,
   zCreateMcpTokenMcpTokensPostData,
   zCreateMcpTokenMcpTokensPostResponse,
   zCreateOrganizationOrganizationsPostData,
@@ -715,6 +767,8 @@ import {
   zDeleteFilesStorageFilesDeletePostResponse,
   zDeleteFolderStorageFolderDeletePostData,
   zDeleteFolderStorageFolderDeletePostResponse,
+  zDeleteMasterFormMasterFormsFormIdDeleteData,
+  zDeleteMasterFormMasterFormsFormIdDeleteResponse,
   zDeleteNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNameDeleteData,
   zDeleteNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNameDeleteResponse,
   zDeleteOrganizationOrganizationsOrganizationIdDeleteData,
@@ -741,12 +795,16 @@ import {
   zDeleteUserPublicAdminUsersUserIdDeleteResponse,
   zDisableExtensionExtensionsExtensionNameDisablePostData,
   zDisableExtensionExtensionsExtensionNameDisablePostResponse,
+  zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
+  zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponse,
   zDownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   zDownloadFileViaGatewayStorageDownloadFileGetData,
   zEnableExtensionExtensionsExtensionNameEnablePostData,
   zEnableExtensionExtensionsExtensionNameEnablePostResponse,
   zExplainFieldProjectsProjectIdLineageExplainGetData,
   zExplainFieldProjectsProjectIdLineageExplainGetResponse,
+  zExportMasterFormExcelMasterFormsFormIdExcelExportGetData,
+  zExportMasterFormExcelMasterFormsFormIdExcelExportGetResponse,
   zExportProjectsProjectsExportPostData,
   zExportProjectsProjectsExportPostResponse,
   zGeneratePresignedDownloadUrlStorageDownloadPresignGetData,
@@ -803,6 +861,10 @@ import {
   zGetGraphProjectsProjectIdGraphGetData,
   zGetGraphProjectsProjectIdGraphGetResponse,
   zGetLogsLogsGetData,
+  zGetMasterFormMasterFormsFormIdGetData,
+  zGetMasterFormMasterFormsFormIdGetResponse,
+  zGetMasterFormRowsMasterFormsFormIdRowsGetData,
+  zGetMasterFormRowsMasterFormsFormIdRowsGetResponse,
   zGetNodeDefinitionByNameNodesNodeNameGetData,
   zGetNodeDefinitionByNameNodesNodeNameGetResponse,
   zGetNodeDefinitionsNodesGetData,
@@ -923,6 +985,10 @@ import {
   zListKindsDbConnectionsKindsGetResponse,
   zListKindsPublicDbConnectionsKindsGetData,
   zListKindsPublicDbConnectionsKindsGetResponse,
+  zListMasterFormsMasterFormsGetData,
+  zListMasterFormsMasterFormsGetResponse,
+  zListMasterFormVersionsMasterFormsFormIdVersionsGetData,
+  zListMasterFormVersionsMasterFormsFormIdVersionsGetResponse,
   zListMcpTokensMcpTokensGetData,
   zListMcpTokensMcpTokensGetResponse,
   zListSchemasDbConnectionsConnectionIdCatalogSchemasGetData,
@@ -942,6 +1008,8 @@ import {
   zMovePathStoragePathMovePostResponse,
   zPairSetupSetupPairingPostData,
   zPairSetupSetupPairingPostResponse,
+  zPatchMasterFormRowsMasterFormsFormIdRowsPatchData,
+  zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchResponse,
   zPostQueueQueuePostData,
@@ -950,8 +1018,12 @@ import {
   zPreviewExtensionPackageExtensionsPackagesPreviewPostResponse,
   zPreviewImportProjectsImportPreviewPostData,
   zPreviewImportProjectsImportPreviewPostResponse,
+  zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
+  zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse,
   zProcessGraphOpProjectsProjectIdGraphOpsPostData,
   zProcessGraphOpProjectsProjectIdGraphOpsPostResponse,
+  zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData,
+  zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponse,
   zReadExcelColumnsProjectsProjectIdGraphNodesNodeIdExcelColumnsPostData,
   zReadExcelColumnsProjectsProjectIdGraphNodesNodeIdExcelColumnsPostResponse,
   zRecreateTableUtilsDdlRecreateTablePostData,
@@ -977,12 +1049,16 @@ import {
   zRenamePathStoragePathRenamePostResponse,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponse,
+  zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData,
+  zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponse,
   zRevokeConnectLinkAgentsConnectCodeIdDeleteData,
   zRevokeConnectLinkAgentsConnectCodeIdDeleteResponse,
   zRevokeMcpTokenMcpTokensTokenIdDeleteData,
   zRevokeMcpTokenMcpTokensTokenIdDeleteResponse,
   zRunUpdateUpdateRunPostData,
   zRunUpdateUpdateRunPostResponse,
+  zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
+  zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse,
   zScheduleProjectsSchedulerSchedulePostData,
   zScheduleProjectsSchedulerSchedulePostResponse,
   zSearchDatasetsDataCatalogDatasetsGetData,
@@ -1022,6 +1098,10 @@ import {
   zUpdateDatasetDescriptionsDataCatalogDatasetsDatasetIdPatchResponse,
   zUpdateExtensionStateExtensionsExtensionNameStatePutData,
   zUpdateExtensionStateExtensionsExtensionNameStatePutResponse,
+  zUpdateMasterFormMetaMasterFormsFormIdPatchData,
+  zUpdateMasterFormMetaMasterFormsFormIdPatchResponse,
+  zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData,
+  zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponse,
   zUpdateMcpTokenMcpTokensTokenIdPatchData,
   zUpdateMcpTokenMcpTokensTokenIdPatchResponse,
   zUpdateOrganizationOrganizationsOrganizationIdPatchData,
@@ -4423,6 +4503,521 @@ export const explainFieldProjectsProjectIdLineageExplainGet = <
       );
     },
     url: '/projects/{project_id}/lineage/explain',
+    ...options,
+  });
+};
+
+/**
+ * List Master Forms
+ */
+export const listMasterFormsMasterFormsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListMasterFormsMasterFormsGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    ListMasterFormsMasterFormsGetResponses,
+    ListMasterFormsMasterFormsGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zListMasterFormsMasterFormsGetData.parseAsync(data);
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zListMasterFormsMasterFormsGetResponse.parseAsync(data);
+    },
+    url: '/master-forms',
+    ...options,
+  });
+};
+
+/**
+ * Create Master Form
+ */
+export const createMasterFormMasterFormsPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<CreateMasterFormMasterFormsPostData, ThrowOnError>
+) => {
+  return (options.client ?? client).post<
+    CreateMasterFormMasterFormsPostResponses,
+    CreateMasterFormMasterFormsPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zCreateMasterFormMasterFormsPostData.parseAsync(data);
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zCreateMasterFormMasterFormsPostResponse.parseAsync(data);
+    },
+    url: '/master-forms',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Delete Master Form
+ */
+export const deleteMasterFormMasterFormsFormIdDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DeleteMasterFormMasterFormsFormIdDeleteData, ThrowOnError>
+) => {
+  return (options.client ?? client).delete<
+    DeleteMasterFormMasterFormsFormIdDeleteResponses,
+    DeleteMasterFormMasterFormsFormIdDeleteErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zDeleteMasterFormMasterFormsFormIdDeleteData.parseAsync(
+        data
+      );
+    },
+    responseValidator: async data => {
+      return await zDeleteMasterFormMasterFormsFormIdDeleteResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}',
+    ...options,
+  });
+};
+
+/**
+ * Get Master Form
+ */
+export const getMasterFormMasterFormsFormIdGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetMasterFormMasterFormsFormIdGetData, ThrowOnError>
+) => {
+  return (options.client ?? client).get<
+    GetMasterFormMasterFormsFormIdGetResponses,
+    GetMasterFormMasterFormsFormIdGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetMasterFormMasterFormsFormIdGetData.parseAsync(data);
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetMasterFormMasterFormsFormIdGetResponse.parseAsync(data);
+    },
+    url: '/master-forms/{form_id}',
+    ...options,
+  });
+};
+
+/**
+ * Update Master Form Meta
+ */
+export const updateMasterFormMetaMasterFormsFormIdPatch = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpdateMasterFormMetaMasterFormsFormIdPatchData, ThrowOnError>
+) => {
+  return (options.client ?? client).patch<
+    UpdateMasterFormMetaMasterFormsFormIdPatchResponses,
+    UpdateMasterFormMetaMasterFormsFormIdPatchErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zUpdateMasterFormMetaMasterFormsFormIdPatchData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zUpdateMasterFormMetaMasterFormsFormIdPatchResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * List Master Form Versions
+ */
+export const listMasterFormVersionsMasterFormsFormIdVersionsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ListMasterFormVersionsMasterFormsFormIdVersionsGetData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).get<
+    ListMasterFormVersionsMasterFormsFormIdVersionsGetResponses,
+    ListMasterFormVersionsMasterFormsFormIdVersionsGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zListMasterFormVersionsMasterFormsFormIdVersionsGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zListMasterFormVersionsMasterFormsFormIdVersionsGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/versions',
+    ...options,
+  });
+};
+
+/**
+ * Save Master Form Schema
+ */
+export const saveMasterFormSchemaMasterFormsFormIdSchemaPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    SaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    SaveMasterFormSchemaMasterFormsFormIdSchemaPostResponses,
+    SaveMasterFormSchemaMasterFormsFormIdSchemaPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/schema',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Update Master Form Version Tag
+ */
+export const updateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatch =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData,
+      ThrowOnError
+    >
+  ) => {
+    return (options.client ?? client).patch<
+      UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponses,
+      UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchErrors,
+      ThrowOnError
+    >({
+      requestValidator: async data => {
+        return await zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData.parseAsync(
+          data
+        );
+      },
+      responseType: 'json',
+      responseValidator: async data => {
+        return await zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponse.parseAsync(
+          data
+        );
+      },
+      url: '/master-forms/{form_id}/versions/{version_number}/tag',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  };
+
+/**
+ * Restore Master Form Version
+ */
+export const restoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePost =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData,
+      ThrowOnError
+    >
+  ) => {
+    return (options.client ?? client).post<
+      RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponses,
+      RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostErrors,
+      ThrowOnError
+    >({
+      requestValidator: async data => {
+        return await zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData.parseAsync(
+          data
+        );
+      },
+      responseType: 'json',
+      responseValidator: async data => {
+        return await zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponse.parseAsync(
+          data
+        );
+      },
+      url: '/master-forms/{form_id}/versions/{version_number}/restore',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  };
+
+/**
+ * Publish Master Form Draft
+ */
+export const publishMasterFormDraftMasterFormsFormIdDraftPublishPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PublishMasterFormDraftMasterFormsFormIdDraftPublishPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    PublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponses,
+    PublishMasterFormDraftMasterFormsFormIdDraftPublishPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/draft/publish',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Discard Master Form Draft
+ */
+export const discardMasterFormDraftMasterFormsFormIdDraftDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    DiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).delete<
+    DiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponses,
+    DiscardMasterFormDraftMasterFormsFormIdDraftDeleteErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData.parseAsync(
+        data
+      );
+    },
+    responseValidator: async data => {
+      return await zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/draft',
+    ...options,
+  });
+};
+
+/**
+ * Get Master Form Rows
+ */
+export const getMasterFormRowsMasterFormsFormIdRowsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetMasterFormRowsMasterFormsFormIdRowsGetData, ThrowOnError>
+) => {
+  return (options.client ?? client).get<
+    GetMasterFormRowsMasterFormsFormIdRowsGetResponses,
+    GetMasterFormRowsMasterFormsFormIdRowsGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetMasterFormRowsMasterFormsFormIdRowsGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetMasterFormRowsMasterFormsFormIdRowsGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/rows',
+    ...options,
+  });
+};
+
+/**
+ * Patch Master Form Rows
+ */
+export const patchMasterFormRowsMasterFormsFormIdRowsPatch = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PatchMasterFormRowsMasterFormsFormIdRowsPatchData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).patch<
+    PatchMasterFormRowsMasterFormsFormIdRowsPatchResponses,
+    PatchMasterFormRowsMasterFormsFormIdRowsPatchErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPatchMasterFormRowsMasterFormsFormIdRowsPatchData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/rows',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Preview Master Form Excel
+ */
+export const previewMasterFormExcelMasterFormsFormIdExcelPreviewPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponses,
+    PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    requestValidator: async data => {
+      return await zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/excel/preview',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Commit Master Form Excel
+ */
+export const commitMasterFormExcelMasterFormsFormIdExcelCommitPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    CommitMasterFormExcelMasterFormsFormIdExcelCommitPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    CommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponses,
+    CommitMasterFormExcelMasterFormsFormIdExcelCommitPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/excel/commit',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Export Master Form Excel
+ */
+export const exportMasterFormExcelMasterFormsFormIdExcelExportGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ExportMasterFormExcelMasterFormsFormIdExcelExportGetData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).get<
+    ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponses,
+    ExportMasterFormExcelMasterFormsFormIdExcelExportGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zExportMasterFormExcelMasterFormsFormIdExcelExportGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'blob',
+    responseValidator: async data => {
+      return await zExportMasterFormExcelMasterFormsFormIdExcelExportGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/excel/export',
     ...options,
   });
 };
