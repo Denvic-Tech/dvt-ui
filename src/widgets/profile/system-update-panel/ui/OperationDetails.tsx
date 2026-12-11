@@ -14,6 +14,7 @@ import { updateFailureMessage } from './updateFailureMessage';
 
 const stages: Record<OperationView['stage'], string> = {
   admitted: 'Операция сохранена',
+  installer: 'Переход на установщик новой версии',
   preparing: 'Подготовка комплекта',
   prepared: 'Комплект проверен',
   maintenance: 'Окно обслуживания',

@@ -210,6 +210,8 @@ import type {
   GenerateTableDdlUtilsDdlGenerateTableDdlPostResponses,
   GetActiveUpdateUpdateOperationsActiveGetData,
   GetActiveUpdateUpdateOperationsActiveGetResponses,
+  GetAgentSkillsStatusAgentSkillsStatusGetData,
+  GetAgentSkillsStatusAgentSkillsStatusGetResponses,
   GetAiAnalysisRequestProjectsProjectIdAiAnalyzeRequestIdGetData,
   GetAiAnalysisRequestProjectsProjectIdAiAnalyzeRequestIdGetErrors,
   GetAiAnalysisRequestProjectsProjectIdAiAnalyzeRequestIdGetResponses,
@@ -391,6 +393,9 @@ import type {
   GetUsersPublicAdminUsersGetResponses,
   GetVersionSystemVersionGetData,
   GetVersionSystemVersionGetResponses,
+  ImportAgentSkillBundleAgentSkillsImportedBundlePostData,
+  ImportAgentSkillBundleAgentSkillsImportedBundlePostErrors,
+  ImportAgentSkillBundleAgentSkillsImportedBundlePostResponses,
   ImportProjectsProjectsImportPostData,
   ImportProjectsProjectsImportPostErrors,
   ImportProjectsProjectsImportPostResponses,
@@ -497,6 +502,8 @@ import type {
   RemoveFavoriteProjectProjectsProjectIdFavoriteDeleteData,
   RemoveFavoriteProjectProjectsProjectIdFavoriteDeleteErrors,
   RemoveFavoriteProjectProjectsProjectIdFavoriteDeleteResponses,
+  RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData,
+  RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponses,
   RenamePathStoragePathRenamePostData,
   RenamePathStoragePathRenamePostErrors,
   RenamePathStoragePathRenamePostResponses,
@@ -752,6 +759,8 @@ import {
   zGenerateTableDdlUtilsDdlGenerateTableDdlPostResponse,
   zGetActiveUpdateUpdateOperationsActiveGetData,
   zGetActiveUpdateUpdateOperationsActiveGetResponse,
+  zGetAgentSkillsStatusAgentSkillsStatusGetData,
+  zGetAgentSkillsStatusAgentSkillsStatusGetResponse,
   zGetAiAnalysisRequestProjectsProjectIdAiAnalyzeRequestIdGetData,
   zGetAiAnalysisRequestProjectsProjectIdAiAnalyzeRequestIdGetResponse,
   zGetAppSettingDefinitionsAppSettingsDefinitionsGetData,
@@ -884,6 +893,8 @@ import {
   zGetUsersPublicAdminUsersGetResponse,
   zGetVersionSystemVersionGetData,
   zGetVersionSystemVersionGetResponse,
+  zImportAgentSkillBundleAgentSkillsImportedBundlePostData,
+  zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse,
   zImportProjectsProjectsImportPostData,
   zImportProjectsProjectsImportPostResponse,
   zInstallExtensionExtensionsExtensionNameInstallPostData,
@@ -960,6 +971,8 @@ import {
   zReloadInstalledExtensionsExtensionsReloadInstalledPostResponse,
   zRemoveFavoriteProjectProjectsProjectIdFavoriteDeleteData,
   zRemoveFavoriteProjectProjectsProjectIdFavoriteDeleteResponse,
+  zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData,
+  zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse,
   zRenamePathStoragePathRenamePostData,
   zRenamePathStoragePathRenamePostResponse,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
@@ -7161,6 +7174,110 @@ export const updateMcpTokenMcpTokensTokenIdPatch = <
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Get Agent Skills Status
+ *
+ * Which copy of each skill agents are served and what every source holds.
+ */
+export const getAgentSkillsStatusAgentSkillsStatusGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetAgentSkillsStatusAgentSkillsStatusGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    GetAgentSkillsStatusAgentSkillsStatusGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetAgentSkillsStatusAgentSkillsStatusGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetAgentSkillsStatusAgentSkillsStatusGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/agent-skills/status',
+    ...options,
+  });
+};
+
+/**
+ * Remove Imported Agent Skill Bundle
+ *
+ * Remove the imported skill bundle, if any; agents are served the bundled copy again.
+ */
+export const removeImportedAgentSkillBundleAgentSkillsImportedBundleDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).delete<
+    RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse.parseAsync(
+        data
+      );
+    },
+    url: '/agent-skills/imported-bundle',
+    ...options,
+  });
+};
+
+/**
+ * Import Agent Skill Bundle
+ *
+ * Replace the imported bundle with the uploaded zip; a rejected upload changes nothing.
+ */
+export const importAgentSkillBundleAgentSkillsImportedBundlePost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ImportAgentSkillBundleAgentSkillsImportedBundlePostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    ImportAgentSkillBundleAgentSkillsImportedBundlePostResponses,
+    ImportAgentSkillBundleAgentSkillsImportedBundlePostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    requestValidator: async data => {
+      return await zImportAgentSkillBundleAgentSkillsImportedBundlePostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/agent-skills/imported-bundle',
+    ...options,
+    headers: {
+      'Content-Type': null,
       ...options.headers,
     },
   });

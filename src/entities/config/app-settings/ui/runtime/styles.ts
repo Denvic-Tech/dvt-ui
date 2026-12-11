@@ -146,3 +146,64 @@ export const RuntimeUnitSegment = styled(ButtonBase, {
   '&:hover': { color: '#1B1F2A' },
   '&.Mui-focusVisible': { boxShadow: '0 0 0 2px #A5B4FC' },
 }));
+
+// A setting that is switched on and off: its text on the left, the switch on
+// the right.
+export const RuntimeSwitchRow = styled('div')({
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: 24,
+});
+
+export const RuntimeSwitchText = styled('div')({
+  minWidth: 0,
+});
+
+export const RuntimeSwitch = styled('button', {
+  shouldForwardProp: prop => prop !== 'checked',
+})<{ checked: boolean }>(({ checked }) => ({
+  position: 'relative',
+  width: 32,
+  height: 18,
+  flex: 'none',
+  marginTop: 1,
+  padding: 0,
+  border: 'none',
+  borderRadius: 9,
+  backgroundColor: checked ? SETTINGS_ACCENT : '#DCE1EA',
+  cursor: 'pointer',
+  transition: 'background-color 180ms ease, opacity 180ms ease',
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    width: 14,
+    height: 14,
+    borderRadius: '50%',
+    backgroundColor: '#fff',
+    boxShadow: '0 1px 2px rgba(20, 24, 40, 0.18)',
+    transform: checked ? 'translateX(14px)' : 'none',
+    transition: 'transform 180ms cubic-bezier(.3, .7, .2, 1)',
+  },
+  '&:focus-visible': { outline: 'none', boxShadow: '0 0 0 3px #EEF0FF' },
+  '&:disabled': { opacity: 0.5, cursor: 'default' },
+}));
+
+// Settings that depend on the switch above them.
+export const RuntimeSubSettings = styled('div')({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 16,
+  marginTop: 16,
+  paddingLeft: 14,
+  borderLeft: '2px solid #EEF0F4',
+});
+
+export const RuntimeSubSettingControl = styled('div')({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  marginTop: 8,
+});

@@ -33,7 +33,7 @@ import { PageLayout, PageToolbar } from '@/shared/ui/page-layout';
 import { SingleOptionDropdownSelect } from '@/shared/ui/select';
 
 import {
-  buildAppSettingsNamespaceUpdatePayload,
+  buildAppSettingsPageUpdatePayload,
   createAppSettingsFormValues,
   findAppSettingsNamespace,
   normalizeOomGuardSettingsFormValue,
@@ -928,11 +928,7 @@ export const AppSettingsNamespacePanel: React.FC<
     try {
       await saveSettings({
         namespace: namespace.id,
-        values: buildAppSettingsNamespaceUpdatePayload({
-          namespace: namespace.id,
-          values,
-          fields,
-        }),
+        values: buildAppSettingsPageUpdatePayload({ values, fields }),
       });
 
       if (hasSaveRow) {
