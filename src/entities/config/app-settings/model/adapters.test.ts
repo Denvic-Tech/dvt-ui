@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAppSettingsNamespaces,
   buildAppSettingsNamespaceUpdatePayload,
+  buildAppSettingsPageUpdatePayload,
   createAppSettingsFormValues,
   validateAppSettingsFormValues,
 } from './adapters';
@@ -27,6 +28,7 @@ const defineSetting = (
     env_var: overrides.env_var ?? null,
     setup_label: overrides.setup_label ?? null,
     setup_type: overrides.setup_type ?? 'text',
+    superadmin_only: overrides.superadmin_only ?? false,
   };
 
   if ('default' in overrides) {
@@ -52,7 +54,119 @@ const defineSetting = (
   return definition;
 };
 
+// The three MCP settings as the Gateway reports them.
+const aiMcpDefinitions = (): AppSettingsDefinition[] => [
+  defineSetting({
+    key: 'ai_mcp.enabled',
+    namespace: 'ai_mcp',
+    value_type: { type: 'boolean' },
+    nullable: false,
+    default: false,
+    setup_type: 'boolean',
+    superadmin_only: true,
+  }),
+  defineSetting({
+    key: 'ai_mcp.skills_fetch_enabled',
+    namespace: 'ai_mcp',
+    value_type: { type: 'boolean' },
+    nullable: false,
+    default: true,
+    setup_type: 'boolean',
+    superadmin_only: true,
+  }),
+  defineSetting({
+    key: 'ai_mcp.skills_fetch_interval_sec',
+    namespace: 'ai_mcp',
+    value_type: { type: 'integer' },
+    nullable: false,
+    default: 43200,
+    ge: 3600,
+    setup_type: 'number',
+    superadmin_only: true,
+  }),
+];
+
+const runtimeDefinition = (): AppSettingsDefinition =>
+  defineSetting({
+    key: 'runtime.datetime_precision',
+    value_type: { type: 'string', enum: ['Microseconds', 'Seconds'] },
+    nullable: false,
+    default: 'Microseconds',
+  });
+
 describe('app-settings adapters', () => {
+  it('shows the MCP settings on the runtime page, not on a page of their own', () => {
+    const namespaces = buildAppSettingsNamespaces([
+      runtimeDefinition(),
+      ...aiMcpDefinitions(),
+    ]);
+
+    expect(namespaces.map(namespace => namespace.id)).toEqual(['runtime']);
+    expect(
+      namespaces[0].groups.flatMap(group =>
+        group.fields.map(field => field.key)
+      )
+    ).toEqual([
+      'runtime.datetime_precision',
+      'ai_mcp.enabled',
+      'ai_mcp.skills_fetch_enabled',
+      'ai_mcp.skills_fetch_interval_sec',
+    ]);
+  });
+
+  it('keeps the MCP settings reachable when there is no runtime page', () => {
+    const namespaces = buildAppSettingsNamespaces(aiMcpDefinitions());
+
+    expect(namespaces.map(namespace => namespace.id)).toEqual(['ai_mcp']);
+  });
+
+  it('saves the runtime page as one payload with both namespaces', () => {
+    const fields = buildAppSettingsNamespaces([
+      runtimeDefinition(),
+      ...aiMcpDefinitions(),
+    ])[0].groups.flatMap(group => group.fields);
+    const values = {
+      ...createAppSettingsFormValues({
+        fields,
+        settings: {
+          runtime: { datetime_precision: 'Seconds' },
+          ai_mcp: {
+            enabled: false,
+            skills_fetch_enabled: true,
+            skills_fetch_interval_sec: 43200,
+          },
+        } as AppSettingsRecord,
+      }),
+      'ai_mcp.enabled': true,
+      // A number field holds what the user typed.
+      'ai_mcp.skills_fetch_interval_sec': '7200',
+    };
+
+    expect(validateAppSettingsFormValues({ values, fields })).toEqual({});
+    expect(buildAppSettingsPageUpdatePayload({ values, fields })).toEqual({
+      runtime: { datetime_precision: 'Seconds' },
+      ai_mcp: {
+        enabled: true,
+        skills_fetch_enabled: true,
+        skills_fetch_interval_sec: 7200,
+      },
+    });
+  });
+
+  it('refuses a skill check interval below the minimum', () => {
+    const fields =
+      buildAppSettingsNamespaces(aiMcpDefinitions())[0].groups[0].fields;
+
+    expect(
+      Object.keys(
+        validateAppSettingsFormValues({
+          values: { 'ai_mcp.skills_fetch_interval_sec': '600' },
+          fields,
+        })
+      )
+    ).toEqual(['ai_mcp.skills_fetch_interval_sec']);
+  });
+
   it('groups definitions by namespace and group in definition order', () => {
     const namespaces = buildAppSettingsNamespaces([
       defineSetting({

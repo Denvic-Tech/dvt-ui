@@ -21,6 +21,8 @@ import {
   SettingsInputBox,
 } from '../settings-form/styles';
 
+import { hasAiMcpSection, isAiMcpField } from './aiMcpFields';
+import { AiMcpSection } from './AiMcpSection';
 import {
   applyOomGuardMode,
   applyOomGuardWorkerThresholdType,
@@ -355,50 +357,69 @@ export const RuntimeSettingsForm = ({
   isDirty,
   isSaving,
   showSaved,
-}: RuntimeSettingsFormProps) => (
-  <SettingsForm spacing={28}>
-    {fields.map((field, index) => {
-      const copy = RUNTIME_FIELD_COPY[field.key];
-      const label = copy?.label ?? field.label;
-      const description = copy?.description ?? field.description;
+}: RuntimeSettingsFormProps) => {
+  // The MCP settings come from their own namespace and have their own section.
+  const runtimeFields = fields.filter(field => !isAiMcpField(field));
 
-      return (
-        <React.Fragment key={field.key}>
-          {index > 0 ? <RuntimeSectionDivider /> : null}
-          <section aria-label={label}>
-            <RuntimeSectionTitle>{label}</RuntimeSectionTitle>
-            {description ? (
-              <RuntimeSectionDescription>
-                {description}
-              </RuntimeSectionDescription>
-            ) : null}
-            <RuntimeSectionControl>
-              {field.kind === 'oom_guard' ? (
-                <OomGuardField
-                  value={normalizeOomGuardSettingsFormValue(values[field.key])}
-                  error={errors[field.key]}
-                  disabled={!field.runtimeEditable}
-                  onChange={value => onChange(field, value)}
-                />
-              ) : field.kind === 'select' ? (
-                <SelectField
-                  field={field}
-                  value={values[field.key]}
-                  error={errors[field.key]}
-                  label={label}
-                  onChange={value => onChange(field, value)}
-                />
+  return (
+    <SettingsForm spacing={28}>
+      {runtimeFields.map((field, index) => {
+        const copy = RUNTIME_FIELD_COPY[field.key];
+        const label = copy?.label ?? field.label;
+        const description = copy?.description ?? field.description;
+
+        return (
+          <React.Fragment key={field.key}>
+            {index > 0 ? <RuntimeSectionDivider /> : null}
+            <section aria-label={label}>
+              <RuntimeSectionTitle>{label}</RuntimeSectionTitle>
+              {description ? (
+                <RuntimeSectionDescription>
+                  {description}
+                </RuntimeSectionDescription>
               ) : null}
-            </RuntimeSectionControl>
-          </section>
-        </React.Fragment>
-      );
-    })}
+              <RuntimeSectionControl>
+                {field.kind === 'oom_guard' ? (
+                  <OomGuardField
+                    value={normalizeOomGuardSettingsFormValue(
+                      values[field.key]
+                    )}
+                    error={errors[field.key]}
+                    disabled={!field.runtimeEditable}
+                    onChange={value => onChange(field, value)}
+                  />
+                ) : field.kind === 'select' ? (
+                  <SelectField
+                    field={field}
+                    value={values[field.key]}
+                    error={errors[field.key]}
+                    label={label}
+                    onChange={value => onChange(field, value)}
+                  />
+                ) : null}
+              </RuntimeSectionControl>
+            </section>
+          </React.Fragment>
+        );
+      })}
 
-    <SettingsSaveRow
-      isDirty={isDirty}
-      isSaving={isSaving}
-      showSaved={showSaved}
-    />
-  </SettingsForm>
-);
+      {hasAiMcpSection(fields) ? (
+        <>
+          {runtimeFields.length > 0 ? <RuntimeSectionDivider /> : null}
+          <AiMcpSection
+            fields={fields}
+            values={values}
+            errors={errors}
+            onChange={onChange}
+          />
+        </>
+      ) : null}
+
+      <SettingsSaveRow
+        isDirty={isDirty}
+        isSaving={isSaving}
+        showSaved={showSaved}
+      />
+    </SettingsForm>
+  );
+};

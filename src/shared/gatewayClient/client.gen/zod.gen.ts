@@ -270,6 +270,132 @@ export type AdminUserUpdateSchemaZodType = z.infer<
 >;
 
 /**
+ * AgentSkillActiveSchema
+ */
+export const zAgentSkillActiveSchema = z.object({
+  skill_id: z.string(),
+  source: z.string(),
+  version: z.string(),
+});
+
+export type AgentSkillActiveSchemaZodType = z.infer<
+  typeof zAgentSkillActiveSchema
+>;
+
+/**
+ * AgentSkillBundleArchiveSchema
+ */
+export const zAgentSkillBundleArchiveSchema = z.object({
+  sha256: z.string(),
+  file_name: z.union([z.string(), z.null()]),
+  size_bytes: z.int(),
+  received_at: z.iso.datetime({
+    offset: true,
+  }),
+  received_by_user_id: z.union([z.string(), z.null()]),
+});
+
+export type AgentSkillBundleArchiveSchemaZodType = z.infer<
+  typeof zAgentSkillBundleArchiveSchema
+>;
+
+/**
+ * AgentSkillBundleRejectedSchema
+ *
+ * The Gateway error shape (`src.exception_registry`) with the reason in `exc_data`.
+ */
+export const zAgentSkillBundleRejectedSchema = z.object({
+  name: z.string(),
+  code: z.string(),
+  description: z.string(),
+  category: z.string(),
+  type: z.string(),
+  exc_data: z.string(),
+});
+
+export type AgentSkillBundleRejectedSchemaZodType = z.infer<
+  typeof zAgentSkillBundleRejectedSchema
+>;
+
+/**
+ * AgentSkillHeldSchema
+ */
+export const zAgentSkillHeldSchema = z.object({
+  skill_id: z.string(),
+  version: z.string(),
+  dvt_version: z.union([z.string(), z.null()]),
+  active: z.boolean(),
+  inactive_reason: z.union([z.enum(['incompatible', 'not_newest']), z.null()]),
+});
+
+export type AgentSkillHeldSchemaZodType = z.infer<typeof zAgentSkillHeldSchema>;
+
+/**
+ * AgentSkillSourceSchema
+ */
+export const zAgentSkillSourceSchema = z.object({
+  source: z.string(),
+  archive: z.union([zAgentSkillBundleArchiveSchema, z.null()]),
+  error: z.union([z.string(), z.null()]),
+  skills: z.array(zAgentSkillHeldSchema),
+});
+
+export type AgentSkillSourceSchemaZodType = z.infer<
+  typeof zAgentSkillSourceSchema
+>;
+
+/**
+ * AgentSkillsFetchCheckSchema
+ */
+export const zAgentSkillsFetchCheckSchema = z.object({
+  checked_at: z.iso.datetime({
+    offset: true,
+  }),
+  outcome: z.enum([
+    'updated',
+    'unchanged',
+    'not_published',
+    'rejected',
+    'failed',
+    'skipped',
+  ]),
+  detail: z.string(),
+});
+
+export type AgentSkillsFetchCheckSchemaZodType = z.infer<
+  typeof zAgentSkillsFetchCheckSchema
+>;
+
+/**
+ * AgentSkillsFetchSchema
+ */
+export const zAgentSkillsFetchSchema = z.object({
+  active: z.boolean(),
+  address: z.union([z.string(), z.null()]),
+  interval_sec: z.int(),
+  last_check: z.union([zAgentSkillsFetchCheckSchema, z.null()]),
+});
+
+export type AgentSkillsFetchSchemaZodType = z.infer<
+  typeof zAgentSkillsFetchSchema
+>;
+
+/**
+ * AgentSkillsStatusSchema
+ */
+export const zAgentSkillsStatusSchema = z.object({
+  dvt_version: z.string(),
+  mcp_enabled: z.boolean(),
+  fetch: zAgentSkillsFetchSchema,
+  active: z.array(zAgentSkillActiveSchema),
+  sources: z.array(zAgentSkillSourceSchema),
+});
+
+export type AgentSkillsStatusSchemaZodType = z.infer<
+  typeof zAgentSkillsStatusSchema
+>;
+
+/**
  * AppSettingDefinitionSchema
  */
 export const zAppSettingDefinitionSchema = z.object({
@@ -293,6 +419,7 @@ export const zAppSettingDefinitionSchema = z.object({
   env_var: z.optional(z.union([z.string(), z.null()])),
   setup_label: z.optional(z.union([z.string(), z.null()])),
   setup_type: z.string(),
+  superadmin_only: z.boolean(),
 });
 
 export type AppSettingDefinitionSchemaZodType = z.infer<
@@ -315,6 +442,32 @@ export const zAppSettingHistoryItemSchema = z.object({
 
 export type AppSettingHistoryItemSchemaZodType = z.infer<
   typeof zAppSettingHistoryItemSchema
+>;
+
+/**
+ * AppSettingsAi_mcpReadSchema
+ */
+export const zAppSettingsAiMcpReadSchema = z.object({
+  enabled: z.optional(z.boolean()),
+  skills_fetch_enabled: z.optional(z.boolean()),
+  skills_fetch_interval_sec: z.optional(z.int()),
+});
+
+export type AppSettingsAiMcpReadSchemaZodType = z.infer<
+  typeof zAppSettingsAiMcpReadSchema
+>;
+
+/**
+ * AppSettingsAi_mcpUpdateSchema
+ */
+export const zAppSettingsAiMcpUpdateSchema = z.object({
+  enabled: z.optional(z.union([z.boolean(), z.null()])),
+  skills_fetch_enabled: z.optional(z.union([z.boolean(), z.null()])),
+  skills_fetch_interval_sec: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type AppSettingsAiMcpUpdateSchemaZodType = z.infer<
+  typeof zAppSettingsAiMcpUpdateSchema
 >;
 
 /**
@@ -409,6 +562,7 @@ export type AppSettingsRuntimeReadSchemaZodType = z.infer<
 export const zAppSettingsReadSchema = z.object({
   dcc: z.optional(zAppSettingsDccReadSchema),
   runtime: z.optional(zAppSettingsRuntimeReadSchema),
+  ai_mcp: z.optional(zAppSettingsAiMcpReadSchema),
 });
 
 export type AppSettingsReadSchemaZodType = z.infer<
@@ -433,6 +587,7 @@ export type AppSettingsRuntimeUpdateSchemaZodType = z.infer<
 export const zAppSettingsUpdateSchema = z.object({
   dcc: z.optional(z.union([zAppSettingsDccUpdateSchema, z.null()])),
   runtime: z.optional(z.union([zAppSettingsRuntimeUpdateSchema, z.null()])),
+  ai_mcp: z.optional(z.union([zAppSettingsAiMcpUpdateSchema, z.null()])),
 });
 
 export type AppSettingsUpdateSchemaZodType = z.infer<
@@ -752,46 +907,6 @@ export type ApplyTableColumnActionsResponseZodType = z.infer<
 >;
 
 /**
- * BaseModel
- *
- * !!! abstract "Usage Documentation"
- * [Models](../concepts/models.md)
- *
- * A base class for creating Pydantic models.
- *
- * Attributes:
- * __class_vars__: The names of the class variables defined on the model.
- * __private_attributes__: Metadata about the private attributes of the model.
- * __signature__: The synthesized `__init__` [`Signature`][inspect.Signature] of the model.
- *
- * __pydantic_complete__: Whether model building is completed, or if there are still undefined fields.
- * __pydantic_core_schema__: The core schema of the model.
- * __pydantic_custom_init__: Whether the model has a custom `__init__` function.
- * __pydantic_decorators__: Metadata containing the decorators defined on the model.
- * This replaces `Model.__validators__` and `Model.__root_validators__` from Pydantic V1.
- * __pydantic_generic_metadata__: Metadata for generic models; contains data used for a similar purpose to
- * __args__, __origin__, __parameters__ in typing-module generics. May eventually be replaced by these.
- * __pydantic_parent_namespace__: Parent namespace of the model, used for automatic rebuilding of models.
- * __pydantic_post_init__: The name of the post-init method for the model, if defined.
- * __pydantic_root_model__: Whether the model is a [`RootModel`][pydantic.root_model.RootModel].
- * __pydantic_serializer__: The `pydantic-core` `SchemaSerializer` used to dump instances of the model.
- * __pydantic_validator__: The `pydantic-core` `SchemaValidator` used to validate instances of the model.
- *
- * __pydantic_fields__: A dictionary of field names and their corresponding [`FieldInfo`][pydantic.fields.FieldInfo] objects.
- * __pydantic_computed_fields__: A dictionary of computed field names and their corresponding [`ComputedFieldInfo`][pydantic.fields.ComputedFieldInfo] objects.
- *
- * __pydantic_extra__: A dictionary containing extra values, if [`extra`][pydantic.config.ConfigDict.extra]
- * is set to `'allow'`.
- * __pydantic_fields_set__: The names of fields explicitly set during instantiation.
- * __pydantic_private__: Values of private attributes set on the model instance.
- */
-export const zBaseModel = z.object({
-  id: z.string(),
-});
-
-export type BaseModelZodType = z.infer<typeof zBaseModel>;
-
-/**
  * IO
  *
  * Node input/output data types.
@@ -883,6 +998,17 @@ export const zBodyGetColumnsUtilsCsvGetColumnsPost = z.object({
 export type BodyGetColumnsUtilsCsvGetColumnsPostZodType = z.infer<
   typeof zBodyGetColumnsUtilsCsvGetColumnsPost
 >;
+
+/**
+ * Body_import_agent_skill_bundle_agent_skills_imported_bundle_post
+ */
+export const zBodyImportAgentSkillBundleAgentSkillsImportedBundlePost =
+  z.object({
+    file: z.string(),
+  });
+
+export type BodyImportAgentSkillBundleAgentSkillsImportedBundlePostZodType =
+  z.infer<typeof zBodyImportAgentSkillBundleAgentSkillsImportedBundlePost>;
 
 /**
  * Body_import_projects_projects_import_post
@@ -3313,6 +3439,15 @@ export type GraphEdgeUpdateUiSchemaZodType = z.infer<
 >;
 
 /**
+ * GraphItemId
+ */
+export const zGraphItemId = z.object({
+  id: z.string(),
+});
+
+export type GraphItemIdZodType = z.infer<typeof zGraphItemId>;
+
+/**
  * NodeInputExpressionValue
  */
 export const zNodeInputExpressionValue = z.object({
@@ -3436,7 +3571,7 @@ export type PositionZodType = z.infer<typeof zPosition>;
 /**
  * GraphNodeUISchema
  */
-export const zGraphNodeUiSchemaInput = z.object({
+export const zGraphNodeUiSchema = z.object({
   id: z.string(),
   type: z.string(),
   subgraphId: z.optional(z.union([z.string(), z.null()])),
@@ -3445,25 +3580,7 @@ export const zGraphNodeUiSchemaInput = z.object({
   data: zGraphNodeData,
 });
 
-export type GraphNodeUiSchemaInputZodType = z.infer<
-  typeof zGraphNodeUiSchemaInput
->;
-
-/**
- * GraphNodeUISchema
- */
-export const zGraphNodeUiSchemaOutput = z.object({
-  id: z.string(),
-  type: z.string(),
-  subgraphId: z.optional(z.union([z.string(), z.null()])),
-  position: zPosition,
-  selected: z.optional(z.boolean()).default(false),
-  data: zGraphNodeData,
-});
-
-export type GraphNodeUiSchemaOutputZodType = z.infer<
-  typeof zGraphNodeUiSchemaOutput
->;
+export type GraphNodeUiSchemaZodType = z.infer<typeof zGraphNodeUiSchema>;
 
 /**
  * GraphNodeUIUpdateSchema
@@ -3563,13 +3680,13 @@ export type SubgraphUiUpdateSchemaZodType = z.infer<
  * GraphOperationsAggregated
  */
 export const zGraphOperationsAggregated = z.object({
-  nodes_to_delete: z.optional(z.array(zBaseModel)).default([]),
-  nodes_to_create: z.optional(z.array(zGraphNodeUiSchemaInput)).default([]),
+  nodes_to_delete: z.optional(z.array(zGraphItemId)).default([]),
+  nodes_to_create: z.optional(z.array(zGraphNodeUiSchema)).default([]),
   nodes_to_update: z.optional(z.array(zGraphNodeUiUpdateSchema)).default([]),
-  edges_to_delete: z.optional(z.array(zBaseModel)).default([]),
+  edges_to_delete: z.optional(z.array(zGraphItemId)).default([]),
   edges_to_create: z.optional(z.array(zGraphEdgeUiSchema)).default([]),
   edges_to_update: z.optional(z.array(zGraphEdgeUpdateUiSchema)).default([]),
-  subgraphs_to_delete: z.optional(z.array(zBaseModel)).default([]),
+  subgraphs_to_delete: z.optional(z.array(zGraphItemId)).default([]),
   subgraphs_to_create: z.optional(z.array(zSubgraphUiSchema)).default([]),
   subgraphs_to_update: z.optional(z.array(zSubgraphUiUpdateSchema)).default([]),
 });
@@ -3585,6 +3702,8 @@ export const zValidationError = z.object({
   loc: z.array(z.union([z.string(), z.int()])),
   msg: z.string(),
   type: z.string(),
+  input: z.optional(z.unknown()),
+  ctx: z.optional(z.record(z.string(), z.unknown())),
 });
 
 export type ValidationErrorZodType = z.infer<typeof zValidationError>;
@@ -3653,7 +3772,7 @@ export type IcebergSqlCatalogPropertiesZodType = z.infer<
 /**
  * IcebergProperties
  */
-export const zIcebergPropertiesInput = z.union([
+export const zIcebergProperties = z.union([
   z
     .object({
       catalog_type: z.literal('rest'),
@@ -3666,9 +3785,7 @@ export const zIcebergPropertiesInput = z.union([
     .and(zIcebergSqlCatalogProperties),
 ]);
 
-export type IcebergPropertiesInputZodType = z.infer<
-  typeof zIcebergPropertiesInput
->;
+export type IcebergPropertiesZodType = z.infer<typeof zIcebergProperties>;
 
 /**
  * IcebergSecrets
@@ -3693,7 +3810,7 @@ export const zIcebergLakehouseNoDriverConnectionCreateRequest = z.object({
   type: z.literal('iceberg'),
   driver: z.optional(z.null()),
   driver_options: z.optional(z.null()),
-  properties: zIcebergPropertiesInput,
+  properties: zIcebergProperties,
   secrets: z.optional(zIcebergSecrets),
   labels: z.optional(z.record(z.string(), z.string())),
   metadata: z.optional(z.record(z.string(), z.unknown())),
@@ -3706,26 +3823,6 @@ export type IcebergLakehouseNoDriverConnectionCreateRequestZodType = z.infer<
 >;
 
 /**
- * IcebergProperties
- */
-export const zIcebergPropertiesOutput = z.union([
-  z
-    .object({
-      catalog_type: z.literal('rest'),
-    })
-    .and(zIcebergRestCatalogProperties),
-  z
-    .object({
-      catalog_type: z.literal('sql'),
-    })
-    .and(zIcebergSqlCatalogProperties),
-]);
-
-export type IcebergPropertiesOutputZodType = z.infer<
-  typeof zIcebergPropertiesOutput
->;
-
-/**
  * IcebergLakehouseNoDriverConnectionReadResponse
  */
 export const zIcebergLakehouseNoDriverConnectionReadResponse = z.object({
@@ -3735,7 +3832,7 @@ export const zIcebergLakehouseNoDriverConnectionReadResponse = z.object({
   type: z.literal('iceberg'),
   driver: z.optional(z.null()),
   driver_options: z.optional(z.null()),
-  properties: zIcebergPropertiesOutput,
+  properties: zIcebergProperties,
   labels: z.optional(z.record(z.string(), z.string())),
   metadata: z.optional(z.record(z.string(), z.unknown())),
   created_at: z.iso.datetime({
@@ -3767,7 +3864,7 @@ export const zIcebergLakehouseNoDriverConnectionUpdateRequest = z.object({
   name: z.optional(z.union([z.string(), z.null()])),
   driver: z.optional(z.null()),
   driver_options: z.optional(z.null()),
-  properties: z.optional(z.union([zIcebergPropertiesInput, z.null()])),
+  properties: z.optional(z.union([zIcebergProperties, z.null()])),
   secrets: z.optional(z.union([zIcebergSecrets, z.null()])),
   labels: z.optional(z.union([z.record(z.string(), z.string()), z.null()])),
   metadata: z.optional(z.union([z.record(z.string(), z.unknown()), z.null()])),
@@ -4931,6 +5028,7 @@ export const zOperationView = z.object({
   manifest_digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   stage: z.enum([
     'admitted',
+    'installer',
     'preparing',
     'prepared',
     'maintenance',
@@ -5081,10 +5179,6 @@ export type OrganizationReadSchemaZodType = z.infer<
  * OrganizationUpdateSchema
  *
  * Schema for updating an organization.
- *
- * ---
- * Inherited from OrganizationCreateSchema:
- * Schema for creating an organization.
  */
 export const zOrganizationUpdateSchema = z.object({
   name: z.optional(z.union([z.string(), z.null()])),
@@ -5570,6 +5664,20 @@ export const zTaskExecutionStatus = z.enum([
 export type TaskExecutionStatusZodType = z.infer<typeof zTaskExecutionStatus>;
 
 /**
+ * TaskTerminationDetailSchema
+ */
+export const zTaskTerminationDetailSchema = z.object({
+  mechanism: z.string(),
+  scope: z.optional(z.union([z.string(), z.null()])),
+  memory_bytes: z.optional(z.union([z.int(), z.null()])),
+  memory_limit_bytes: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type TaskTerminationDetailSchemaZodType = z.infer<
+  typeof zTaskTerminationDetailSchema
+>;
+
+/**
  * ProjectLastRunSchema
  */
 export const zProjectLastRunSchema = z.object({
@@ -5596,6 +5704,10 @@ export const zProjectLastRunSchema = z.object({
   ),
   message: z.optional(z.union([z.string(), z.null()])),
   termination_reason: z.optional(z.union([z.string(), z.null()])),
+  termination_detail: z.optional(
+    z.union([zTaskTerminationDetailSchema, z.null()])
+  ),
+  memory_peak_bytes: z.optional(z.union([z.int(), z.null()])),
 });
 
 export type ProjectLastRunSchemaZodType = z.infer<typeof zProjectLastRunSchema>;
@@ -5753,6 +5865,10 @@ export const zProjectScheduleRunResponse = z.object({
   ),
   message: z.optional(z.union([z.string(), z.null()])),
   termination_reason: z.optional(z.union([z.string(), z.null()])),
+  termination_detail: z.optional(
+    z.union([zTaskTerminationDetailSchema, z.null()])
+  ),
+  memory_peak_bytes: z.optional(z.union([z.int(), z.null()])),
   schedule_run_id: z.optional(z.union([z.string(), z.null()])),
   attempt_number: z.optional(z.union([z.int(), z.null()])),
   is_retry: z.optional(z.boolean()).default(false),
@@ -5852,6 +5968,10 @@ export const zProjectScheduleResponse = z.object({
   last_run_task_id: z.optional(z.union([z.string(), z.null()])),
   last_run_message: z.optional(z.union([z.string(), z.null()])),
   last_run_termination_reason: z.optional(z.union([z.string(), z.null()])),
+  last_run_termination_detail: z.optional(
+    z.union([zTaskTerminationDetailSchema, z.null()])
+  ),
+  last_run_memory_peak_bytes: z.optional(z.union([z.int(), z.null()])),
   recent_runs: z.optional(z.array(zProjectScheduleRunResponse)),
   latest_run_chain: z.optional(
     z.union([zProjectScheduleRunChainResponse, z.null()])
@@ -5881,10 +6001,6 @@ export type ProjectSearchPageSchemaZodType = z.infer<
  * ProjectUpdateSchema
  *
  * Схема для обновления проекта в БД
- *
- * ---
- * Inherited from ProjectCreateSchema:
- * Схема для создания проекта в БД
  */
 export const zProjectUpdateSchema = z.object({
   folder_id: z.optional(z.union([z.string(), z.null()])),
@@ -6117,6 +6233,10 @@ export const zQueueTask = z.object({
     ])
   ),
   message: z.optional(z.union([z.string(), z.null()])),
+  termination_detail: z.optional(
+    z.union([zTaskTerminationDetailSchema, z.null()])
+  ),
+  memory_peak_bytes: z.optional(z.union([z.int(), z.null()])),
 });
 
 export type QueueTaskZodType = z.infer<typeof zQueueTask>;
@@ -6193,10 +6313,6 @@ export type QueueTopicReadSchemaZodType = z.infer<typeof zQueueTopicReadSchema>;
  * QueueTopicUpdateSchema
  *
  * Schema for updating a queue topic.
- *
- * ---
- * Inherited from QueueTopicCreateSchema:
- * Schema for creating a queue topic.
  */
 export const zQueueTopicUpdateSchema = z.object({
   name: z.optional(z.union([z.string(), z.null()])),
@@ -6400,6 +6516,7 @@ export type RunsLast24hWidgetSchemaZodType = z.infer<
  */
 export const zRuntimeConfigFeatures = z.object({
   ai_analysis: z.boolean(),
+  ai_mcp: z.boolean(),
 });
 
 export type RuntimeConfigFeaturesZodType = z.infer<
@@ -7087,6 +7204,11 @@ export const zTaskInfo = z.object({
   ),
   message: z.optional(z.union([z.string(), z.null()])),
   source: zTaskSource,
+  termination_reason: z.optional(z.union([z.string(), z.null()])),
+  termination_detail: z.optional(
+    z.union([zTaskTerminationDetailSchema, z.null()])
+  ),
+  memory_peak_bytes: z.optional(z.union([z.int(), z.null()])),
 });
 
 export type TaskInfoZodType = z.infer<typeof zTaskInfo>;
@@ -9742,14 +9864,14 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * ProjectNotFoundException
+ * AgentSkillsDomainError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel64 =
   z.object({
-    name: z.optional(z.string()).default('CRUD_PROJECT_NOT_FOUND'),
-    code: z.optional(z.string()).default('CRUD_PROJECT_404'),
-    description: z.optional(z.string()).default('Проект не найден'),
-    category: z.optional(z.string()).default('CRUD_PROJECT'),
+    name: z.optional(z.string()).default('AGENT_SKILLS_DOMAIN_ERROR'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_001'),
+    description: z.optional(z.string()).default('Agent skills domain error'),
+    category: z.optional(z.string()).default('AGENT_SKILLS_DOMAIN_ERROR'),
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
@@ -9759,14 +9881,14 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * ProjectAccessForbiddenException
+ * SkillNotFoundError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel65 =
   z.object({
-    name: z.optional(z.string()).default('CRUD_PROJECT_ACCESS_FORBIDDEN'),
-    code: z.optional(z.string()).default('CRUD_PROJECT_403'),
-    description: z.optional(z.string()).default('Доступ к проекту запрещен'),
-    category: z.optional(z.string()).default('CRUD_PROJECT'),
+    name: z.optional(z.string()).default('AGENT_SKILL_NOT_FOUND'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_002'),
+    description: z.optional(z.string()).default('Agent skill was not found'),
+    category: z.optional(z.string()).default('AGENT_SKILL_NOT_FOUND'),
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
@@ -9776,9 +9898,195 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * ProjectVariableNotFoundException
+ * SkillDocumentNotFoundError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_DOCUMENT_NOT_FOUND'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_003'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill document was not found'),
+    category: z.optional(z.string()).default('AGENT_SKILL_DOCUMENT_NOT_FOUND'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66
+  >;
+
+/**
+ * SkillBundleRejectedError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_REJECTED'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_004'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill bundle was rejected'),
+    category: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_REJECTED'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67
+  >;
+
+/**
+ * InvalidSkillBundleError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_INVALID'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_005'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill bundle is invalid'),
+    category: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_INVALID'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68
+  >;
+
+/**
+ * SkillBundleTooLargeError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_TOO_LARGE'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_006'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill bundle exceeds the size limit'),
+    category: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_TOO_LARGE'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69
+  >;
+
+/**
+ * IncompatibleSkillBundleError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_INCOMPATIBLE'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_007'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill bundle does not fit the running DVT version'),
+    category: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_INCOMPATIBLE'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70
+  >;
+
+/**
+ * SkillBundleFetchError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_FETCH_FAILED'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_008'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill bundle could not be downloaded'),
+    category: z.optional(z.string()).default('AGENT_SKILL_BUNDLE_FETCH_FAILED'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71
+  >;
+
+/**
+ * InvalidSkillDirectoryError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_DIRECTORY_INVALID'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_101'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill directory is invalid'),
+    category: z.optional(z.string()).default('AGENT_SKILL_DIRECTORY_INVALID'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72
+  >;
+
+/**
+ * InvalidSkillFrontmatterError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73 =
+  z.object({
+    name: z.optional(z.string()).default('AGENT_SKILL_FRONTMATTER_INVALID'),
+    code: z.optional(z.string()).default('AGENT_SKILLS_102'),
+    description: z
+      .optional(z.string())
+      .default('Agent skill frontmatter is invalid'),
+    category: z.optional(z.string()).default('AGENT_SKILL_FRONTMATTER_INVALID'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73
+  >;
+
+/**
+ * ProjectNotFoundException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_PROJECT_NOT_FOUND'),
+    code: z.optional(z.string()).default('CRUD_PROJECT_404'),
+    description: z.optional(z.string()).default('Проект не найден'),
+    category: z.optional(z.string()).default('CRUD_PROJECT'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74
+  >;
+
+/**
+ * ProjectAccessForbiddenException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_PROJECT_ACCESS_FORBIDDEN'),
+    code: z.optional(z.string()).default('CRUD_PROJECT_403'),
+    description: z.optional(z.string()).default('Доступ к проекту запрещен'),
+    category: z.optional(z.string()).default('CRUD_PROJECT'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75
+  >;
+
+/**
+ * ProjectVariableNotFoundException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76 =
   z.object({
     name: z.optional(z.string()).default('CRUD_PROJECT_VARIABLE_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_PROJECT_VARIABLE_404'),
@@ -9789,15 +10097,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76
   >;
 
 /**
  * ProjectVariableAlreadyExistsException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77 =
   z.object({
     name: z
       .optional(z.string())
@@ -9810,15 +10118,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77
   >;
 
 /**
  * ProjectVariableAlreadyExists
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_VARIABLE_ALREADY_EXISTS'),
     code: z.optional(z.string()).default('PROJECT_VARIABLE_409'),
@@ -9829,15 +10137,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78
   >;
 
 /**
  * ProjectVariableNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_VARIABLE_OT_FOUND'),
     code: z.optional(z.string()).default('PROJECT_VARIABLE_404'),
@@ -9846,15 +10154,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79
   >;
 
 /**
  * ProjectAccessForbidden
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_ACCESS_FORBIDDEN'),
     code: z.optional(z.string()).default('PROJECT_ACCESS_403'),
@@ -9863,15 +10171,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80
   >;
 
 /**
  * ProjectNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_NOT_FOUND'),
     code: z.optional(z.string()).default('PROJECT_400'),
@@ -9880,15 +10188,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81
   >;
 
 /**
  * DataFrameMetaNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82 =
   z.object({
     name: z.optional(z.string()).default('DATA_FRAME_META_NOT_FOUND'),
     code: z.optional(z.string()).default('DATA_FRAME_404'),
@@ -9897,15 +10205,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82
   >;
 
 /**
  * DataFrameNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83 =
   z.object({
     name: z.optional(z.string()).default('DATA_FRAME_NOT_FOUND'),
     code: z.optional(z.string()).default('DATA_FRAME_404'),
@@ -9914,15 +10222,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83
   >;
 
 /**
  * JSONNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84 =
   z.object({
     name: z.optional(z.string()).default('JSON_NOT_FOUND'),
     code: z.optional(z.string()).default('JSON_404'),
@@ -9931,15 +10239,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84
   >;
 
 /**
  * ProjectNotFoundHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85 =
   z.object({
     name: z.optional(z.string()).default('CRUD_PROJECT_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_PROJECT_404'),
@@ -9948,15 +10256,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85
   >;
 
 /**
  * ProjectAccessForbiddenHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86 =
   z.object({
     name: z.optional(z.string()).default('CRUD_PROJECT_ACCESS_FORBIDDEN'),
     code: z.optional(z.string()).default('CRUD_PROJECT_403'),
@@ -9965,15 +10273,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86
   >;
 
 /**
  * ProjectVariableNotFoundHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87 =
   z.object({
     name: z.optional(z.string()).default('CRUD_PROJECT_VARIABLE_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_PROJECT_VARIABLE_404'),
@@ -9984,15 +10292,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87
   >;
 
 /**
  * ProjectVariableAlreadyExistsHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88 =
   z.object({
     name: z
       .optional(z.string())
@@ -10005,15 +10313,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88
   >;
 
 /**
  * AppSettingsDomainError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89 =
   z.object({
     name: z.optional(z.string()).default('APP_SETTINGS_DOMAIN_ERROR'),
     code: z.optional(z.string()).default('APP_SETTINGS_001'),
@@ -10024,15 +10332,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89
   >;
 
 /**
  * SettingNotFoundError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90 =
   z.object({
     name: z.optional(z.string()).default('APP_SETTING_NOT_FOUND'),
     code: z.optional(z.string()).default('APP_SETTINGS_002'),
@@ -10043,15 +10351,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90
   >;
 
 /**
  * SettingValidationError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91 =
   z.object({
     name: z.optional(z.string()).default('APP_SETTING_VALIDATION_ERROR'),
     code: z.optional(z.string()).default('APP_SETTINGS_003'),
@@ -10062,15 +10370,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91
   >;
 
 /**
  * SettingReadOnlyError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel92 =
   z.object({
     name: z.optional(z.string()).default('APP_SETTING_READ_ONLY'),
     code: z.optional(z.string()).default('APP_SETTINGS_004'),
@@ -10081,193 +10389,193 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82
-  >;
-
-/**
- * UserNotFoundException
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_NOT_FOUND'),
-    code: z.optional(z.string()).default('CRUD_USER_404'),
-    description: z.optional(z.string()).default('Пользователь не найден'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83
-  >;
-
-/**
- * UserAlreadyExistsException
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_ALREADY_EXISTS'),
-    code: z.optional(z.string()).default('CRUD_USER_409'),
-    description: z.optional(z.string()).default('Пользователь уже существует'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84
-  >;
-
-/**
- * UserActionForbiddenException
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_FORBIDDEN'),
-    code: z.optional(z.string()).default('CRUD_USER_403'),
-    description: z
-      .optional(z.string())
-      .default('Действие над пользователем запрещено'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85
-  >;
-
-/**
- * UserAlreadyExistsHTTPError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_ALREADY_EXISTS'),
-    code: z.optional(z.string()).default('CRUD_USER_409'),
-    description: z.optional(z.string()).default('Пользователь уже существует'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('HTTP_GENERATED'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86
-  >;
-
-/**
- * UserNotFoundHTTPError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_NOT_FOUND'),
-    code: z.optional(z.string()).default('CRUD_USER_404'),
-    description: z.optional(z.string()).default('Пользователь не найден'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('HTTP_GENERATED'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87
-  >;
-
-/**
- * UserActionForbiddenHTTPError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_USER_FORBIDDEN'),
-    code: z.optional(z.string()).default('CRUD_USER_403'),
-    description: z
-      .optional(z.string())
-      .default('Действие над пользователем запрещено'),
-    category: z.optional(z.string()).default('CRUD_USER'),
-    type: z.optional(z.string()).default('HTTP_GENERATED'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88
-  >;
-
-/**
- * OrganizationNotFoundException
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_ORGANIZATION_NOT_FOUND'),
-    code: z.optional(z.string()).default('CRUD_ORGANIZATION_404'),
-    description: z.optional(z.string()).default('Организация не найдена'),
-    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel89
-  >;
-
-/**
- * OrganizationINNConflictException
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_ORGANIZATION_INN_CONFLICT'),
-    code: z.optional(z.string()).default('CRUD_ORGANIZATION_409'),
-    description: z
-      .optional(z.string())
-      .default('Организация с таким ИНН уже существует'),
-    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel90
-  >;
-
-/**
- * OrganizationNotFoundHTTPError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_ORGANIZATION_NOT_FOUND'),
-    code: z.optional(z.string()).default('CRUD_ORGANIZATION_404'),
-    description: z.optional(z.string()).default('Организация не найдена'),
-    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
-    type: z.optional(z.string()).default('HTTP_GENERATED'),
-  });
-
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel91
-  >;
-
-/**
- * OrganizationINNConflictHTTPError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel92 =
-  z.object({
-    name: z.optional(z.string()).default('CRUD_ORGANIZATION_INN_CONFLICT'),
-    code: z.optional(z.string()).default('CRUD_ORGANIZATION_409'),
-    description: z
-      .optional(z.string())
-      .default('Организация с таким ИНН уже существует'),
-    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
-    type: z.optional(z.string()).default('HTTP_GENERATED'),
-  });
-
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel92ZodType =
   z.infer<
     typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel92
   >;
 
 /**
- * OrganizationForbiddenHttpError
+ * UserNotFoundException
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel93 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_NOT_FOUND'),
+    code: z.optional(z.string()).default('CRUD_USER_404'),
+    description: z.optional(z.string()).default('Пользователь не найден'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel93ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel93
+  >;
+
+/**
+ * UserAlreadyExistsException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_ALREADY_EXISTS'),
+    code: z.optional(z.string()).default('CRUD_USER_409'),
+    description: z.optional(z.string()).default('Пользователь уже существует'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94
+  >;
+
+/**
+ * UserActionForbiddenException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_FORBIDDEN'),
+    code: z.optional(z.string()).default('CRUD_USER_403'),
+    description: z
+      .optional(z.string())
+      .default('Действие над пользователем запрещено'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95
+  >;
+
+/**
+ * UserAlreadyExistsHTTPError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_ALREADY_EXISTS'),
+    code: z.optional(z.string()).default('CRUD_USER_409'),
+    description: z.optional(z.string()).default('Пользователь уже существует'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('HTTP_GENERATED'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96
+  >;
+
+/**
+ * UserNotFoundHTTPError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_NOT_FOUND'),
+    code: z.optional(z.string()).default('CRUD_USER_404'),
+    description: z.optional(z.string()).default('Пользователь не найден'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('HTTP_GENERATED'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97
+  >;
+
+/**
+ * UserActionForbiddenHTTPError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_USER_FORBIDDEN'),
+    code: z.optional(z.string()).default('CRUD_USER_403'),
+    description: z
+      .optional(z.string())
+      .default('Действие над пользователем запрещено'),
+    category: z.optional(z.string()).default('CRUD_USER'),
+    type: z.optional(z.string()).default('HTTP_GENERATED'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98
+  >;
+
+/**
+ * OrganizationNotFoundException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_ORGANIZATION_NOT_FOUND'),
+    code: z.optional(z.string()).default('CRUD_ORGANIZATION_404'),
+    description: z.optional(z.string()).default('Организация не найдена'),
+    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99
+  >;
+
+/**
+ * OrganizationINNConflictException
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_ORGANIZATION_INN_CONFLICT'),
+    code: z.optional(z.string()).default('CRUD_ORGANIZATION_409'),
+    description: z
+      .optional(z.string())
+      .default('Организация с таким ИНН уже существует'),
+    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100
+  >;
+
+/**
+ * OrganizationNotFoundHTTPError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_ORGANIZATION_NOT_FOUND'),
+    code: z.optional(z.string()).default('CRUD_ORGANIZATION_404'),
+    description: z.optional(z.string()).default('Организация не найдена'),
+    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
+    type: z.optional(z.string()).default('HTTP_GENERATED'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101
+  >;
+
+/**
+ * OrganizationINNConflictHTTPError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102 =
+  z.object({
+    name: z.optional(z.string()).default('CRUD_ORGANIZATION_INN_CONFLICT'),
+    code: z.optional(z.string()).default('CRUD_ORGANIZATION_409'),
+    description: z
+      .optional(z.string())
+      .default('Организация с таким ИНН уже существует'),
+    category: z.optional(z.string()).default('CRUD_ORGANIZATION'),
+    type: z.optional(z.string()).default('HTTP_GENERATED'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102
+  >;
+
+/**
+ * OrganizationForbiddenHttpError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103 =
   z.object({
     name: z.optional(z.string()).default('CRUD_ORGANIZATION_FORBIDDEN'),
     code: z.optional(z.string()).default('CRUD_ORGANIZATION_403'),
@@ -10278,15 +10586,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel93ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel93
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103
   >;
 
 /**
  * OrganizationInvalidINNHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104 =
   z.object({
     name: z.optional(z.string()).default('CRUD_ORGANIZATION_INN_INVALID'),
     code: z.optional(z.string()).default('CRUD_ORGANIZATION_400'),
@@ -10295,15 +10603,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel94
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104
   >;
 
 /**
  * ProjectionRebuildFailedError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105 =
   z.object({
     name: z
       .optional(z.string())
@@ -10316,15 +10624,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel95
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105
   >;
 
 /**
  * DataFrameSchemaMappingError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106 =
   z.object({
     name: z.optional(z.string()).default('DATAFRAME_SCHEMA_MAPPING_ERROR'),
     code: z.optional(z.string()).default('DATA_CATALOG_003'),
@@ -10335,15 +10643,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel96
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106
   >;
 
 /**
  * DataCatalogPersistenceError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107 =
   z.object({
     name: z.optional(z.string()).default('DATA_CATALOG_PERSISTENCE_ERROR'),
     code: z.optional(z.string()).default('DATA_CATALOG_010'),
@@ -10354,15 +10662,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel97
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107
   >;
 
 /**
  * ConnectionNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108 =
   z.object({
     name: z.optional(z.string()).default('CONNECTION_NOT_FOUND'),
     code: z.optional(z.string()).default('CONNECTION_404'),
@@ -10371,15 +10679,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel98
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108
   >;
 
 /**
  * GraphNodeNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109 =
   z.object({
     name: z.optional(z.string()).default('CRUD_GRAPH_NODE_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_GRAPH_NODE_404'),
@@ -10388,15 +10696,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel99
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109
   >;
 
 /**
  * GraphEdgeNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110 =
   z.object({
     name: z.optional(z.string()).default('CRUD_GRAPH_EDGE_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_GRAPH_EDGE_404'),
@@ -10405,15 +10713,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel100
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110
   >;
 
 /**
  * SubgraphNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111 =
   z.object({
     name: z.optional(z.string()).default('CRUD_SUBGRAPH_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_SUBGRAPH_404'),
@@ -10422,15 +10730,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel101
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111
   >;
 
 /**
  * GraphNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112 =
   z.object({
     name: z.optional(z.string()).default('CRUD_GRAPH_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_GRAPH_404'),
@@ -10439,15 +10747,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel102
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112
   >;
 
 /**
  * AIMCPHTTPError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113 =
   z.object({
     name: z.optional(z.string()).default('AI_MCP_ERROR'),
     code: z.optional(z.string()).default('AI_MCP_ERROR'),
@@ -10456,15 +10764,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel103
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113
   >;
 
 /**
  * ExceptionRegistryNotFound
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114 =
   z.object({
     name: z.optional(z.string()).default('REGISTRY_NOT_FOUND'),
     code: z.optional(z.string()).default('EXCEPTION_404'),
@@ -10473,15 +10781,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel104
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114
   >;
 
 /**
  * ExceptionRegistryValidationError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115 =
   z.object({
     name: z.optional(z.string()).default('REGISTRY_VALIDATION_ERROR'),
     code: z.optional(z.string()).default('EXCEPTION_400'),
@@ -10492,15 +10800,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('HTTP_GENERATED'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel105
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115
   >;
 
 /**
  * ProjectTransferDomainError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_DOMAIN_ERROR'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_001'),
@@ -10511,15 +10819,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel106
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116
   >;
 
 /**
  * EmptyExportSelectionError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_EMPTY_SELECTION'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_002'),
@@ -10528,15 +10836,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel107
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117
   >;
 
 /**
  * SecretsPassphraseRequiredError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118 =
   z.object({
     name: z
       .optional(z.string())
@@ -10549,15 +10857,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel108
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118
   >;
 
 /**
  * WeakPassphraseError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_WEAK_PASSPHRASE'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_004'),
@@ -10566,15 +10874,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel109
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119
   >;
 
 /**
  * InvalidPassphraseError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_INVALID_PASSPHRASE'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_005'),
@@ -10585,15 +10893,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel110
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120
   >;
 
 /**
  * UnsupportedBundleFormatError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_UNSUPPORTED_FORMAT'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_006'),
@@ -10604,15 +10912,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel111
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121
   >;
 
 /**
  * InvalidBundleError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_INVALID_BUNDLE'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_007'),
@@ -10621,15 +10929,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel112
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122
   >;
 
 /**
  * BundleTooLargeError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_BUNDLE_TOO_LARGE'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_008'),
@@ -10640,15 +10948,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel113
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123
   >;
 
 /**
  * InvalidImportTargetError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_INVALID_TARGET'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_009'),
@@ -10659,15 +10967,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel114
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124
   >;
 
 /**
  * FolderDepthExceededError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125 =
   z.object({
     name: z
       .optional(z.string())
@@ -10682,15 +10990,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel115
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125
   >;
 
 /**
  * InvalidConnectionDecisionError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126 =
   z.object({
     name: z
       .optional(z.string())
@@ -10705,15 +11013,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126
   >;
 
 /**
  * ProjectTransferFlowError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_FLOW_ERROR'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_100'),
@@ -10722,15 +11030,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127
   >;
 
 /**
  * ExportSelectionNotFoundError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128 =
   z.object({
     name: z
       .optional(z.string())
@@ -10743,15 +11051,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128
   >;
 
 /**
  * ImportTargetNotFoundError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_TARGET_NOT_FOUND'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_102'),
@@ -10762,15 +11070,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129
   >;
 
 /**
  * TaskExecutionDomainError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130 =
   z.object({
     name: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
     code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_001'),
@@ -10779,15 +11087,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130
   >;
 
 /**
  * TaskAdmissionClosed
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131 =
   z.object({
     name: z.optional(z.string()).default('TASK_ADMISSION_CLOSED'),
     code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_002'),
@@ -10798,15 +11106,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131
   >;
 
 /**
  * TaskExecutionFlowError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132 =
   z.object({
     name: z.optional(z.string()).default('TASK_EXECUTION_FLOW_ERROR'),
     code: z.optional(z.string()).default('TASK_EXECUTION_FLOW_001'),
@@ -10817,15 +11125,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132
   >;
 
 /**
  * InvalidReconciliationTerminationReason
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133 =
   z.object({
     name: z
       .optional(z.string())
@@ -10838,15 +11146,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133
   >;
 
 /**
  * InvalidPendingExecutionFailureReason
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134 =
   z.object({
     name: z
       .optional(z.string())
@@ -10859,15 +11167,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134
   >;
 
 /**
  * QueueTopicNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135 =
   z.object({
     name: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_404'),
@@ -10876,15 +11184,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135
   >;
 
 /**
  * QueueTopicAlreadyExistsException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136 =
   z.object({
     name: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_ALREADY_EXISTS'),
     code: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_409'),
@@ -10893,9 +11201,9 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136
   >;
 
 export const zRegisteredException = z.union([
@@ -11025,6 +11333,16 @@ export const zRegisteredException = z.union([
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124,
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125,
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136,
 ]);
 
 export type RegisteredExceptionZodType = z.infer<typeof zRegisteredException>;
@@ -11104,20 +11422,6 @@ export const zNodeInputValues = z.record(
 );
 
 export type NodeInputValuesZodType = z.infer<typeof zNodeInputValues>;
-
-/**
- * GraphNodeUISchema
- */
-export const zGraphNodeUiSchema = z.object({
-  id: z.string(),
-  type: z.string(),
-  subgraphId: z.optional(z.union([z.string(), z.null()])),
-  position: zPosition,
-  selected: z.optional(z.boolean()).default(false),
-  data: zGraphNodeData,
-});
-
-export type GraphNodeUiSchemaZodType = z.infer<typeof zGraphNodeUiSchema>;
 
 /**
  * ImportMode
@@ -11231,24 +11535,6 @@ export const zDbConnectionCreateV1 = z.union([
 ]);
 
 export type DbConnectionCreateV1ZodType = z.infer<typeof zDbConnectionCreateV1>;
-
-/**
- * IcebergProperties
- */
-export const zIcebergProperties = z.union([
-  z
-    .object({
-      catalog_type: z.literal('rest'),
-    })
-    .and(zIcebergRestCatalogProperties),
-  z
-    .object({
-      catalog_type: z.literal('sql'),
-    })
-    .and(zIcebergSqlCatalogProperties),
-]);
-
-export type IcebergPropertiesZodType = z.infer<typeof zIcebergProperties>;
 
 /**
  * ODBCDriverOptions
@@ -13052,7 +13338,7 @@ export type GetGraphProjectsProjectIdGraphGetDataZodType = z.infer<
  * Successful Response
  */
 export const zGetGraphProjectsProjectIdGraphGetResponse = z.tuple([
-  z.array(zGraphNodeUiSchemaOutput),
+  z.array(zGraphNodeUiSchema),
   z.array(zGraphEdgeUiSchema),
   z.array(zSubgraphUiSchema),
 ]);
@@ -16255,6 +16541,68 @@ export const zUpdateMcpTokenMcpTokensTokenIdPatchResponse = zMcpTokenReadSchema;
 export type UpdateMcpTokenMcpTokensTokenIdPatchResponseZodType = z.infer<
   typeof zUpdateMcpTokenMcpTokensTokenIdPatchResponse
 >;
+
+export const zGetAgentSkillsStatusAgentSkillsStatusGetData = z.object({
+  body: z.optional(z.never()),
+  path: z.optional(z.never()),
+  query: z.optional(z.never()),
+});
+
+export type GetAgentSkillsStatusAgentSkillsStatusGetDataZodType = z.infer<
+  typeof zGetAgentSkillsStatusAgentSkillsStatusGetData
+>;
+
+/**
+ * Successful Response
+ */
+export const zGetAgentSkillsStatusAgentSkillsStatusGetResponse =
+  zAgentSkillsStatusSchema;
+
+export type GetAgentSkillsStatusAgentSkillsStatusGetResponseZodType = z.infer<
+  typeof zGetAgentSkillsStatusAgentSkillsStatusGetResponse
+>;
+
+export const zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData =
+  z.object({
+    body: z.optional(z.never()),
+    path: z.optional(z.never()),
+    query: z.optional(z.never()),
+  });
+
+export type RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteDataZodType =
+  z.infer<
+    typeof zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteData
+  >;
+
+/**
+ * Successful Response
+ */
+export const zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse =
+  zAgentSkillsStatusSchema;
+
+export type RemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponseZodType =
+  z.infer<
+    typeof zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse
+  >;
+
+export const zImportAgentSkillBundleAgentSkillsImportedBundlePostData =
+  z.object({
+    body: zBodyImportAgentSkillBundleAgentSkillsImportedBundlePost,
+    path: z.optional(z.never()),
+    query: z.optional(z.never()),
+  });
+
+export type ImportAgentSkillBundleAgentSkillsImportedBundlePostDataZodType =
+  z.infer<typeof zImportAgentSkillBundleAgentSkillsImportedBundlePostData>;
+
+/**
+ * Successful Response
+ */
+export const zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse =
+  zAgentSkillsStatusSchema;
+
+export type ImportAgentSkillBundleAgentSkillsImportedBundlePostResponseZodType =
+  z.infer<typeof zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse>;
 
 export const zListConnectLinksAgentsConnectGetData = z.object({
   body: z.optional(z.never()),

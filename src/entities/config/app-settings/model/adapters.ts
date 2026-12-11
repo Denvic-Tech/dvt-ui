@@ -21,6 +21,13 @@ const OOM_GUARD_NAMESPACE = 'runtime';
 const OOM_GUARD_KEY = 'oom_guard';
 const OOM_GUARD_FULL_KEY = `${OOM_GUARD_NAMESPACE}.${OOM_GUARD_KEY}`;
 
+export const AI_MCP_NAMESPACE = 'ai_mcp';
+// Namespaces without a page of their own: their settings are shown, and saved,
+// on the page of another namespace.
+const HOSTED_NAMESPACES: Readonly<Record<string, string>> = {
+  [AI_MCP_NAMESPACE]: 'runtime',
+};
+
 const OOM_GUARD_MODES = new Set<OomGuardMode>([
   'DISABLED',
   'HOST_PRESSURE',
@@ -543,6 +550,22 @@ export const buildAppSettingsNamespaces = (
     namespaces.set(field.namespace, namespaceEntry);
   });
 
+  Object.entries(HOSTED_NAMESPACES).forEach(([guestId, hostId]) => {
+    const guest = namespaces.get(guestId);
+    const host = namespaces.get(hostId);
+
+    // Without its host the namespace keeps its own page.
+    if (!guest || !host) {
+      return;
+    }
+
+    guest.groups.forEach(group => {
+      const id = `${guestId}:${group.id}`;
+      host.groups.set(id, { ...group, id });
+    });
+    namespaces.delete(guestId);
+  });
+
   return Array.from(namespaces.entries()).map(([id, namespace]) => ({
     id,
     label: namespace.label,
@@ -987,3 +1010,19 @@ export const buildAppSettingsNamespaceUpdatePayload = ({
     [namespace]: namespacePayload,
   } as AppSettingsUpdatePayload;
 };
+
+// One save for a page: every namespace its fields belong to.
+export const buildAppSettingsPageUpdatePayload = ({
+  values,
+  fields,
+}: {
+  values: AppSettingsFormValues;
+  fields: AppSettingsFieldDescriptor[];
+}): AppSettingsUpdatePayload =>
+  Array.from(new Set(fields.map(field => field.namespace))).reduce(
+    (payload, namespace) => ({
+      ...payload,
+      ...buildAppSettingsNamespaceUpdatePayload({ namespace, values, fields }),
+    }),
+    {} as AppSettingsUpdatePayload
+  );
