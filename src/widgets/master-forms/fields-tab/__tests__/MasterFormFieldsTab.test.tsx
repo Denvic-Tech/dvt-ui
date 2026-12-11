@@ -1,0 +1,449 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type {
+  MasterFormDetailsSchema,
+  MasterFormVersionReadSchema,
+  SchemaSaveOutcomeResponse,
+} from '@/shared/gatewayClient';
+
+import { MasterFormFieldsTab } from '..';
+
+const { saveSchema, unwrap, notify } = vi.hoisted(() => ({
+  saveSchema: vi.fn(),
+  unwrap: vi.fn(),
+  notify: vi.fn(),
+}));
+
+vi.mock('@/app/notifications/hooks/useAlert', () => ({
+  useAlert: () => ({ showNotification: notify }),
+}));
+vi.mock('@/entities/master-form', async () => ({
+  ...(await import('@/entities/master-form/model/schemaDiff')),
+  ...(await import('@/entities/master-form/model/validation')),
+  useSaveMasterFormSchemaMutation: () => [saveSchema, { isLoading: false }],
+}));
+
+const ORDER_ID = '25c1b07b-f7ef-4f53-9c51-7f7327611040';
+const AMOUNT_ID = '25c1b07b-f7ef-4f53-9c51-7f7327611041';
+const TIMESTAMP = '2026-11-01T12:00:00Z';
+
+const active: MasterFormVersionReadSchema = {
+  id: 'version-2',
+  form_id: 'orders',
+  version_number: 2,
+  version_tag: null,
+  status: 'ACTIVE',
+  based_on_version_number: 1,
+  schema_snapshot: {
+    fields: [
+      { field_id: ORDER_ID, name: 'Заказ', kind: 'STRING', nullable: false },
+      { field_id: AMOUNT_ID, name: 'Сумма', kind: 'INT' },
+    ],
+    unique_key_field_ids: [ORDER_ID],
+  },
+  schema_rev: 4,
+  data_rev: 1,
+  created_by_user_id: 'user',
+  created_at: TIMESTAMP,
+  updated_at: TIMESTAMP,
+  published_at: TIMESTAMP,
+};
+
+const details: MasterFormDetailsSchema = {
+  form: {
+    id: 'orders',
+    organization_id: 'org',
+    created_by_user_id: 'user',
+    name: 'Заказы',
+    description: null,
+    active_version_number: 2,
+    latest_version_number: 3,
+    populate_mode: 'MANUAL',
+    storage_kind: 'INTERNAL_DB',
+    storage_connection_id: null,
+    created_at: TIMESTAMP,
+    updated_at: TIMESTAMP,
+  },
+  active_version: active,
+  migrating_version: null,
+  row_count: 5,
+  reader_project_count: 0,
+};
+
+function mockOutcome(
+  version: MasterFormVersionReadSchema,
+  changeKind: SchemaSaveOutcomeResponse['change_kind'],
+  invalidRowCount = 0
+) {
+  unwrap.mockResolvedValue({
+    change_kind: changeKind,
+    version,
+    invalid_row_count: invalidRowCount,
+    valid_row_count: 5 - invalidRowCount,
+    active_version_number:
+      version.status === 'ACTIVE' ? version.version_number : 2,
+    issues: [],
+  } satisfies SchemaSaveOutcomeResponse);
+  saveSchema.mockReturnValue({ unwrap });
+}
+
+function field(name: string) {
+  return within(screen.getByRole('region', { name }));
+}
+
+function saveButton() {
+  return screen.getByRole('button', { name: 'Сохранить схему' });
+}
+
+describe('MasterFormFieldsTab', () => {
+  it('сохраняет порядок и комментарии в текущую версию с исходными UUID', async () => {
+    mockOutcome({ ...active, schema_rev: 5 }, 'in_place');
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+    expect(saveButton()).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Поднять поле «Сумма»' })
+    );
+    expect(
+      screen.getByText(
+        'Обновит текущую версию v2 на месте (без выпуска новой версии)'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Тег версии')).not.toBeInTheDocument();
+    fireEvent.change(field('Сумма').getByLabelText('Описание / комментарий'), {
+      target: { value: 'Сумма в рублях' },
+    });
+    fireEvent.click(saveButton());
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith({
+        type: 'success',
+        title: 'Схема сохранена',
+      })
+    );
+    expect(saveSchema).toHaveBeenCalledWith({
+      formId: 'orders',
+      body: {
+        schema_snapshot: {
+          fields: [
+            expect.objectContaining({
+              field_id: AMOUNT_ID,
+              description: 'Сумма в рублях',
+            }),
+            expect.objectContaining({ field_id: ORDER_ID }),
+          ],
+          unique_key_field_ids: [ORDER_ID],
+        },
+        version_tag: null,
+        expected_schema_rev: 4,
+      },
+    });
+  });
+
+  it('показывает структурное изменение, сохраняет тег и открывает миграцию', async () => {
+    const switchToData = vi.fn();
+    const migrating = {
+      ...active,
+      id: 'version-4',
+      status: 'MIGRATING',
+      version_number: 4,
+      published_at: null,
+    } as const;
+    mockOutcome(migrating, 'new_version', 2);
+    const { rerender } = render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={switchToData} />
+    );
+
+    fireEvent.change(
+      field('Сумма').getByRole('textbox', { name: /Название поля/ }),
+      {
+        target: { value: 'Сумма заказа' },
+      }
+    );
+    expect(
+      screen.getByText('Будет выпущена новая версия v4')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Сумма → Сумма заказа/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Тег версии'), {
+      target: { value: ' Зима-2026 ' },
+    });
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(switchToData).toHaveBeenCalledWith('migrating'));
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'warning',
+        title: 'Создан черновик v4',
+        description: expect.stringContaining('2'),
+      })
+    );
+    expect(saveSchema).toHaveBeenCalledWith({
+      formId: 'orders',
+      body: {
+        schema_snapshot: {
+          fields: [
+            expect.objectContaining({ field_id: ORDER_ID }),
+            expect.objectContaining({
+              field_id: AMOUNT_ID,
+              name: 'Сумма заказа',
+            }),
+          ],
+          unique_key_field_ids: [ORDER_ID],
+        },
+        version_tag: 'Зима-2026',
+        expected_schema_rev: 4,
+      },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Версия v4 ожидает миграции строк'
+    );
+    rerender(
+      <MasterFormFieldsTab
+        details={{ ...details, migrating_version: migrating }}
+        onSwitchToDataTab={switchToData}
+      />
+    );
+    rerender(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={switchToData} />
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      field('Сумма').getByRole('textbox', { name: /Название поля/ })
+    ).toBeEnabled();
+  });
+
+  it('выдаёт новому полю UUID и исключает удалённое поле из составного ключа', async () => {
+    mockOutcome(
+      { ...active, id: 'version-4', version_number: 4, schema_rev: 1 },
+      'new_version'
+    );
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+
+    fireEvent.click(
+      field('Сумма').getByRole('checkbox', { name: 'Уникальный ключ' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Добавить поле' }));
+    fireEvent.change(
+      field('Поле 3').getByRole('textbox', { name: /Название поля/ }),
+      {
+        target: { value: 'Категория' },
+      }
+    );
+    fireEvent.click(
+      field('Категория').getByRole('checkbox', { name: 'Уникальный ключ' })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Удалить поле «Заказ»' })
+    );
+    fireEvent.click(saveButton());
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith({
+        type: 'success',
+        title: 'Опубликована версия v4',
+      })
+    );
+    const schema = saveSchema.mock.calls[0][0].body.schema_snapshot;
+    expect(schema.fields.map((item: { name: string }) => item.name)).toEqual([
+      'Сумма',
+      'Категория',
+    ]);
+    const addedId = schema.fields[1].field_id;
+    expect(addedId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    );
+    expect(schema.unique_key_field_ids).toEqual([AMOUNT_ID, addedId]);
+  });
+
+  it('проверяет названия, границы, варианты и значение по умолчанию', () => {
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+
+    const amountName = field('Сумма').getByRole('textbox', {
+      name: /Название поля/,
+    });
+    fireEvent.change(amountName, { target: { value: ' Заказ ' } });
+    expect(
+      screen.getAllByText('Названия полей должны быть уникальными')
+    ).toHaveLength(2);
+    expect(saveButton()).toBeDisabled();
+    fireEvent.change(amountName, { target: { value: 'Сумма' } });
+
+    fireEvent.change(field('Сумма').getByLabelText('Минимум'), {
+      target: { value: '10' },
+    });
+    fireEvent.change(field('Сумма').getByLabelText('Максимум'), {
+      target: { value: '5' },
+    });
+    expect(
+      screen.getByText('Минимум должен быть меньше или равен максимуму')
+    ).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+
+    fireEvent.mouseDown(
+      field('Сумма').getByRole('combobox', { name: 'Тип данных' })
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Выбор из списка' }));
+    expect(
+      screen.getByText('Добавьте хотя бы один вариант')
+    ).toBeInTheDocument();
+    fireEvent.change(field('Сумма').getByLabelText('Допустимые варианты'), {
+      target: { value: ' Оплачен ' },
+    });
+    fireEvent.click(
+      field('Сумма').getByRole('button', { name: 'Добавить вариант' })
+    );
+    expect(saveButton()).toBeEnabled();
+    fireEvent.change(field('Сумма').getByLabelText('Допустимые варианты'), {
+      target: { value: 'Оплачен' },
+    });
+    expect(
+      field('Сумма').getByRole('button', { name: 'Добавить вариант' })
+    ).toBeDisabled();
+
+    fireEvent.click(
+      field('Сумма').getByRole('checkbox', { name: 'Обязательное' })
+    );
+    fireEvent.click(
+      field('Сумма').getByRole('checkbox', {
+        name: 'Использовать значение по умолчанию',
+      })
+    );
+    expect(
+      screen.getByText('Поле обязательно для заполнения')
+    ).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+    fireEvent.mouseDown(
+      field('Сумма').getByRole('combobox', { name: 'Значение по умолчанию' })
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Оплачен' }));
+    expect(saveButton()).toBeEnabled();
+    fireEvent.click(
+      field('Сумма').getByRole('button', { name: 'Удалить вариант «Оплачен»' })
+    );
+    expect(saveButton()).toBeDisabled();
+    expect(saveSchema).not.toHaveBeenCalled();
+  });
+
+  it('показывает количество строк с ошибками и примеры полей при ответе 422', async () => {
+    saveSchema.mockReturnValue({ unwrap });
+    unwrap.mockRejectedValue({
+      status: 422,
+      name: 'MASTER_FORM_ROW_VALIDATION_FAILED',
+      code: 'MASTER_FORMS_008',
+      meta: {
+        raw: {
+          issues: [
+            {
+              row_id: 'r1',
+              row_index: 0,
+              field_name: 'Заказ',
+              code: 'TOO_LONG',
+              message: 'Too long',
+            },
+            {
+              row_id: 'r1',
+              row_index: 0,
+              field_name: 'Сумма',
+              code: 'OUT_OF_RANGE',
+              message: 'Out of range',
+            },
+            {
+              row_id: 'r4',
+              row_index: 3,
+              field_name: 'Заказ',
+              code: 'TOO_LONG',
+              message: 'Too long',
+            },
+          ],
+        },
+      },
+    });
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+    fireEvent.change(field('Заказ').getByLabelText('Макс. длина'), {
+      target: { value: '1' },
+    });
+    fireEvent.click(saveButton());
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Строки с нарушениями новых ограничений — 2'
+    );
+    expect(alert).toHaveTextContent(
+      'Строка 4, поле «Заказ» — Превышена максимальная длина'
+    );
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it('блокирует редактор при открытой миграции и ведёт к строкам черновика', () => {
+    const switchToData = vi.fn();
+    const migratingVersion = {
+      ...active,
+      id: 'version-4',
+      version_number: 4,
+      status: 'MIGRATING',
+    } as const;
+    render(
+      <MasterFormFieldsTab
+        details={{ ...details, migrating_version: migratingVersion }}
+        onSwitchToDataTab={switchToData}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Версия v4 ожидает миграции строк'
+    );
+    expect(
+      field('Сумма').getByRole('textbox', { name: /Название поля/ })
+    ).toBeDisabled();
+    expect(
+      field('Сумма').getByRole('checkbox', { name: 'Уникальный ключ' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Добавить поле' })
+    ).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Перейти к миграции строк' })
+    );
+    expect(switchToData).toHaveBeenCalledWith('migrating');
+  });
+
+  it('сохраняет несохранённый ввод при обновлении активной редакции и блокирует запись', () => {
+    const props = { details, onSwitchToDataTab: vi.fn() };
+    const { rerender } = render(<MasterFormFieldsTab {...props} />);
+    fireEvent.change(field('Сумма').getByLabelText('Описание / комментарий'), {
+      target: { value: 'Мой комментарий' },
+    });
+    rerender(
+      <MasterFormFieldsTab
+        {...props}
+        details={{ ...details, active_version: { ...active, schema_rev: 5 } }}
+      />
+    );
+
+    expect(field('Сумма').getByLabelText('Описание / комментарий')).toHaveValue(
+      'Мой комментарий'
+    );
+    expect(saveButton()).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Загрузить актуальную схему' })
+    );
+    expect(field('Сумма').getByLabelText('Описание / комментарий')).toHaveValue(
+      ''
+    );
+  });
+});

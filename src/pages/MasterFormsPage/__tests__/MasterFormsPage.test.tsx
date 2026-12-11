@@ -1,0 +1,345 @@
+import { configureStore } from '@reduxjs/toolkit';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { masterFormsApi } from '@/entities/master-form';
+
+import type {
+  MasterFormSummarySchema,
+  MasterFormVersionReadSchema,
+} from '@/shared/gatewayClient';
+import { ApiError } from '@/shared/lib/errors';
+
+import MasterFormsPage from '../index';
+
+const gateway = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
+  versions: vi.fn(),
+  delete: vi.fn(),
+}));
+
+vi.mock('@/shared/gatewayClient', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/shared/gatewayClient')>()),
+  client: {
+    masterForms: {
+      get: gateway.list,
+      post: gateway.create,
+      formId: (formId: string) => ({
+        delete: () => gateway.delete(formId),
+        versions: { get: () => gateway.versions(formId) },
+      }),
+    },
+  },
+}));
+
+const date = '2026-12-10T10:00:00Z';
+const active: MasterFormVersionReadSchema = {
+  id: 'version-3',
+  form_id: 'form-1',
+  version_number: 3,
+  version_tag: 'Зима-2026',
+  status: 'ACTIVE',
+  based_on_version_number: 2,
+  schema_snapshot: { fields: [] },
+  schema_rev: 3,
+  data_rev: 1,
+  created_by_user_id: 'user-1',
+  created_at: date,
+  updated_at: date,
+  published_at: date,
+};
+const summary: MasterFormSummarySchema = {
+  form: {
+    id: 'form-1',
+    organization_id: 'org-1',
+    created_by_user_id: 'user-1',
+    name: 'Справочник',
+    description: 'Коды товаров',
+    active_version_number: 3,
+    latest_version_number: 4,
+    populate_mode: 'MANUAL',
+    storage_kind: 'INTERNAL_DB',
+    storage_connection_id: null,
+    created_at: date,
+    updated_at: date,
+  },
+  active_version: active,
+  migrating_version: { ...active, version_number: 4, status: 'MIGRATING' },
+  row_count: 12,
+  reader_project_count: 2,
+};
+
+function Destination() {
+  const { pathname, search } = useLocation();
+  return (
+    <main>
+      {pathname}
+      {search}
+    </main>
+  );
+}
+
+function renderCatalog() {
+  const store = configureStore({
+    reducer: { [masterFormsApi.reducerPath]: masterFormsApi.reducer },
+    middleware: getDefault => getDefault().concat(masterFormsApi.middleware),
+  });
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/master-forms']}>
+        <Routes>
+          <Route path='/master-forms' element={<MasterFormsPage />} />
+          <Route path='/master-forms/:formId' element={<Destination />} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>
+  );
+}
+
+describe('MasterFormsPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    gateway.list.mockResolvedValue({ data: [summary] });
+    gateway.create.mockResolvedValue({
+      data: { ...summary, form: { ...summary.form, id: 'created-form' } },
+    });
+    gateway.versions.mockResolvedValue({
+      data: [
+        active,
+        { ...active, version_number: 2, version_tag: null, status: 'LOCKED' },
+      ],
+    });
+  });
+
+  it('shows catalog metadata and searches the API', async () => {
+    renderCatalog();
+
+    const row = await screen.findByRole('row', { name: /Справочник/ });
+    expect(
+      within(row).getByRole('link', { name: 'Справочник Коды товаров' })
+    ).toHaveAttribute('href', '/master-forms/form-1');
+    expect(within(row).getByRole('link', { name: 'Открыть' })).toHaveAttribute(
+      'href',
+      '/master-forms/form-1'
+    );
+    expect(within(row).getByText('Коды товаров')).toBeVisible();
+    expect(within(row).getByText('v3 · Зима-2026')).toBeVisible();
+    expect(within(row).getByText('Черновик миграции v4')).toBeVisible();
+    expect(within(row).getByRole('cell', { name: '12' })).toBeVisible();
+    expect(within(row).getByRole('cell', { name: '2' })).toBeVisible();
+    expect(row.querySelector('time')).toHaveAttribute('datetime', date);
+
+    gateway.list.mockResolvedValue({ data: [] });
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'товары' },
+    });
+
+    expect(await screen.findByText('Мастер-формы не найдены.')).toBeVisible();
+    expect(gateway.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ search: 'товары' }),
+      }),
+      expect.anything()
+    );
+  });
+
+  it('creates a starter schema and navigates to its fields', async () => {
+    renderCatalog();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Создать мастер-форму' })
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: 'Создать' });
+    expect(submit).toBeDisabled();
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: /Название/ }),
+      {
+        target: { value: '  Новая таблица  ' },
+      }
+    );
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: 'Тег первой версии v1' }),
+      {
+        target: { value: 'Весна' },
+      }
+    );
+    fireEvent.click(submit);
+
+    expect(
+      await screen.findByText('/master-forms/created-form?tab=fields')
+    ).toBeVisible();
+    expect(gateway.create).toHaveBeenCalledWith(
+      {
+        body: {
+          name: 'Новая таблица',
+          description: null,
+          version_tag: 'Весна',
+          schema_snapshot: {
+            fields: [
+              {
+                field_id: '',
+                name: 'Код',
+                kind: 'STRING',
+                nullable: false,
+                has_default: false,
+                type_params: {},
+              },
+            ],
+          },
+        },
+      },
+      expect.anything()
+    );
+  });
+
+  it('prefills a clone source from its catalog row and copies a chosen version', async () => {
+    renderCatalog();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Клонировать структуру' })
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByRole('combobox', { name: /Исходная форма/ })
+    ).toHaveTextContent('Справочник');
+    expect(
+      within(dialog).getByText(
+        /Копируются только поля, типы, правила и уникальные ключи/
+      )
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(gateway.versions).toHaveBeenCalledWith('form-1')
+    );
+    const version = within(dialog).getByRole('combobox', {
+      name: /Исходная версия/,
+    });
+    expect(version).toHaveTextContent('Активная версия v3 · Зима-2026');
+    fireEvent.mouseDown(version);
+    fireEvent.click(await screen.findByRole('option', { name: 'v2' }));
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: /Название/ }),
+      {
+        target: { value: 'Копия' },
+      }
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать' }));
+
+    expect(await screen.findByText('/master-forms/created-form')).toBeVisible();
+    expect(gateway.create).toHaveBeenCalledWith(
+      {
+        body: {
+          name: 'Копия',
+          description: null,
+          version_tag: null,
+          clone_from_form_id: 'form-1',
+          clone_from_version_number: 2,
+        },
+      },
+      expect.anything()
+    );
+  });
+
+  it('can select clone mode and use the source active version by default', async () => {
+    renderCatalog();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Создать мастер-форму' })
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.mouseDown(
+      within(dialog).getByRole('combobox', { name: /Способ создания/ })
+    );
+    fireEvent.click(
+      await screen.findByRole('option', {
+        name: 'Клонировать структуру существующей формы',
+      })
+    );
+
+    const source = within(dialog).getByRole('combobox', {
+      name: /Исходная форма/,
+    });
+    await waitFor(() =>
+      expect(source).not.toHaveAttribute('aria-disabled', 'true')
+    );
+    fireEvent.mouseDown(source);
+    fireEvent.click(await screen.findByRole('option', { name: 'Справочник' }));
+    fireEvent.change(
+      within(dialog).getByRole('textbox', { name: /Название/ }),
+      {
+        target: { value: 'Копия' },
+      }
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать' }));
+
+    expect(await screen.findByText('/master-forms/created-form')).toBeVisible();
+    expect(gateway.create).toHaveBeenCalledWith(
+      {
+        body: {
+          name: 'Копия',
+          description: null,
+          version_tag: null,
+          clone_from_form_id: 'form-1',
+        },
+      },
+      expect.anything()
+    );
+  });
+
+  it('confirms deletion and links to pipelines that block it', async () => {
+    gateway.delete.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        name: 'MASTER_FORM_IN_USE',
+        code: 'MASTER_FORMS_011',
+        message: 'Master form in use',
+        meta: {
+          raw: {
+            usages: [
+              {
+                project_id: 'project-1',
+                project_name: 'Загрузка товаров',
+                node_display_name: 'Чтение формы',
+              },
+            ],
+          },
+        },
+      })
+    );
+    renderCatalog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Удалить' }));
+    const dialog = screen.getByRole('dialog', {
+      name: 'Удалить мастер-форму?',
+    });
+    expect(gateway.delete).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+
+    const blocked = await screen.findByRole('dialog', {
+      name: 'Мастер-форма используется в проектах',
+    });
+    expect(gateway.delete).toHaveBeenCalledWith('form-1');
+    expect(
+      within(blocked).getByText(
+        /нельзя удалить, пока она используется в пайплайнах/
+      )
+    ).toBeVisible();
+    expect(
+      within(blocked).getByRole('link', { name: 'Загрузка товаров' })
+    ).toHaveAttribute('href', '/project-editor/project-1');
+    expect(within(blocked).getByRole('listitem')).toHaveTextContent(
+      'Загрузка товаров — Чтение формы'
+    );
+    expect(
+      within(blocked).queryByRole('button', { name: 'Удалить' })
+    ).not.toBeInTheDocument();
+  });
+});

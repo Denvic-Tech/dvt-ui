@@ -34,11 +34,13 @@ import { ConnectionsMappingDialog } from './ConnectionsMappingDialog';
 import { ImportConnectionsSummary } from './ImportConnectionsSummary';
 import { ImportDropZone } from './ImportDropZone';
 import { ImportFileCard } from './ImportFileCard';
+import { ImportMasterFormsSummary } from './ImportMasterFormsSummary';
 import {
   ImportPassphraseField,
   MergeStrategySwitch,
   MessageList,
 } from './importSettingsParts';
+import { MasterFormsMappingDialog } from './MasterFormsMappingDialog';
 
 export interface ImportProjectsDialogProps {
   open: boolean;
@@ -77,6 +79,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
 }) => {
   const titleId = useId();
   const [mappingOpen, setMappingOpen] = useState(false);
+  const [masterFormsOpen, setMasterFormsOpen] = useState(false);
   const {
     step,
     file,
@@ -100,6 +103,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
     if (open) {
       reset();
       setMappingOpen(false);
+      setMasterFormsOpen(false);
     }
   }, [open, reset]);
 
@@ -143,6 +147,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
         disabled={importing}
         onReset={backToFile}
         onConfigureConnections={() => setMappingOpen(true)}
+        onConfigureMasterForms={() => setMasterFormsOpen(true)}
         onChange={updateDecisions}
       />
     ) : null;
@@ -290,6 +295,16 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
           onClose={() => setMappingOpen(false)}
         />
       ) : null}
+      {open && masterFormsOpen && preview?.master_forms?.length && decisions ? (
+        <MasterFormsMappingDialog
+          forms={preview.master_forms}
+          decisions={decisions.master_forms}
+          onApply={master_forms =>
+            updateDecisions(prev => ({ ...prev, master_forms }))
+          }
+          onClose={() => setMasterFormsOpen(false)}
+        />
+      ) : null}
     </Dialog>
   );
 };
@@ -305,6 +320,7 @@ interface ImportSettingsProps {
   disabled: boolean;
   onReset: () => void;
   onConfigureConnections: () => void;
+  onConfigureMasterForms: () => void;
   onChange: (
     updater: (prev: ImportDecisionsState) => ImportDecisionsState
   ) => void;
@@ -322,6 +338,7 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
   disabled,
   onReset,
   onConfigureConnections,
+  onConfigureMasterForms,
   onChange,
 }) => {
   const bundleHasSchedule = preview.projects.some(
@@ -374,6 +391,15 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
           optionsByRef={optionsByRef}
           disabled={disabled}
           onConfigure={onConfigureConnections}
+        />
+      ) : null}
+
+      {preview.master_forms?.length ? (
+        <ImportMasterFormsSummary
+          forms={preview.master_forms}
+          decisions={decisions.master_forms}
+          disabled={disabled}
+          onConfigure={onConfigureMasterForms}
         />
       ) : null}
 

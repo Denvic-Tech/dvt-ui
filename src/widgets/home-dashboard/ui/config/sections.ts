@@ -11,6 +11,7 @@ import {
   IconKey,
   IconLayoutSidebar,
   IconPuzzle,
+  IconTable,
   IconUsers,
 } from '@tabler/icons-react';
 import type { ElementType } from 'react';
@@ -44,6 +45,13 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     group: 'Работа',
     icon: GridViewRoundedIcon,
     to: '/projects',
+  },
+  {
+    id: 'master-forms',
+    label: 'Мастер-формы',
+    group: 'Работа',
+    icon: IconTable,
+    to: '/master-forms',
   },
   {
     id: 'scheduler',

@@ -2,6 +2,7 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import { Badge as MuiBadge, Box, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation, useMatch } from 'react-router-dom';
 
@@ -205,6 +206,23 @@ export const MenuAppBar = () => {
           <Box component='span' aria-hidden='true' sx={headerBrandDividerSx} />
 
           <Box sx={headerNavContentSx}>
+            <Button
+              component={RouterLink as React.ElementType}
+              {...{ to: '/master-forms' }}
+              variant='outline'
+              size='xs'
+              startIcon={<TableChartOutlinedIcon />}
+              sx={breadcrumbButtonSx}
+              aria-current={
+                location.pathname === '/master-forms' ||
+                location.pathname.startsWith('/master-forms/')
+                  ? 'page'
+                  : undefined
+              }
+            >
+              Мастер-формы
+            </Button>
+
             <Button
               component={RouterLink as React.ElementType}
               {...({ to: '/projects' } as { to: string })}

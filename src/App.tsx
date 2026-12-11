@@ -45,6 +45,10 @@ import '@/App.css';
 // it out of the entry bundle is what makes the first load fast.
 const HomePage = React.lazy(() => import('@/pages/HomePage'));
 const ProjectsPage = React.lazy(() => import('@/pages/ProjectsPage'));
+const MasterFormsPage = React.lazy(() => import('@/pages/MasterFormsPage'));
+const MasterFormDetailPage = React.lazy(
+  () => import('@/pages/MasterFormDetailPage')
+);
 const SetupPage = React.lazy(() => import('@/pages/SetupPage'));
 const UserProfilePage = React.lazy(() => import('@/pages/UserProfilePage'));
 const ProjectEditorRoute = React.lazy(() =>
@@ -312,6 +316,28 @@ const RoutedAppContent = () => {
                             <ProtectedRoute requireAuth={true}>
                               <PageTitle title='Projects'>
                                 <ProjectsPage />
+                              </PageTitle>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        <Route
+                          path='/master-forms'
+                          element={
+                            <ProtectedRoute requireAuth={true}>
+                              <PageTitle title='Мастер-формы'>
+                                <MasterFormsPage />
+                              </PageTitle>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        <Route
+                          path='/master-forms/:formId'
+                          element={
+                            <ProtectedRoute requireAuth={true}>
+                              <PageTitle title='Мастер-форма'>
+                                <MasterFormDetailPage />
                               </PageTitle>
                             </ProtectedRoute>
                           }
