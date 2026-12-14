@@ -37,6 +37,8 @@ interface VersionCardProps {
   version: MasterFormVersionReadSchema;
   previous: MasterFormVersionReadSchema | undefined;
   nextVersionNumber: number;
+  readOnly: boolean;
+  disableOpen: boolean;
   onOpen: () => void;
   onRestore?: () => void;
 }
@@ -45,6 +47,8 @@ export function VersionCard({
   version,
   previous,
   nextVersionNumber,
+  readOnly,
+  disableOpen,
   onOpen,
   onRestore,
 }: VersionCardProps) {
@@ -133,9 +137,15 @@ export function VersionCard({
               )}
             </Box>
           )}
-          <VersionTagEditor version={version} />
+          <VersionTagEditor version={version} readOnly={readOnly} />
           <Stack direction='row' useFlexGap flexWrap='wrap' spacing={1}>
-            <Button type='button' variant='outline' size='sm' onClick={onOpen}>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={disableOpen}
+              onClick={onOpen}
+            >
               Открыть данные
             </Button>
             {onRestore && (

@@ -20,6 +20,8 @@ export function MasterFormVersionsTab(props: MasterFormVersionsTabProps) {
 function VersionsHistory({
   details,
   onOpenVersionInDataTab,
+  readOnly = false,
+  disableOpen = false,
 }: MasterFormVersionsTabProps) {
   const { currentData, error, isFetching, isError, refetch } =
     useListMasterFormVersionsQuery(details.form.id);
@@ -69,6 +71,8 @@ function VersionsHistory({
         <VersionCard
           key={version.id}
           version={version}
+          readOnly={readOnly}
+          disableOpen={disableOpen}
           previous={versions[index + 1]}
           nextVersionNumber={latest + 1}
           onOpen={() =>
@@ -78,12 +82,12 @@ function VersionsHistory({
                 : version.version_number
             )
           }
-          {...(version.status === 'LOCKED' && !hasMigration
+          {...(!readOnly && version.status === 'LOCKED' && !hasMigration
             ? { onRestore: () => setRestoreSource(version) }
             : {})}
         />
       ))}
-      {restoreSource && (
+      {!readOnly && restoreSource && (
         <RestoreVersionDialog
           version={restoreSource}
           nextVersionNumber={latest + 1}

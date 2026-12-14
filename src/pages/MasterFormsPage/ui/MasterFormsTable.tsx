@@ -1,4 +1,5 @@
 import { Box, Stack, Typography } from '@mui/material';
+import { IconCopy, IconTrash } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 
@@ -6,12 +7,14 @@ import type { MasterFormSummarySchema } from '@/shared/gatewayClient';
 import {
   Badge,
   Button,
+  IconButton,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
 } from '@/shared/ui/primitives';
 
 export function MasterFormsTable({
@@ -29,6 +32,9 @@ export function MasterFormsTable({
         <TableRow hover={false}>
           <TableHead scope='col'>Название</TableHead>
           <TableHead scope='col'>Версии</TableHead>
+          <TableHead scope='col' align='right'>
+            Поля
+          </TableHead>
           <TableHead scope='col' align='right'>
             Строки
           </TableHead>
@@ -52,7 +58,11 @@ export function MasterFormsTable({
 
           return (
             <TableRow key={form.id}>
-              <TableCell component='th' scope='row' sx={{ minWidth: 180 }}>
+              <TableCell
+                component='th'
+                scope='row'
+                sx={{ minWidth: 180, maxWidth: 380 }}
+              >
                 <Box
                   component={Link}
                   to={path}
@@ -70,14 +80,24 @@ export function MasterFormsTable({
                     {form.name}
                   </Typography>
                   {form.description && (
-                    <Typography variant='body2' color='text.secondary'>
+                    <Typography
+                      variant='body2'
+                      color='text.secondary'
+                      noWrap
+                      title={form.description}
+                    >
                       {form.description}
                     </Typography>
                   )}
                 </Box>
               </TableCell>
               <TableCell>
-                <Stack direction='row' flexWrap='wrap' gap={0.75}>
+                <Stack
+                  direction='row'
+                  flexWrap='wrap'
+                  gap={0.75}
+                  sx={{ overflowWrap: 'anywhere', maxWidth: 270 }}
+                >
                   {active && (
                     <Badge variant='primary'>
                       v{active.version_number}
@@ -92,8 +112,27 @@ export function MasterFormsTable({
                   {!active && !draft && '—'}
                 </Stack>
               </TableCell>
-              <TableCell align='right'>{item.row_count}</TableCell>
-              <TableCell align='right'>{item.reader_project_count}</TableCell>
+              <TableCell align='right'>
+                {active?.schema_snapshot.fields.length ?? '—'}
+              </TableCell>
+              <TableCell align='right'>
+                {item.row_count.toLocaleString('ru-RU')}
+              </TableCell>
+              <TableCell align='right'>
+                {item.reader_project_count ? (
+                  <Tooltip title='Где используется' describeChild>
+                    <Box
+                      component={Link}
+                      to={`${path}?tab=usage`}
+                      sx={{ color: 'primary.main', textUnderlineOffset: 3 }}
+                    >
+                      {item.reader_project_count}
+                    </Box>
+                  </Tooltip>
+                ) : (
+                  0
+                )}
+              </TableCell>
               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                 <Typography
                   component='time'
@@ -107,7 +146,7 @@ export function MasterFormsTable({
                 <Stack
                   direction='row'
                   justifyContent='flex-end'
-                  flexWrap='wrap'
+                  alignItems='center'
                   gap={0.5}
                 >
                   <Button
@@ -118,21 +157,28 @@ export function MasterFormsTable({
                   >
                     Открыть
                   </Button>
-                  <Button
-                    size='xs'
-                    variant='ghost'
-                    onClick={() => onClone(item)}
-                  >
-                    Клонировать структуру
-                  </Button>
-                  <Button
-                    size='xs'
-                    variant='ghost'
-                    sx={{ color: 'error.main' }}
-                    onClick={() => onDelete(form)}
-                  >
-                    Удалить
-                  </Button>
+                  <Tooltip title='Клонировать структуру'>
+                    <IconButton
+                      size='xs'
+                      aria-label='Клонировать структуру'
+                      onClick={() => onClone(item)}
+                    >
+                      <IconCopy size={16} />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title='Удалить'>
+                    <IconButton
+                      size='xs'
+                      aria-label='Удалить'
+                      sx={{
+                        color: 'text.secondary',
+                        '&:hover': { color: 'error.main' },
+                      }}
+                      onClick={() => onDelete(form)}
+                    >
+                      <IconTrash size={16} />
+                    </IconButton>
+                  </Tooltip>
                 </Stack>
               </TableCell>
             </TableRow>

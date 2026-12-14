@@ -72,11 +72,11 @@ export function useMasterFormEditor(formId: string) {
 
 export const privateDraft = {
   async get(formId: string, signal: AbortSignal) {
-    return (
-      await client.masterForms
-        .formId(formId)
-        .scratch.get(undefined, { silent: true, signal })
-    ).data;
+    const { data } = await client.masterForms
+      .formId(formId)
+      .scratch.get(undefined, { silent: true, signal });
+    // The generated Axios client replaces JSON null with an empty object.
+    return data?.version_id ? data : null;
   },
   async save(formId: string, body: MasterFormScratch) {
     await client.masterForms

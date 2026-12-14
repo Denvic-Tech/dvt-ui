@@ -8,7 +8,10 @@ import { MasterFormDataTab } from '@/widgets/master-forms/data-tab';
 import { MasterFormFieldsTab } from '@/widgets/master-forms/fields-tab';
 import { MasterFormVersionsTab } from '@/widgets/master-forms/versions-tab';
 
-import { useGetMasterFormQuery } from '@/entities/master-form';
+import {
+  useGetMasterFormQuery,
+  useMasterFormEditor,
+} from '@/entities/master-form';
 
 import type { MasterFormDetailsSchema } from '@/shared/gatewayClient';
 import type { ApiErrorPayload } from '@/shared/lib/errors';
@@ -16,23 +19,42 @@ import {
   Alert,
   Badge,
   Button,
+  IconButton,
   Page,
   Panel,
   Skeleton,
   Tabs,
   TabsList,
   TabsTrigger,
+  Tooltip,
 } from '@/shared/ui/primitives';
 
 import { EditMasterFormMetaDialog } from './ui/EditMasterFormMetaDialog';
+import { UsageTab } from './ui/UsageTab';
+import { useConfirmDataLeave } from './useConfirmDataLeave';
 
 const WORKSPACE_TABS = [
   { value: 'data', label: 'Данные' },
   { value: 'fields', label: 'Поля' },
   { value: 'versions', label: 'Версии' },
+  { value: 'usage', label: 'Где используется' },
 ] as const;
 
 type WorkspaceTab = (typeof WORKSPACE_TABS)[number]['value'];
+
+function CatalogLink() {
+  return (
+    <Tooltip title='К мастер-формам'>
+      <IconButton
+        component={Link}
+        {...{ to: '/master-forms' }}
+        aria-label='К мастер-формам'
+      >
+        <IconArrowLeft size={18} />
+      </IconButton>
+    </Tooltip>
+  );
+}
 
 function MasterFormWorkspace({
   details,
@@ -40,17 +62,19 @@ function MasterFormWorkspace({
   details: MasterFormDetailsSchema;
 }) {
   const { form, active_version: active, migrating_version: draft } = details;
+  const editor = useMasterFormEditor(form.id);
+  const readOnly = editor.state !== 'editable';
   const tabId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedVersionNumber, setSelectedVersionNumber] = useState<
     number | 'migrating' | null
   >(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  useConfirmDataLeave(dirty);
   const requestedTab = searchParams.get('tab');
-  const activeTab: WorkspaceTab =
-    requestedTab === 'fields' || requestedTab === 'versions'
-      ? requestedTab
-      : 'data';
+  const activeTab =
+    WORKSPACE_TABS.find(tab => tab.value === requestedTab)?.value ?? 'data';
   const [openedTabs, setOpenedTabs] = useState<WorkspaceTab[]>([activeTab]);
 
   useEffect(() => {
@@ -71,7 +95,7 @@ function MasterFormWorkspace({
   };
 
   const openDataTab = (version?: number | 'migrating' | null) => {
-    if (version !== undefined) setSelectedVersionNumber(version);
+    if (!dirty && version !== undefined) setSelectedVersionNumber(version);
     setActiveTab('data');
   };
 
@@ -79,116 +103,184 @@ function MasterFormWorkspace({
     data: (
       <MasterFormDataTab
         details={details}
+        readOnly={readOnly}
+        onDirtyChange={setDirty}
         selectedVersionNumber={selectedVersionNumber}
         onSelectVersionNumber={setSelectedVersionNumber}
       />
     ),
     fields: (
-      <MasterFormFieldsTab details={details} onSwitchToDataTab={openDataTab} />
+      <MasterFormFieldsTab
+        details={details}
+        readOnly={readOnly || dirty}
+        onSwitchToDataTab={openDataTab}
+      />
     ),
     versions: (
       <MasterFormVersionsTab
         details={details}
+        readOnly={readOnly || dirty}
+        disableOpen={dirty}
         onOpenVersionInDataTab={openDataTab}
       />
     ),
+    usage: <UsageTab details={details} />,
   };
 
   return (
     <>
-      <Panel padding='lg'>
-        <Stack spacing={2}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            alignItems='flex-start'
-            justifyContent='space-between'
-            spacing={2}
+      <Panel padding='sm' sx={{ flexShrink: 0, py: 0.75 }}>
+        <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
+          <CatalogLink />
+          <Typography
+            component='h1'
+            variant='h6'
+            noWrap
+            title={form.name}
+            sx={{ maxWidth: '55%' }}
           >
-            <Stack spacing={0.5} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography component='h1' variant='h4'>
-                {form.name}
+            {form.name}
+          </Typography>
+          <Tooltip title='Изменить название и описание'>
+            <span>
+              <IconButton
+                size='xs'
+                aria-label='Изменить название и описание'
+                disabled={readOnly || dirty}
+                onClick={() => setIsEditOpen(true)}
+              >
+                <IconPencil size={16} />
+              </IconButton>
+            </span>
+          </Tooltip>
+          {form.description && (
+            <Tooltip title={form.description}>
+              <Typography
+                variant='body2'
+                color='text.secondary'
+                noWrap
+                sx={{ flex: '1 1 140px', minWidth: 0 }}
+              >
+                {form.description}
               </Typography>
-              {form.description && (
-                <Typography
-                  color='text.secondary'
-                  sx={{ whiteSpace: 'pre-wrap' }}
-                >
-                  {form.description}
-                </Typography>
-              )}
-            </Stack>
-            <Button
-              variant='outline'
-              size='sm'
-              startIcon={<IconPencil size={16} />}
-              onClick={() => setIsEditOpen(true)}
+            </Tooltip>
+          )}
+          {active && (
+            <Box
+              sx={{ ml: 'auto', maxWidth: '100%', overflowWrap: 'anywhere' }}
             >
-              Изменить название и описание
-            </Button>
-          </Stack>
-
-          <Stack direction='row' flexWrap='wrap' gap={1}>
-            {active && (
-              <Badge variant='primary'>
+              <Badge variant='primary' title='Активная версия'>
                 v{active.version_number}
                 {active.version_tag && ` · ${active.version_tag}`}
               </Badge>
-            )}
-            <Badge>Строки · {details.row_count}</Badge>
-            <Badge>Проекты · {details.reader_project_count}</Badge>
-          </Stack>
-
+            </Box>
+          )}
           {draft && (
             <Button
-              variant='outline'
+              variant='ghost'
+              size='xs'
+              disabled={dirty}
               onClick={() => openDataTab('migrating')}
-              sx={{
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 1,
-                py: 1,
-              }}
             >
               <Badge variant='warning'>
                 Черновик миграции v{draft.version_number}
               </Badge>
-              Открыть черновик
             </Button>
           )}
         </Stack>
-      </Panel>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <Panel padding='sm' sx={{ py: 0 }}>
-          <TabsList>
-            {WORKSPACE_TABS.map(({ value, label }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                id={`${tabId}-${value}`}
-                aria-controls={`${tabId}-${value}-panel`}
-              >
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Panel>
-        {WORKSPACE_TABS.map(({ value }) => (
-          <Box
-            key={value}
-            role='tabpanel'
-            id={`${tabId}-${value}-panel`}
-            aria-labelledby={`${tabId}-${value}`}
-            hidden={activeTab !== value}
-            sx={{ mt: 2 }}
-          >
-            {(activeTab === value || openedTabs.includes(value)) &&
-              tabContent[value]}
+        <Stack
+          direction='row'
+          gap={1}
+          alignItems='center'
+          justifyContent='space-between'
+          flexWrap='wrap'
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList>
+                {WORKSPACE_TABS.map(({ value, label }) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    id={`${tabId}-${value}`}
+                    aria-controls={`${tabId}-${value}-panel`}
+                  >
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           </Box>
-        ))}
-      </Tabs>
-
-      {isEditOpen && (
+          <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
+            {dirty && (
+              <Badge variant='warning'>Есть несохранённые изменения</Badge>
+            )}
+            <Typography variant='body2' color='text.secondary'>
+              Строки · {details.row_count.toLocaleString('ru-RU')}
+            </Typography>
+            <Button
+              size='xs'
+              variant='ghost'
+              onClick={() => setActiveTab('usage')}
+            >
+              Проекты · {details.reader_project_count}
+            </Button>
+          </Stack>
+        </Stack>
+      </Panel>
+      {readOnly && (
+        <Alert
+          sx={{ flexShrink: 0 }}
+          variant={editor.state === 'checking' ? 'info' : 'warning'}
+          action={
+            editor.state !== 'checking' && (
+              <Button size='xs' variant='outline' onClick={editor.retry}>
+                Повторить
+              </Button>
+            )
+          }
+        >
+          {editor.state === 'checking'
+            ? 'Проверяем доступ к редактированию…'
+            : editor.state === 'locked'
+              ? 'Форму уже редактируют в другом окне. Пока доступен только просмотр.'
+              : 'Не удалось получить доступ к редактированию. Пока доступен только просмотр.'}
+        </Alert>
+      )}
+      {dirty && (activeTab === 'fields' || activeTab === 'versions') && (
+        <Alert
+          sx={{ flexShrink: 0 }}
+          action={
+            <Button size='xs' variant='outline' onClick={() => openDataTab()}>
+              К данным
+            </Button>
+          }
+        >
+          Чтобы изменить поля или версию, сначала сохраните или отмените правки
+          в таблице.
+        </Alert>
+      )}
+      {WORKSPACE_TABS.map(({ value }) => (
+        <Box
+          key={value}
+          role='tabpanel'
+          id={`${tabId}-${value}-panel`}
+          aria-labelledby={`${tabId}-${value}`}
+          hidden={activeTab !== value}
+          sx={{
+            display: activeTab === value ? 'flex' : 'none',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            overflow: 'auto',
+          }}
+        >
+          {(activeTab === value || openedTabs.includes(value)) &&
+            tabContent[value]}
+        </Box>
+      ))}
+      {isEditOpen && !readOnly && !dirty && (
         <EditMasterFormMetaDialog
           form={form}
           onClose={() => setIsEditOpen(false)}
@@ -210,43 +302,41 @@ export default function MasterFormDetailPage() {
     !formId || (error as ApiErrorPayload | undefined)?.status === 404;
 
   return (
-    <Page sx={{ p: { xs: 2, sm: 3 } }}>
-      <Stack spacing={2}>
+    <Page
+      size='full'
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 420,
+        gap: 1.25,
+        px: 2,
+        pb: 1.5,
+      }}
+    >
+      {!details && (
         <Box>
-          <Button
-            component={Link}
-            {...{ to: '/master-forms' }}
-            variant='outline'
-            size='sm'
-            startIcon={<IconArrowLeft size={16} />}
-          >
-            К мастер-формам
-          </Button>
+          <CatalogLink />
         </Box>
-
-        {(isNotFound || isError) && (
-          <Alert variant='destructive'>
-            {isNotFound
-              ? 'Мастер-форма не найдена.'
-              : 'Не удалось загрузить мастер-форму.'}
-          </Alert>
-        )}
-        {details && !isNotFound ? (
-          <MasterFormWorkspace key={details.form.id} details={details} />
-        ) : isFetching ? (
-          <Panel
-            padding='lg'
-            aria-busy='true'
-            aria-label='Загрузка мастер-формы'
-          >
-            <Stack spacing={2}>
-              <Skeleton width='45%' height={40} />
-              <Skeleton width='65%' />
-              <Skeleton height={140} />
-            </Stack>
-          </Panel>
-        ) : null}
-      </Stack>
+      )}
+      {(isNotFound || isError) && (
+        <Alert variant='destructive'>
+          {isNotFound
+            ? 'Мастер-форма не найдена.'
+            : 'Не удалось загрузить мастер-форму.'}
+        </Alert>
+      )}
+      {details ? (
+        <MasterFormWorkspace key={details.form.id} details={details} />
+      ) : isFetching ? (
+        <Panel padding='lg' aria-busy='true' aria-label='Загрузка мастер-формы'>
+          <Stack spacing={2}>
+            <Skeleton width='45%' height={40} />
+            <Skeleton width='65%' />
+            <Skeleton height={140} />
+          </Stack>
+        </Panel>
+      ) : null}
     </Page>
   );
 }

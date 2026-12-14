@@ -64,7 +64,11 @@ export const store = configureStore({
           REGISTER,
           ...websocketEventActionTypes,
         ],
-        ignoredActionPaths: ['payload.actions', 'payload.icon'],
+        ignoredActionPaths: [
+          'payload.actions',
+          'payload.icon',
+          'meta.arg.originalArgs.file',
+        ],
         ignoredPaths: ['alerts'],
       },
       immutableCheck: {

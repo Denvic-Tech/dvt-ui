@@ -11,7 +11,9 @@ import { describeVersionError } from '../model/versionErrors';
 
 export function VersionTagEditor({
   version,
+  readOnly,
 }: {
+  readOnly: boolean;
   version: MasterFormVersionReadSchema;
 }) {
   const [updateTag, { isLoading }] = useUpdateMasterFormVersionTagMutation();
@@ -33,7 +35,8 @@ export function VersionTagEditor({
 
   async function saveTag(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLoading || draft === null || nextTag === currentTag) return;
+    if (readOnly || isLoading || draft === null || nextTag === currentTag)
+      return;
     setError(null);
     try {
       const updated = await updateTag({
@@ -55,6 +58,12 @@ export function VersionTagEditor({
           : describeVersionError(error, 'Не удалось обновить тег версии.')
       );
     }
+  }
+
+  if (readOnly) {
+    return currentTag ? (
+      <Typography variant='body2'>Тег · {currentTag}</Typography>
+    ) : null;
   }
 
   if (draft === null) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,16 +8,42 @@ import { useListMasterFormsQuery } from '@/entities/master-form';
 import type { MasterFormSummarySchema } from '@/shared/gatewayClient';
 import {
   Alert,
+  Badge,
   Button,
   Input,
   Page,
   Panel,
+  Select,
   Skeleton,
 } from '@/shared/ui/primitives';
 
 import { CreateMasterFormDialog } from './ui/CreateMasterFormDialog';
 import { DeleteMasterFormDialog } from './ui/DeleteMasterFormDialog';
 import { MasterFormsTable } from './ui/MasterFormsTable';
+
+const RESULT_LIMIT = 200;
+const filters = [
+  { value: 'all', label: 'Все формы' },
+  { value: 'drafts', label: 'Есть черновик' },
+  { value: 'empty', label: 'Без строк' },
+  { value: 'used', label: 'Есть ссылки в проектах' },
+  { value: 'unused', label: 'Без прямых ссылок' },
+];
+
+function matchesFilter(item: MasterFormSummarySchema, filter: string) {
+  switch (filter) {
+    case 'drafts':
+      return !!item.migrating_version;
+    case 'empty':
+      return !item.row_count;
+    case 'used':
+      return item.reader_project_count > 0;
+    case 'unused':
+      return !item.reader_project_count;
+    default:
+      return true;
+  }
+}
 
 type CatalogDialog =
   | { type: 'create'; source?: MasterFormSummarySchema }
@@ -26,6 +52,7 @@ type CatalogDialog =
 export default function MasterFormsPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
   const [dialog, setDialog] = useState<CatalogDialog | null>(null);
   const searchTerm = search.trim();
   const {
@@ -33,46 +60,55 @@ export default function MasterFormsPage() {
     isFetching,
     isError,
     refetch,
-  } = useListMasterFormsQuery({ search: searchTerm });
+  } = useListMasterFormsQuery({ search: searchTerm, limit: RESULT_LIMIT });
+  const visibleForms = forms?.filter(item => matchesFilter(item, filter));
+  const filtered = searchTerm || filter !== 'all';
 
   const closeDialog = () => setDialog(null);
 
   return (
-    <Page size='narrow' sx={{ p: { xs: 2, sm: 3 } }}>
-      <Stack spacing={2.5}>
-        <Panel padding='lg'>
-          <Stack spacing={2}>
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              alignItems={{ sm: 'flex-start' }}
-              justifyContent='space-between'
-              spacing={2}
+    <Page size='narrow' sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
+      <Stack spacing={1.5}>
+        <Panel>
+          <Stack direction='row' gap={1.5} alignItems='center' flexWrap='wrap'>
+            <Typography component='h1' variant='h5'>
+              Мастер-формы
+            </Typography>
+            {visibleForms && (
+              <Badge aria-label='Показано форм'>{visibleForms.length}</Badge>
+            )}
+            <Box sx={{ flex: '1 1 230px', maxWidth: 420, ml: 'auto' }}>
+              <Input
+                inputProps={{ 'aria-label': 'Поиск мастер-форм' }}
+                placeholder='Поиск мастер-форм'
+                type='search'
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                startAdornment={<IconSearch size={18} />}
+              />
+            </Box>
+            <Box sx={{ width: 235 }}>
+              <Select
+                inputProps={{ 'aria-label': 'Фильтр мастер-форм' }}
+                value={filter}
+                options={filters}
+                onChange={setFilter}
+              />
+            </Box>
+            <Button
+              startIcon={<IconPlus size={18} />}
+              onClick={() => setDialog({ type: 'create' })}
             >
-              <Stack spacing={0.5}>
-                <Typography component='h1' variant='h4'>
-                  Мастер-формы
-                </Typography>
-                <Typography color='text.secondary'>
-                  Справочники и таблицы организации для ETL-пайплайнов
-                </Typography>
-              </Stack>
-              <Button
-                startIcon={<IconPlus size={18} />}
-                onClick={() => setDialog({ type: 'create' })}
-              >
-                Создать мастер-форму
-              </Button>
-            </Stack>
-            <Input
-              label='Поиск мастер-форм'
-              type='search'
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              startAdornment={<IconSearch size={18} />}
-              sx={{ maxWidth: 420 }}
-            />
+              Создать мастер-форму
+            </Button>
           </Stack>
         </Panel>
+        {forms?.length === RESULT_LIMIT && (
+          <Typography variant='body2' color='text.secondary'>
+            Фильтр применяется к первым {RESULT_LIMIT} результатам. Уточните
+            поиск, чтобы найти другие формы.
+          </Typography>
+        )}
 
         {isError && (
           <Alert
@@ -86,23 +122,39 @@ export default function MasterFormsPage() {
             Не удалось загрузить список мастер-форм.
           </Alert>
         )}
-        {forms?.length ? (
+        {visibleForms?.length ? (
           <MasterFormsTable
-            forms={forms}
+            forms={visibleForms}
             onClone={source => setDialog({ type: 'create', source })}
             onDelete={form => setDialog({ type: 'delete', form })}
           />
         ) : isFetching ? (
           <Panel aria-busy='true' aria-label='Загрузка мастер-форм'>
-            <Skeleton rows={4} columns={5} />
+            <Skeleton rows={4} columns={7} />
           </Panel>
         ) : !isError ? (
           <Panel padding='lg'>
             <Typography color='text.secondary'>
-              {searchTerm
-                ? 'Мастер-формы не найдены.'
-                : 'Мастер-форм пока нет.'}
+              {filtered ? 'Мастер-формы не найдены.' : 'Мастер-форм пока нет.'}
             </Typography>
+            {filtered ? (
+              <Button
+                variant='outline'
+                size='sm'
+                sx={{ mt: 1 }}
+                onClick={() => {
+                  setFilter('all');
+                  setSearch('');
+                }}
+              >
+                Сбросить поиск и фильтр
+              </Button>
+            ) : (
+              <Typography variant='body2' color='text.secondary'>
+                Создайте справочник вручную, из Excel или по образцу другой
+                формы.
+              </Typography>
+            )}
           </Panel>
         ) : null}
       </Stack>

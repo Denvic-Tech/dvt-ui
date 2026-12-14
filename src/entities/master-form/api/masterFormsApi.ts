@@ -164,6 +164,7 @@ function workbookBody({
 
 export const masterFormsApi = createApi({
   reducerPath: 'masterFormsApi',
+  keepUnusedDataFor: 0,
   baseQuery: fakeBaseQuery<ApiErrorPayload>(),
   tagTypes: [
     'MasterFormList',

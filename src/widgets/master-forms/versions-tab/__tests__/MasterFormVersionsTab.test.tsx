@@ -122,6 +122,22 @@ beforeEach(() => {
 });
 
 describe('MasterFormVersionsTab', () => {
+  it('разрешает просмотр истории при блокировке и запрещает смену версии при несохранённых правках', () => {
+    const openData = vi.fn();
+    const props = { details, readOnly: true, onOpenVersionInDataTab: openData };
+    const { rerender } = render(<MasterFormVersionsTab {...props} />);
+    expect(card('v1').getByText(/Осень-2026/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /тег|Восстановить/ })
+    ).toBeNull();
+    fireEvent.click(card('v1').getByRole('button', { name: 'Открыть данные' }));
+    expect(openData).toHaveBeenCalledWith(1);
+    rerender(<MasterFormVersionsTab {...props} disableOpen />);
+    expect(
+      card('v1').getByRole('button', { name: 'Открыть данные' })
+    ).toBeDisabled();
+  });
+
   it('показывает версии по убыванию, составной ключ и изменения структуры', () => {
     const openData = vi.fn();
     render(

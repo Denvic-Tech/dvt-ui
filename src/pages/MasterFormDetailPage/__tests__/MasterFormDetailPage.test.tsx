@@ -26,7 +26,11 @@ import { ApiError } from '@/shared/lib/errors';
 
 import MasterFormDetailPage from '../index';
 
-const gateway = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
+const gateway = vi.hoisted(() => ({
+  get: vi.fn(),
+  patch: vi.fn(),
+  editor: vi.fn(),
+}));
 
 vi.mock('@/shared/gatewayClient', async importOriginal => ({
   ...(await importOriginal<typeof import('@/shared/gatewayClient')>()),
@@ -35,6 +39,7 @@ vi.mock('@/shared/gatewayClient', async importOriginal => ({
       formId: (formId: string) => ({
         get: () => gateway.get(formId),
         patch: (request: unknown) => gateway.patch(formId, request),
+        editor: { post: (request: unknown) => gateway.editor(formId, request) },
       }),
     },
   },
@@ -43,21 +48,31 @@ vi.mock('@/shared/gatewayClient', async importOriginal => ({
 vi.mock('@/widgets/master-forms/data-tab', () => ({
   MasterFormDataTab: ({
     details,
+    readOnly,
+    onDirtyChange,
     selectedVersionNumber,
     onSelectVersionNumber,
   }: MasterFormDataTabProps) => (
     <>
       <p>Данные {details.form.name}</p>
       <output>{selectedVersionNumber ?? 'active'}</output>
-      <input aria-label='Черновое значение' />
+      <input
+        aria-label='Черновое значение'
+        readOnly={readOnly}
+        onChange={event => onDirtyChange?.(!!event.target.value)}
+      />
       <button onClick={() => onSelectVersionNumber(2)}>Выбрать v2</button>
     </>
   ),
 }));
 
 vi.mock('@/widgets/master-forms/fields-tab', () => ({
-  MasterFormFieldsTab: ({ onSwitchToDataTab }: MasterFormFieldsTabProps) => (
+  MasterFormFieldsTab: ({
+    onSwitchToDataTab,
+    readOnly,
+  }: MasterFormFieldsTabProps) => (
     <>
+      <button disabled={readOnly}>Изменить поле</button>
       <button onClick={() => onSwitchToDataTab()}>Вернуться к данным</button>
       <button onClick={() => onSwitchToDataTab('migrating')}>
         Данные черновика
@@ -69,8 +84,15 @@ vi.mock('@/widgets/master-forms/fields-tab', () => ({
 vi.mock('@/widgets/master-forms/versions-tab', () => ({
   MasterFormVersionsTab: ({
     onOpenVersionInDataTab,
+    readOnly,
+    disableOpen,
   }: MasterFormVersionsTabProps) => (
-    <button onClick={() => onOpenVersionInDataTab(1)}>Открыть v1</button>
+    <>
+      <button disabled={readOnly}>Изменить тег</button>
+      <button disabled={disableOpen} onClick={() => onOpenVersionInDataTab(1)}>
+        Открыть v1
+      </button>
+    </>
   ),
 }));
 
@@ -145,6 +167,7 @@ describe('MasterFormDetailPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     gateway.get.mockResolvedValue({ data: details });
+    gateway.editor.mockResolvedValue({ data: true });
   });
 
   it('loads the form and starts on the active data version', async () => {
@@ -195,6 +218,9 @@ describe('MasterFormDetailPage', () => {
     expect(
       screen.getByRole('textbox', { name: 'Черновое значение' })
     ).toHaveValue('Несохранённая строка');
+    fireEvent.change(screen.getByLabelText('Черновое значение'), {
+      target: { value: '' },
+    });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Версии' }));
     expect(screen.getByLabelText('URL')).toHaveTextContent('?tab=versions');
@@ -204,6 +230,128 @@ describe('MasterFormDetailPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Поля' }));
     fireEvent.click(screen.getByText('Черновик миграции v4'));
     expect(dataVersion()).toHaveTextContent('migrating');
+  });
+
+  it('оставляет просмотр при блокировке, повторяет запрос и освобождает сессию при выходе', async () => {
+    gateway.editor.mockResolvedValueOnce({ data: false });
+    const page = renderWorkspace();
+    expect(await screen.findByText(/Форму уже редактируют/)).toBeVisible();
+    expect(screen.getByLabelText('Черновое значение')).toHaveAttribute(
+      'readonly'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Изменить название и описание' })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Поля' }));
+    expect(
+      screen.getByRole('button', { name: 'Изменить поле' })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Версии' }));
+    expect(screen.getByRole('button', { name: 'Изменить тег' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть v1' }));
+    expect(
+      within(screen.getByRole('tabpanel')).getByRole('status')
+    ).toHaveTextContent('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Черновое значение')).not.toHaveAttribute(
+        'readonly'
+      )
+    );
+    const sessionId = gateway.editor.mock.calls[0][1].body.session_id;
+    expect(sessionId).toEqual(expect.any(String));
+    expect(gateway.editor).toHaveBeenNthCalledWith(2, 'form-1', {
+      body: { session_id: sessionId, release: false },
+    });
+    page.unmount();
+    expect(gateway.editor).toHaveBeenLastCalledWith('form-1', {
+      body: { session_id: sessionId, release: true },
+    });
+  });
+
+  it('сохраняет ввод между вкладками и предупреждает о потере правок до выхода', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderWorkspace();
+    const input = await screen.findByLabelText('Черновое значение');
+    await waitFor(() => expect(input).not.toHaveAttribute('readonly'));
+    fireEvent.change(input, { target: { value: 'Правка' } });
+    expect(screen.getByText('Есть несохранённые изменения')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Версии' }));
+    expect(screen.getByRole('button', { name: 'Открыть v1' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Изменить тег' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Поля' }));
+    expect(
+      screen.getByRole('button', { name: 'Изменить поле' })
+    ).toBeDisabled();
+    expect(confirm).not.toHaveBeenCalled();
+    const back = screen.getByRole('link', { name: 'К мастер-формам' });
+    fireEvent.click(back);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'К данным' }));
+    expect(input).toBeVisible();
+    expect(input).toHaveValue('Правка');
+    confirm.mockReturnValue(true);
+    fireEvent.click(back);
+    expect(
+      await screen.findByRole('heading', { name: 'Каталог' })
+    ).toBeVisible();
+    expect(
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    ).toBe(true);
+  });
+
+  it('показывает доступные узлы, различает версии и считает проекты без дубликатов', async () => {
+    const reader = {
+      project_id: 'project-1',
+      project_name: 'Расчёт',
+      node_ui_id: 'n1',
+      node_display_name: 'Цены',
+      version_number: null,
+      dynamic_version: false,
+    };
+    gateway.get.mockResolvedValue({
+      data: {
+        ...details,
+        readers: [
+          reader,
+          {
+            ...reader,
+            node_ui_id: 'n2',
+            node_display_name: 'Архив',
+            version_number: 1,
+          },
+          {
+            ...reader,
+            node_ui_id: 'n3',
+            node_display_name: 'Зима',
+            version_number: 3,
+          },
+          {
+            ...reader,
+            node_ui_id: 'n4',
+            node_display_name: 'Период',
+            dynamic_version: true,
+          },
+        ],
+      },
+    });
+    renderWorkspace('/master-forms/form-1?tab=usage');
+    const panel = within(
+      await screen.findByRole('tabpanel', { name: 'Где используется' })
+    );
+    expect(panel.getByText(/Показано 1 из 2/)).toBeVisible();
+    const row = (name: RegExp) => within(panel.getByRole('row', { name }));
+    expect(row(/Цены/).getByRole('link', { name: 'Расчёт' })).toHaveAttribute(
+      'href',
+      '/project-editor/project-1'
+    );
+    expect(row(/Цены/).getByText('Активная · v3')).toBeVisible();
+    expect(row(/Архив/).getByText('Закреплена · v1')).toBeVisible();
+    expect(row(/Зима/).getByText(/Получит правки этой версии/)).toBeVisible();
+    expect(row(/Период/).getByText('По выражению')).toBeVisible();
   });
 
   it('updates metadata and lets the author clear the description', async () => {
@@ -216,11 +364,11 @@ describe('MasterFormDetailPage', () => {
       return { data: updated };
     });
     renderWorkspace();
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Изменить название и описание',
-      })
-    );
+    const edit = await screen.findByRole('button', {
+      name: 'Изменить название и описание',
+    });
+    await waitFor(() => expect(edit).toBeEnabled());
+    fireEvent.click(edit);
 
     const dialog = screen.getByRole('dialog');
     const name = within(dialog).getByRole('textbox', { name: /Название/ });

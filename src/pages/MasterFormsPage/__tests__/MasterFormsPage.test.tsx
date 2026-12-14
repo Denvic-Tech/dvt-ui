@@ -138,7 +138,10 @@ describe('MasterFormsPage', () => {
     expect(within(row).getByText('v3 · Зима-2026')).toBeVisible();
     expect(within(row).getByText('Черновик миграции v4')).toBeVisible();
     expect(within(row).getByRole('cell', { name: '12' })).toBeVisible();
-    expect(within(row).getByRole('cell', { name: '2' })).toBeVisible();
+    expect(within(row).getByRole('link', { name: '2' })).toHaveAttribute(
+      'href',
+      '/master-forms/form-1?tab=usage'
+    );
     expect(row.querySelector('time')).toHaveAttribute('datetime', date);
 
     gateway.list.mockResolvedValue({ data: [] });
@@ -153,6 +156,24 @@ describe('MasterFormsPage', () => {
       }),
       expect.anything()
     );
+  });
+
+  it('применяет фильтр к результатам поиска и сбрасывает его при пустом результате', async () => {
+    renderCatalog();
+    await screen.findByRole('row', { name: /Справочник/ });
+    const filter = screen.getByRole('combobox', { name: 'Фильтр мастер-форм' });
+    fireEvent.mouseDown(filter);
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Без прямых ссылок' })
+    );
+    expect(await screen.findByText('Мастер-формы не найдены.')).toBeVisible();
+    expect(screen.queryByRole('row', { name: /Справочник/ })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Сбросить поиск и фильтр' })
+    );
+    expect(screen.getByRole('row', { name: /Справочник/ })).toBeVisible();
+    expect(filter).toHaveTextContent('Все формы');
+    expect(gateway.list).toHaveBeenCalledTimes(1);
   });
 
   it('создаёт форму с введёнными вручную полями, сохраняет их при возврате и открывает данные', async () => {
