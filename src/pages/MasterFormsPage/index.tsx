@@ -111,10 +111,8 @@ export default function MasterFormsPage() {
         <CreateMasterFormDialog
           initialSource={dialog.source ?? null}
           onClose={closeDialog}
-          onCreated={(formId, isClone) => {
-            navigate(
-              `/master-forms/${encodeURIComponent(formId)}${isClone ? '' : '?tab=fields'}`
-            );
+          onCreated={formId => {
+            navigate(`/master-forms/${encodeURIComponent(formId)}`);
           }}
         />
       )}

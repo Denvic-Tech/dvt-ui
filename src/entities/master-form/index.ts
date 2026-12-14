@@ -1,3 +1,4 @@
+export { privateDraft, useMasterFormEditor } from './api/editor';
 export {
   downloadMasterFormExcel,
   type ExportMasterFormExcelResult,
@@ -6,11 +7,13 @@ export {
   masterFormsApi,
   type PreviewMasterFormExcelArg,
   useCommitMasterFormExcelMutation,
+  useCreateMasterFormFromExcelMutation,
   useCreateMasterFormMutation,
   useDeleteMasterFormMutation,
   useDiscardMasterFormDraftMutation,
   useGetMasterFormQuery,
   useGetMasterFormRowsQuery,
+  useInferMasterFormExcelMutation,
   useListMasterFormsQuery,
   useListMasterFormVersionsQuery,
   usePatchMasterFormRowsMutation,

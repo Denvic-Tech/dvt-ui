@@ -1144,6 +1144,28 @@ export type BodyCreateFolderStorageFolderCreatePost = {
 };
 
 /**
+ * Body_create_master_form_from_excel_master_forms_excel_create_post
+ */
+export type BodyCreateMasterFormFromExcelMasterFormsExcelCreatePost = {
+  /**
+   * File
+   */
+  file: Blob | File;
+  /**
+   * Sheet Name
+   */
+  sheet_name: string;
+  /**
+   * Header Row
+   */
+  header_row: number;
+  /**
+   * Payload Json
+   */
+  payload_json: string;
+};
+
+/**
  * Body_get_columns_utils_csv_get_columns_post
  */
 export type BodyGetColumnsUtilsCsvGetColumnsPost = {
@@ -1193,6 +1215,28 @@ export type BodyImportProjectsProjectsImportPost = {
    * JSON по схеме ImportRequestSchema: режим, цель и решения по импорту
    */
   payload?: string | null;
+};
+
+/**
+ * Body_infer_master_form_excel_master_forms_excel_infer_post
+ */
+export type BodyInferMasterFormExcelMasterFormsExcelInferPost = {
+  /**
+   * File
+   */
+  file: Blob | File;
+  /**
+   * Sheet Name
+   */
+  sheet_name?: string | null;
+  /**
+   * Header Row
+   */
+  header_row?: number | null;
+  /**
+   * Organization Id
+   */
+  organization_id?: string | null;
 };
 
 /**
@@ -4388,6 +4432,39 @@ export type ExcelCommitRequest = {
  * ExcelImportMode
  */
 export type ExcelImportMode = 'replace' | 'append' | 'upsert_by_key';
+
+/**
+ * ExcelInferenceResponse
+ */
+export type ExcelInferenceResponse = {
+  /**
+   * Sheet Names
+   */
+  sheet_names: Array<string>;
+  /**
+   * Selected Sheet
+   */
+  selected_sheet: string;
+  /**
+   * Header Row
+   */
+  header_row: number;
+  /**
+   * Headers
+   */
+  headers: Array<string>;
+  schema_snapshot: MasterFormSchemaSnapshotSchema;
+  /**
+   * Row Count
+   */
+  row_count: number;
+  /**
+   * Sample Rows
+   */
+  sample_rows: Array<{
+    [key: string]: unknown;
+  }>;
+};
 
 /**
  * ExcelPreviewResponse
@@ -7706,6 +7783,24 @@ export type MasterFormDetailsSchema = {
    * Reader Project Count
    */
   reader_project_count: number;
+  /**
+   * Readers
+   */
+  readers?: Array<MasterFormReaderSchema>;
+};
+
+/**
+ * MasterFormEditorRequest
+ */
+export type MasterFormEditorRequest = {
+  /**
+   * Session Id
+   */
+  session_id: string;
+  /**
+   * Release
+   */
+  release?: boolean;
 };
 
 /**
@@ -7882,6 +7977,36 @@ export type MasterFormReadSchema = {
 };
 
 /**
+ * MasterFormReaderSchema
+ */
+export type MasterFormReaderSchema = {
+  /**
+   * Project Id
+   */
+  project_id: string;
+  /**
+   * Project Name
+   */
+  project_name: string;
+  /**
+   * Node Ui Id
+   */
+  node_ui_id: string;
+  /**
+   * Node Display Name
+   */
+  node_display_name: string;
+  /**
+   * Version Number
+   */
+  version_number: number | null;
+  /**
+   * Dynamic Version
+   */
+  dynamic_version: boolean;
+};
+
+/**
  * MasterFormRequestValidationErrorSchema
  */
 export type MasterFormRequestValidationErrorSchema = {
@@ -7935,6 +8060,32 @@ export type MasterFormSchemaSnapshotSchema = {
    * Unique Key Field Ids
    */
   unique_key_field_ids?: Array<string>;
+};
+
+/**
+ * MasterFormScratch
+ */
+export type MasterFormScratch = {
+  /**
+   * Version Id
+   */
+  version_id: string;
+  /**
+   * Version Number
+   */
+  version_number: number;
+  /**
+   * Schema Rev
+   */
+  schema_rev: number;
+  /**
+   * Data Rev
+   */
+  data_rev: number;
+  /**
+   * Rows
+   */
+  rows: Array<ScratchRow>;
 };
 
 /**
@@ -13718,6 +13869,30 @@ export type SchemaSaveOutcomeResponse = {
 };
 
 /**
+ * ScratchRow
+ */
+export type ScratchRow = {
+  /**
+   * Row Id
+   */
+  row_id: string;
+  /**
+   * Sort Key
+   */
+  sort_key: number;
+  /**
+   * Row Rev
+   */
+  row_rev: number;
+  /**
+   * Values By Field Id
+   */
+  values_by_field_id: {
+    [key: string]: string | number | number | boolean | null;
+  };
+};
+
+/**
  * ServiceStatusItemSchema
  */
 export type ServiceStatusItemSchema = {
@@ -17914,7 +18089,8 @@ export type RegisteredException =
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151
-  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152;
+  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152
+  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153;
 
 /**
  * BadPipelineException
@@ -19486,6 +19662,33 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
  * MasterFormRowPositionError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152 =
+  {
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Code
+     */
+    code?: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Category
+     */
+    category?: string;
+    /**
+     * Type
+     */
+    type?: string;
+  };
+
+/**
+ * MasterFormBusyError
+ */
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153 =
   {
     /**
      * Name
@@ -26410,6 +26613,84 @@ export type CreateMasterFormMasterFormsPostResponses = {
 export type CreateMasterFormMasterFormsPostResponse =
   CreateMasterFormMasterFormsPostResponses[keyof CreateMasterFormMasterFormsPostResponses];
 
+export type InferMasterFormExcelMasterFormsExcelInferPostData = {
+  body: BodyInferMasterFormExcelMasterFormsExcelInferPost;
+  path?: never;
+  query?: never;
+  url: '/master-forms/excel/infer';
+};
+
+export type InferMasterFormExcelMasterFormsExcelInferPostErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Content Too Large
+   */
+  413: MasterFormErrorSchema;
+  /**
+   * Response 422 Infer Master Form Excel Master Forms Excel Infer Post
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type InferMasterFormExcelMasterFormsExcelInferPostError =
+  InferMasterFormExcelMasterFormsExcelInferPostErrors[keyof InferMasterFormExcelMasterFormsExcelInferPostErrors];
+
+export type InferMasterFormExcelMasterFormsExcelInferPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: ExcelInferenceResponse;
+};
+
+export type InferMasterFormExcelMasterFormsExcelInferPostResponse =
+  InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses];
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostData = {
+  body: BodyCreateMasterFormFromExcelMasterFormsExcelCreatePost;
+  path?: never;
+  query?: never;
+  url: '/master-forms/excel/create';
+};
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Conflict
+   */
+  409: MasterFormErrorSchema;
+  /**
+   * Content Too Large
+   */
+  413: MasterFormErrorSchema;
+  /**
+   * Response 422 Create Master Form From Excel Master Forms Excel Create Post
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostError =
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostErrors[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostErrors];
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses = {
+  /**
+   * Successful Response
+   */
+  201: MasterFormDetailsSchema;
+};
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostResponse =
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses];
+
 export type DeleteMasterFormMasterFormsFormIdDeleteData = {
   body?: never;
   path: {
@@ -27079,6 +27360,170 @@ export type ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponses = {
 
 export type ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponse =
   ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponses[keyof ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponses];
+
+export type EditMasterFormMasterFormsFormIdEditorPostData = {
+  body: MasterFormEditorRequest;
+  path: {
+    /**
+     * Form Id
+     */
+    form_id: string;
+  };
+  query?: never;
+  url: '/master-forms/{form_id}/editor';
+};
+
+export type EditMasterFormMasterFormsFormIdEditorPostErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Not Found
+   */
+  404: MasterFormErrorSchema;
+  /**
+   * Response 422 Edit Master Form Master Forms  Form Id  Editor Post
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type EditMasterFormMasterFormsFormIdEditorPostError =
+  EditMasterFormMasterFormsFormIdEditorPostErrors[keyof EditMasterFormMasterFormsFormIdEditorPostErrors];
+
+export type EditMasterFormMasterFormsFormIdEditorPostResponses = {
+  /**
+   * Response Edit Master Form Master Forms  Form Id  Editor Post
+   *
+   * Successful Response
+   */
+  200: boolean;
+};
+
+export type EditMasterFormMasterFormsFormIdEditorPostResponse =
+  EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses];
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData = {
+  body?: never;
+  path: {
+    /**
+     * Form Id
+     */
+    form_id: string;
+  };
+  query?: never;
+  url: '/master-forms/{form_id}/scratch';
+};
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Response 422 Discard Master Form Scratch Master Forms  Form Id  Scratch Delete
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteError =
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteErrors[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteErrors];
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponse =
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses];
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetData = {
+  body?: never;
+  path: {
+    /**
+     * Form Id
+     */
+    form_id: string;
+  };
+  query?: never;
+  url: '/master-forms/{form_id}/scratch';
+};
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Response 422 Get Master Form Scratch Master Forms  Form Id  Scratch Get
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetError =
+  GetMasterFormScratchMasterFormsFormIdScratchGetErrors[keyof GetMasterFormScratchMasterFormsFormIdScratchGetErrors];
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetResponses = {
+  /**
+   * Response Get Master Form Scratch Master Forms  Form Id  Scratch Get
+   *
+   * Successful Response
+   */
+  200: MasterFormScratch | null;
+};
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetResponse =
+  GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses];
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutData = {
+  body: MasterFormScratch;
+  path: {
+    /**
+     * Form Id
+     */
+    form_id: string;
+  };
+  query?: never;
+  url: '/master-forms/{form_id}/scratch';
+};
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Conflict
+   */
+  409: MasterFormErrorSchema;
+  /**
+   * Response 422 Save Master Form Scratch Master Forms  Form Id  Scratch Put
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutError =
+  SaveMasterFormScratchMasterFormsFormIdScratchPutErrors[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutErrors];
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutResponse =
+  SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses];
 
 export type GetRunsLast24hWidgetWidgetsRuns24hGetData = {
   body?: never;

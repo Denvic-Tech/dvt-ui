@@ -1,9 +1,7 @@
 import { type FormEvent, useId, useMemo, useState } from 'react';
-import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { v4 } from 'uuid';
 
 import { useAlert } from '@/app/notifications/hooks/useAlert';
 
@@ -22,12 +20,13 @@ import {
   prepareSchema,
   readSchemaSnapshot,
   schemaChangeDescriptions,
+  toSchemaSnapshot,
 } from './model/schema';
 import {
   describeSchemaSaveError,
   type SchemaSaveError,
 } from './model/schemaSaveError';
-import { FieldEditorCard } from './ui/FieldEditorCard';
+import { SchemaEditor } from './ui/SchemaEditor';
 
 interface SchemaEdit {
   revision: string;
@@ -41,6 +40,7 @@ export function MasterFormFieldsTab(props: MasterFormFieldsTabProps) {
 function FieldsEditor({
   details,
   onSwitchToDataTab,
+  readOnly = false,
 }: MasterFormFieldsTabProps) {
   const [saveSchema, { isLoading: isSaving }] =
     useSaveMasterFormSchemaMutation();
@@ -86,45 +86,19 @@ function FieldsEditor({
     [activeSchema, prepared]
   );
   const stale = edit !== null && edit.revision !== revision;
-  const editingDisabled = Boolean(migrating || pending || stale || isSaving);
+  const editingDisabled = Boolean(
+    readOnly || migrating || pending || stale || isSaving
+  );
   const newVersion = diff?.kind === 'new_version';
   const nextVersionNumber = details.form.latest_version_number + 1;
   const canSave = Boolean(
     diff &&
     diff.kind !== 'none' &&
     prepared &&
+    prepared.schema.fields.length > 0 &&
     prepared.errors.size === 0 &&
     !editingDisabled
   );
-
-  function updateDraft(
-    update: (current: MasterFormSchemaSnapshot) => MasterFormSchemaSnapshot
-  ) {
-    if (editingDisabled || !activeSchema) return;
-    setSaveError(null);
-    setEdit(current => ({
-      revision,
-      draft: update(current?.draft ?? activeSchema),
-    }));
-  }
-
-  function addField() {
-    const fieldId = v4();
-    updateDraft(current => ({
-      ...current,
-      fields: [
-        ...current.fields,
-        {
-          field_id: fieldId,
-          name: '',
-          kind: 'STRING',
-          nullable: true,
-          has_default: false,
-          type_params: {},
-        },
-      ],
-    }));
-  }
 
   function resetDraft() {
     setEdit(null);
@@ -141,13 +115,7 @@ function FieldsEditor({
       const outcome = await saveSchema({
         formId: details.form.id,
         body: {
-          schema_snapshot: {
-            fields: prepared.schema.fields.map(field => ({
-              ...field,
-              type_params: { ...field.type_params },
-            })),
-            unique_key_field_ids: prepared.schema.unique_key_field_ids,
-          },
+          schema_snapshot: toSchemaSnapshot(prepared.schema),
           version_tag: newVersion ? tag.trim() || null : null,
           expected_schema_rev: active?.schema_rev ?? null,
         },
@@ -214,6 +182,7 @@ function FieldsEditor({
               size='sm'
               type='button'
               variant='outline'
+              disabled={readOnly}
               onClick={resetDraft}
             >
               Загрузить актуальную схему
@@ -222,52 +191,18 @@ function FieldsEditor({
         </Alert>
       )}
 
-      {draft?.fields.map((field, index) => (
-        <FieldEditorCard
-          key={field.field_id}
-          field={field}
-          index={index}
-          total={draft.fields.length}
+      {draft && prepared && (
+        <SchemaEditor
+          schema={draft}
+          errors={prepared.errors}
           disabled={editingDisabled}
-          isKey={draft.unique_key_field_ids.includes(field.field_id)}
-          errors={prepared?.errors.get(field.field_id)}
-          onChange={patch =>
-            updateDraft(current => ({
-              ...current,
-              fields: current.fields.map(item =>
-                item.field_id === field.field_id ? { ...item, ...patch } : item
-              ),
-            }))
-          }
-          onKeyChange={checked =>
-            updateDraft(current => ({
-              ...current,
-              unique_key_field_ids: checked
-                ? [...current.unique_key_field_ids, field.field_id]
-                : current.unique_key_field_ids.filter(
-                    id => id !== field.field_id
-                  ),
-            }))
-          }
-          onMove={target =>
-            updateDraft(current => {
-              const fields = [...current.fields];
-              [fields[index], fields[target]] = [fields[target], fields[index]];
-              return { ...current, fields };
-            })
-          }
-          onDelete={() =>
-            updateDraft(current => ({
-              fields: current.fields.filter(
-                item => item.field_id !== field.field_id
-              ),
-              unique_key_field_ids: current.unique_key_field_ids.filter(
-                id => id !== field.field_id
-              ),
-            }))
-          }
+          onChange={next => {
+            if (editingDisabled) return;
+            setSaveError(null);
+            setEdit({ revision, draft: next });
+          }}
         />
-      ))}
+      )}
 
       <Box id={statusId} aria-live='polite'>
         {!editingDisabled && diff?.kind === 'in_place' && (
@@ -335,18 +270,14 @@ function FieldsEditor({
         direction='row'
         useFlexGap
         flexWrap='wrap'
-        justifyContent='space-between'
+        justifyContent='flex-end'
         spacing={1.5}
       >
-        <Button
-          type='button'
-          variant='outline'
-          startIcon={<AddRoundedIcon />}
-          disabled={editingDisabled || !draft}
-          onClick={addField}
-        >
-          Добавить поле
-        </Button>
+        {edit && !editingDisabled && (
+          <Button type='button' variant='ghost' onClick={resetDraft}>
+            Отменить изменения
+          </Button>
+        )}
         <Button type='submit' aria-describedby={statusId} disabled={!canSave}>
           {isSaving ? 'Сохранение…' : 'Сохранить схему'}
         </Button>

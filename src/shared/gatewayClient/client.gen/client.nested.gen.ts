@@ -72,6 +72,9 @@ import type {
   CreateFolderStorageFolderCreatePostData,
   CreateFolderStorageFolderCreatePostError,
   CreateFolderStorageFolderCreatePostResponses,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostError,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses,
   CreateMasterFormMasterFormsPostData,
   CreateMasterFormMasterFormsPostError,
   CreateMasterFormMasterFormsPostResponses,
@@ -189,12 +192,18 @@ import type {
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteError,
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponses,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteError,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetError,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetResponses,
   DownloadFileViaGatewayStorageDownloadFileGetData,
   DownloadFileViaGatewayStorageDownloadFileGetError,
   DownloadFileViaGatewayStorageDownloadFileGetResponses,
+  EditMasterFormMasterFormsFormIdEditorPostData,
+  EditMasterFormMasterFormsFormIdEditorPostError,
+  EditMasterFormMasterFormsFormIdEditorPostResponses,
   EnableExtensionExtensionsExtensionNameEnablePostData,
   EnableExtensionExtensionsExtensionNameEnablePostError,
   EnableExtensionExtensionsExtensionNameEnablePostResponses,
@@ -291,6 +300,9 @@ import type {
   GetMasterFormRowsMasterFormsFormIdRowsGetData,
   GetMasterFormRowsMasterFormsFormIdRowsGetError,
   GetMasterFormRowsMasterFormsFormIdRowsGetResponses,
+  GetMasterFormScratchMasterFormsFormIdScratchGetData,
+  GetMasterFormScratchMasterFormsFormIdScratchGetError,
+  GetMasterFormScratchMasterFormsFormIdScratchGetResponses,
   GetNodeDefinitionByNameNodesNodeNameGetData,
   GetNodeDefinitionByNameNodesNodeNameGetError,
   GetNodeDefinitionByNameNodesNodeNameGetResponses,
@@ -416,6 +428,9 @@ import type {
   ImportProjectsProjectsImportPostData,
   ImportProjectsProjectsImportPostError,
   ImportProjectsProjectsImportPostResponses,
+  InferMasterFormExcelMasterFormsExcelInferPostData,
+  InferMasterFormExcelMasterFormsExcelInferPostError,
+  InferMasterFormExcelMasterFormsExcelInferPostResponses,
   InstallExtensionExtensionsExtensionNameInstallPostData,
   InstallExtensionExtensionsExtensionNameInstallPostError,
   InstallExtensionExtensionsExtensionNameInstallPostResponses,
@@ -557,6 +572,9 @@ import type {
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostError,
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostResponses,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutError,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutResponses,
   ScheduleProjectsSchedulerSchedulePostData,
   ScheduleProjectsSchedulerSchedulePostError,
   ScheduleProjectsSchedulerSchedulePostResponses,
@@ -717,6 +735,8 @@ import {
   zCreateDatabaseUtilsDdlCreateDatabasePostResponse,
   zCreateFolderStorageFolderCreatePostData,
   zCreateFolderStorageFolderCreatePostResponse,
+  zCreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+  zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse,
   zCreateMasterFormMasterFormsPostData,
   zCreateMasterFormMasterFormsPostResponse,
   zCreateMcpTokenMcpTokensPostData,
@@ -789,8 +809,11 @@ import {
   zDisableExtensionExtensionsExtensionNameDisablePostData,
   zDisableExtensionExtensionsExtensionNameDisablePostResponse,
   zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
+  zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
   zDownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   zDownloadFileViaGatewayStorageDownloadFileGetData,
+  zEditMasterFormMasterFormsFormIdEditorPostData,
+  zEditMasterFormMasterFormsFormIdEditorPostResponse,
   zEnableExtensionExtensionsExtensionNameEnablePostData,
   zEnableExtensionExtensionsExtensionNameEnablePostResponse,
   zExplainFieldProjectsProjectIdLineageExplainGetData,
@@ -855,6 +878,8 @@ import {
   zGetMasterFormMasterFormsFormIdGetResponse,
   zGetMasterFormRowsMasterFormsFormIdRowsGetData,
   zGetMasterFormRowsMasterFormsFormIdRowsGetResponse,
+  zGetMasterFormScratchMasterFormsFormIdScratchGetData,
+  zGetMasterFormScratchMasterFormsFormIdScratchGetResponse,
   zGetNodeDefinitionByNameNodesNodeNameGetData,
   zGetNodeDefinitionByNameNodesNodeNameGetResponse,
   zGetNodeDefinitionsNodesGetData,
@@ -949,6 +974,8 @@ import {
   zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse,
   zImportProjectsProjectsImportPostData,
   zImportProjectsProjectsImportPostResponse,
+  zInferMasterFormExcelMasterFormsExcelInferPostData,
+  zInferMasterFormExcelMasterFormsExcelInferPostResponse,
   zInstallExtensionExtensionsExtensionNameInstallPostData,
   zInstallExtensionExtensionsExtensionNameInstallPostResponse,
   zInstallExtensionPackageExtensionsPackagesPackageIdInstallPostData,
@@ -1047,6 +1074,7 @@ import {
   zRunUpdateUpdateRunPostResponse,
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse,
+  zSaveMasterFormScratchMasterFormsFormIdScratchPutData,
   zScheduleProjectsSchedulerSchedulePostData,
   zScheduleProjectsSchedulerSchedulePostResponse,
   zSearchDatasetsDataCatalogDatasetsGetData,
@@ -7604,6 +7632,122 @@ export const nestedClient = {
     },
   },
   masterForms: {
+    excel: {
+      infer: {
+        /**
+         * Infer Master Form Excel
+         */
+        post: async (
+          params?: OperationParams<InferMasterFormExcelMasterFormsExcelInferPostData>,
+          config?: OperationConfig<
+            InferMasterFormExcelMasterFormsExcelInferPostData,
+            InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses]
+          >
+        ): OperationResult<
+          InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses],
+          InferMasterFormExcelMasterFormsExcelInferPostError
+        > => {
+          const requestParams = (params ??
+            {}) as OperationParams<InferMasterFormExcelMasterFormsExcelInferPostData>;
+          const { client: clientOverride, ...requestConfig } = (config ??
+            {}) as OperationConfig<
+            InferMasterFormExcelMasterFormsExcelInferPostData,
+            InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses]
+          >;
+          const requestClient = clientOverride ?? client;
+          const requestOptions = {
+            ...requestConfig,
+            ...requestParams,
+          } satisfies Omit<
+            OperationBaseOptions<
+              InferMasterFormExcelMasterFormsExcelInferPostData,
+              InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses]
+            >,
+            'path'
+          >;
+          if (requestOptions.requestValidator == null) {
+            requestOptions.requestValidator = async data => {
+              return await zInferMasterFormExcelMasterFormsExcelInferPostData.parseAsync(
+                data
+              );
+            };
+          }
+          if (requestOptions.responseValidator == null) {
+            requestOptions.responseValidator = async data => {
+              return await zInferMasterFormExcelMasterFormsExcelInferPostResponse.parseAsync(
+                data
+              );
+            };
+          }
+          return requestClient.request<
+            InferMasterFormExcelMasterFormsExcelInferPostResponses[keyof InferMasterFormExcelMasterFormsExcelInferPostResponses],
+            InferMasterFormExcelMasterFormsExcelInferPostError,
+            true
+          >({
+            ...requestOptions,
+            method: 'POST',
+            url: '/master-forms/excel/infer',
+          });
+        },
+      },
+      create: {
+        /**
+         * Create Master Form From Excel
+         */
+        post: async (
+          params?: OperationParams<CreateMasterFormFromExcelMasterFormsExcelCreatePostData>,
+          config?: OperationConfig<
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses]
+          >
+        ): OperationResult<
+          CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses],
+          CreateMasterFormFromExcelMasterFormsExcelCreatePostError
+        > => {
+          const requestParams = (params ??
+            {}) as OperationParams<CreateMasterFormFromExcelMasterFormsExcelCreatePostData>;
+          const { client: clientOverride, ...requestConfig } = (config ??
+            {}) as OperationConfig<
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses]
+          >;
+          const requestClient = clientOverride ?? client;
+          const requestOptions = {
+            ...requestConfig,
+            ...requestParams,
+          } satisfies Omit<
+            OperationBaseOptions<
+              CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+              CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses]
+            >,
+            'path'
+          >;
+          if (requestOptions.requestValidator == null) {
+            requestOptions.requestValidator = async data => {
+              return await zCreateMasterFormFromExcelMasterFormsExcelCreatePostData.parseAsync(
+                data
+              );
+            };
+          }
+          if (requestOptions.responseValidator == null) {
+            requestOptions.responseValidator = async data => {
+              return await zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse.parseAsync(
+                data
+              );
+            };
+          }
+          return requestClient.request<
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses[keyof CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses],
+            CreateMasterFormFromExcelMasterFormsExcelCreatePostError,
+            true
+          >({
+            ...requestOptions,
+            method: 'POST',
+            url: '/master-forms/excel/create',
+          });
+        },
+      },
+    },
     formId: (formId: PathParamValue) => {
       const rootPathContext_formId: PathContext = {
         ...rootPathContext,
@@ -8255,6 +8399,224 @@ export const nestedClient = {
                 path,
               });
             },
+          },
+        },
+        editor: {
+          /**
+           * Edit Master Form
+           */
+          post: async (
+            params?: OperationParams<EditMasterFormMasterFormsFormIdEditorPostData>,
+            config?: OperationConfig<
+              EditMasterFormMasterFormsFormIdEditorPostData,
+              EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses]
+            >
+          ): OperationResult<
+            EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses],
+            EditMasterFormMasterFormsFormIdEditorPostError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<EditMasterFormMasterFormsFormIdEditorPostData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              EditMasterFormMasterFormsFormIdEditorPostData,
+              EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                EditMasterFormMasterFormsFormIdEditorPostData,
+                EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zEditMasterFormMasterFormsFormIdEditorPostData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zEditMasterFormMasterFormsFormIdEditorPostResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            const path = { ...rootPathContext_formId } satisfies PathContext;
+            return requestClient.request<
+              EditMasterFormMasterFormsFormIdEditorPostResponses[keyof EditMasterFormMasterFormsFormIdEditorPostResponses],
+              EditMasterFormMasterFormsFormIdEditorPostError,
+              true
+            >({
+              ...requestOptions,
+              method: 'POST',
+              url: '/master-forms/{form_id}/editor',
+              path,
+            });
+          },
+        },
+        scratch: {
+          /**
+           * Discard Master Form Scratch
+           */
+          delete: async (
+            params?: OperationParams<DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData>,
+            config?: OperationConfig<
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses]
+            >
+          ): OperationResult<
+            DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses],
+            DiscardMasterFormScratchMasterFormsFormIdScratchDeleteError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+                DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData.parseAsync(
+                  data
+                );
+              };
+            }
+            const path = { ...rootPathContext_formId } satisfies PathContext;
+            return requestClient.request<
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses[keyof DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses],
+              DiscardMasterFormScratchMasterFormsFormIdScratchDeleteError,
+              true
+            >({
+              ...requestOptions,
+              method: 'DELETE',
+              url: '/master-forms/{form_id}/scratch',
+              path,
+            });
+          },
+          /**
+           * Get Master Form Scratch
+           */
+          get: async (
+            params?: OperationParams<GetMasterFormScratchMasterFormsFormIdScratchGetData>,
+            config?: OperationConfig<
+              GetMasterFormScratchMasterFormsFormIdScratchGetData,
+              GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses]
+            >
+          ): OperationResult<
+            GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses],
+            GetMasterFormScratchMasterFormsFormIdScratchGetError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<GetMasterFormScratchMasterFormsFormIdScratchGetData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              GetMasterFormScratchMasterFormsFormIdScratchGetData,
+              GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                GetMasterFormScratchMasterFormsFormIdScratchGetData,
+                GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zGetMasterFormScratchMasterFormsFormIdScratchGetData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zGetMasterFormScratchMasterFormsFormIdScratchGetResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            const path = { ...rootPathContext_formId } satisfies PathContext;
+            return requestClient.request<
+              GetMasterFormScratchMasterFormsFormIdScratchGetResponses[keyof GetMasterFormScratchMasterFormsFormIdScratchGetResponses],
+              GetMasterFormScratchMasterFormsFormIdScratchGetError,
+              true
+            >({
+              ...requestOptions,
+              method: 'GET',
+              url: '/master-forms/{form_id}/scratch',
+              path,
+            });
+          },
+          /**
+           * Save Master Form Scratch
+           */
+          put: async (
+            params?: OperationParams<SaveMasterFormScratchMasterFormsFormIdScratchPutData>,
+            config?: OperationConfig<
+              SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+              SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses]
+            >
+          ): OperationResult<
+            SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses],
+            SaveMasterFormScratchMasterFormsFormIdScratchPutError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<SaveMasterFormScratchMasterFormsFormIdScratchPutData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+              SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+                SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zSaveMasterFormScratchMasterFormsFormIdScratchPutData.parseAsync(
+                  data
+                );
+              };
+            }
+            const path = { ...rootPathContext_formId } satisfies PathContext;
+            return requestClient.request<
+              SaveMasterFormScratchMasterFormsFormIdScratchPutResponses[keyof SaveMasterFormScratchMasterFormsFormIdScratchPutResponses],
+              SaveMasterFormScratchMasterFormsFormIdScratchPutError,
+              true
+            >({
+              ...requestOptions,
+              method: 'PUT',
+              url: '/master-forms/{form_id}/scratch',
+              path,
+            });
           },
         },
         /**

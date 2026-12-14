@@ -1,3 +1,5 @@
+import { v4 } from 'uuid';
+
 import {
   type MasterFormFieldKind,
   type MasterFormFieldSpec,
@@ -14,14 +16,37 @@ import {
 import type { MasterFormSchemaSnapshotSchema } from '@/shared/gatewayClient';
 
 export const FIELD_KIND_LABELS: Record<MasterFormFieldKind, string> = {
-  STRING: 'Строка',
+  STRING: 'Текст',
   INT: 'Целое число',
-  DECIMAL: 'Число / Десятичное',
+  DECIMAL: 'Дробное число',
   BOOLEAN: 'Да / Нет',
   DATE: 'Дата',
   DATETIME: 'Дата и время',
   CHOICE: 'Выбор из списка',
 };
+
+export function newField(name = ''): MasterFormFieldSpec {
+  return {
+    field_id: v4(),
+    name,
+    kind: 'STRING',
+    nullable: true,
+    has_default: false,
+    type_params: {},
+  };
+}
+
+export function toSchemaSnapshot(
+  schema: MasterFormSchemaSnapshot
+): MasterFormSchemaSnapshotSchema {
+  return {
+    fields: schema.fields.map(field => ({
+      ...field,
+      type_params: { ...field.type_params },
+    })),
+    unique_key_field_ids: schema.unique_key_field_ids,
+  };
+}
 
 export function isFieldKind(kind: string): kind is MasterFormFieldKind {
   return Object.prototype.hasOwnProperty.call(FIELD_KIND_LABELS, kind);

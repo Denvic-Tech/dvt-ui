@@ -76,6 +76,9 @@ import type {
   CreateFolderStorageFolderCreatePostData,
   CreateFolderStorageFolderCreatePostErrors,
   CreateFolderStorageFolderCreatePostResponses,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostErrors,
+  CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses,
   CreateMasterFormMasterFormsPostData,
   CreateMasterFormMasterFormsPostErrors,
   CreateMasterFormMasterFormsPostResponses,
@@ -193,12 +196,18 @@ import type {
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteErrors,
   DiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponses,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteErrors,
+  DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetErrors,
   DownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetResponses,
   DownloadFileViaGatewayStorageDownloadFileGetData,
   DownloadFileViaGatewayStorageDownloadFileGetErrors,
   DownloadFileViaGatewayStorageDownloadFileGetResponses,
+  EditMasterFormMasterFormsFormIdEditorPostData,
+  EditMasterFormMasterFormsFormIdEditorPostErrors,
+  EditMasterFormMasterFormsFormIdEditorPostResponses,
   EnableExtensionExtensionsExtensionNameEnablePostData,
   EnableExtensionExtensionsExtensionNameEnablePostErrors,
   EnableExtensionExtensionsExtensionNameEnablePostResponses,
@@ -295,6 +304,9 @@ import type {
   GetMasterFormRowsMasterFormsFormIdRowsGetData,
   GetMasterFormRowsMasterFormsFormIdRowsGetErrors,
   GetMasterFormRowsMasterFormsFormIdRowsGetResponses,
+  GetMasterFormScratchMasterFormsFormIdScratchGetData,
+  GetMasterFormScratchMasterFormsFormIdScratchGetErrors,
+  GetMasterFormScratchMasterFormsFormIdScratchGetResponses,
   GetNodeDefinitionByNameNodesNodeNameGetData,
   GetNodeDefinitionByNameNodesNodeNameGetErrors,
   GetNodeDefinitionByNameNodesNodeNameGetResponses,
@@ -420,6 +432,9 @@ import type {
   ImportProjectsProjectsImportPostData,
   ImportProjectsProjectsImportPostErrors,
   ImportProjectsProjectsImportPostResponses,
+  InferMasterFormExcelMasterFormsExcelInferPostData,
+  InferMasterFormExcelMasterFormsExcelInferPostErrors,
+  InferMasterFormExcelMasterFormsExcelInferPostResponses,
   InstallExtensionExtensionsExtensionNameInstallPostData,
   InstallExtensionExtensionsExtensionNameInstallPostErrors,
   InstallExtensionExtensionsExtensionNameInstallPostResponses,
@@ -561,6 +576,9 @@ import type {
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostErrors,
   SaveMasterFormSchemaMasterFormsFormIdSchemaPostResponses,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutErrors,
+  SaveMasterFormScratchMasterFormsFormIdScratchPutResponses,
   ScheduleProjectsSchedulerSchedulePostData,
   ScheduleProjectsSchedulerSchedulePostErrors,
   ScheduleProjectsSchedulerSchedulePostResponses,
@@ -721,6 +739,8 @@ import {
   zCreateDatabaseUtilsDdlCreateDatabasePostResponse,
   zCreateFolderStorageFolderCreatePostData,
   zCreateFolderStorageFolderCreatePostResponse,
+  zCreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+  zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse,
   zCreateMasterFormMasterFormsPostData,
   zCreateMasterFormMasterFormsPostResponse,
   zCreateMcpTokenMcpTokensPostData,
@@ -797,8 +817,12 @@ import {
   zDisableExtensionExtensionsExtensionNameDisablePostResponse,
   zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
   zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponse,
+  zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+  zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponse,
   zDownloadDataframeCsvProjectsProjectIdDataframeNodeIdDownloadGetData,
   zDownloadFileViaGatewayStorageDownloadFileGetData,
+  zEditMasterFormMasterFormsFormIdEditorPostData,
+  zEditMasterFormMasterFormsFormIdEditorPostResponse,
   zEnableExtensionExtensionsExtensionNameEnablePostData,
   zEnableExtensionExtensionsExtensionNameEnablePostResponse,
   zExplainFieldProjectsProjectIdLineageExplainGetData,
@@ -865,6 +889,8 @@ import {
   zGetMasterFormMasterFormsFormIdGetResponse,
   zGetMasterFormRowsMasterFormsFormIdRowsGetData,
   zGetMasterFormRowsMasterFormsFormIdRowsGetResponse,
+  zGetMasterFormScratchMasterFormsFormIdScratchGetData,
+  zGetMasterFormScratchMasterFormsFormIdScratchGetResponse,
   zGetNodeDefinitionByNameNodesNodeNameGetData,
   zGetNodeDefinitionByNameNodesNodeNameGetResponse,
   zGetNodeDefinitionsNodesGetData,
@@ -959,6 +985,8 @@ import {
   zImportAgentSkillBundleAgentSkillsImportedBundlePostResponse,
   zImportProjectsProjectsImportPostData,
   zImportProjectsProjectsImportPostResponse,
+  zInferMasterFormExcelMasterFormsExcelInferPostData,
+  zInferMasterFormExcelMasterFormsExcelInferPostResponse,
   zInstallExtensionExtensionsExtensionNameInstallPostData,
   zInstallExtensionExtensionsExtensionNameInstallPostResponse,
   zInstallExtensionPackageExtensionsPackagesPackageIdInstallPostData,
@@ -1059,6 +1087,8 @@ import {
   zRunUpdateUpdateRunPostResponse,
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse,
+  zSaveMasterFormScratchMasterFormsFormIdScratchPutData,
+  zSaveMasterFormScratchMasterFormsFormIdScratchPutResponse,
   zScheduleProjectsSchedulerSchedulePostData,
   zScheduleProjectsSchedulerSchedulePostResponse,
   zSearchDatasetsDataCatalogDatasetsGetData,
@@ -4562,6 +4592,84 @@ export const createMasterFormMasterFormsPost = <
 };
 
 /**
+ * Infer Master Form Excel
+ *
+ * Suggest a schema and sample rows. Omit the zero-based header row to detect it.
+ */
+export const inferMasterFormExcelMasterFormsExcelInferPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    InferMasterFormExcelMasterFormsExcelInferPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    InferMasterFormExcelMasterFormsExcelInferPostResponses,
+    InferMasterFormExcelMasterFormsExcelInferPostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    requestValidator: async data => {
+      return await zInferMasterFormExcelMasterFormsExcelInferPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zInferMasterFormExcelMasterFormsExcelInferPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/excel/infer',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Create Master Form From Excel
+ *
+ * Create a populated form using MasterFormCreateRequest JSON with reviewed field IDs.
+ */
+export const createMasterFormFromExcelMasterFormsExcelCreatePost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    CreateMasterFormFromExcelMasterFormsExcelCreatePostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    CreateMasterFormFromExcelMasterFormsExcelCreatePostResponses,
+    CreateMasterFormFromExcelMasterFormsExcelCreatePostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    requestValidator: async data => {
+      return await zCreateMasterFormFromExcelMasterFormsExcelCreatePostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/excel/create',
+    ...options,
+    headers: {
+      'Content-Type': null,
+      ...options.headers,
+    },
+  });
+};
+
+/**
  * Delete Master Form
  */
 export const deleteMasterFormMasterFormsFormIdDelete = <
@@ -5019,6 +5127,137 @@ export const exportMasterFormExcelMasterFormsFormIdExcelExportGet = <
     },
     url: '/master-forms/{form_id}/excel/export',
     ...options,
+  });
+};
+
+/**
+ * Edit Master Form
+ */
+export const editMasterFormMasterFormsFormIdEditorPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<EditMasterFormMasterFormsFormIdEditorPostData, ThrowOnError>
+) => {
+  return (options.client ?? client).post<
+    EditMasterFormMasterFormsFormIdEditorPostResponses,
+    EditMasterFormMasterFormsFormIdEditorPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zEditMasterFormMasterFormsFormIdEditorPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zEditMasterFormMasterFormsFormIdEditorPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/editor',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Discard Master Form Scratch
+ */
+export const discardMasterFormScratchMasterFormsFormIdScratchDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    DiscardMasterFormScratchMasterFormsFormIdScratchDeleteData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).delete<
+    DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponses,
+    DiscardMasterFormScratchMasterFormsFormIdScratchDeleteErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData.parseAsync(
+        data
+      );
+    },
+    responseValidator: async data => {
+      return await zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/scratch',
+    ...options,
+  });
+};
+
+/**
+ * Get Master Form Scratch
+ */
+export const getMasterFormScratchMasterFormsFormIdScratchGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    GetMasterFormScratchMasterFormsFormIdScratchGetData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).get<
+    GetMasterFormScratchMasterFormsFormIdScratchGetResponses,
+    GetMasterFormScratchMasterFormsFormIdScratchGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetMasterFormScratchMasterFormsFormIdScratchGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetMasterFormScratchMasterFormsFormIdScratchGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/scratch',
+    ...options,
+  });
+};
+
+/**
+ * Save Master Form Scratch
+ */
+export const saveMasterFormScratchMasterFormsFormIdScratchPut = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    SaveMasterFormScratchMasterFormsFormIdScratchPutData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).put<
+    SaveMasterFormScratchMasterFormsFormIdScratchPutResponses,
+    SaveMasterFormScratchMasterFormsFormIdScratchPutErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zSaveMasterFormScratchMasterFormsFormIdScratchPutData.parseAsync(
+        data
+      );
+    },
+    responseValidator: async data => {
+      return await zSaveMasterFormScratchMasterFormsFormIdScratchPutResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/scratch',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 };
 

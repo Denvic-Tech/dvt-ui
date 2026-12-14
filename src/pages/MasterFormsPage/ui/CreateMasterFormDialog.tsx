@@ -1,18 +1,26 @@
-import { type FormEvent, useId, useState } from 'react';
-import { Box, Typography } from '@mui/material';
+import { type FormEvent, useId, useMemo, useState } from 'react';
+import { Box, Stack, Typography } from '@mui/material';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import {
+  newField,
+  prepareSchema,
+  toSchemaSnapshot,
+} from '@/widgets/master-forms/fields-tab/model/schema';
+import { SchemaEditor } from '@/widgets/master-forms/fields-tab/ui/SchemaEditor';
+
+import {
+  type MasterFormSchemaSnapshot,
+  useCreateMasterFormFromExcelMutation,
   useCreateMasterFormMutation,
   useListMasterFormsQuery,
   useListMasterFormVersionsQuery,
 } from '@/entities/master-form';
 
 import type {
-  MasterFormSchemaSnapshotSchema,
+  MasterFormCreateRequest,
   MasterFormSummarySchema,
 } from '@/shared/gatewayClient';
-import type { ApiErrorPayload } from '@/shared/lib/errors';
 import {
   Alert,
   Button,
@@ -24,26 +32,13 @@ import {
   Field,
   Input,
   Select,
-  Textarea,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from '@/shared/ui/primitives';
 
-const STARTER_SCHEMA: MasterFormSchemaSnapshotSchema = {
-  fields: [
-    {
-      field_id: '',
-      name: 'Код',
-      kind: 'STRING',
-      nullable: false,
-      has_default: false,
-      type_params: {},
-    },
-  ],
-};
-
-const MODES = [
-  { value: 'new', label: 'Новая форма' },
-  { value: 'clone', label: 'Клонировать структуру существующей формы' },
-];
+import { ExcelSample, ExcelSource } from './ExcelSource';
+import { creationError, useExcelSource } from './useExcelSource';
 
 export function CreateMasterFormDialog({
   initialSource,
@@ -55,7 +50,19 @@ export function CreateMasterFormDialog({
   onCreated: (formId: string, isClone: boolean) => void;
 }) {
   const id = useId();
-  const [isClone, setIsClone] = useState(initialSource !== null);
+  const [mode, setMode] = useState(initialSource ? 'clone' : 'manual');
+  const [review, setReview] = useState(false);
+  const isClone = mode === 'clone';
+  const isExcel = mode === 'excel';
+  const excel = useExcelSource();
+  const [manual, setManual] = useState<MasterFormSchemaSnapshot>(() => ({
+    fields: [newField()],
+    unique_key_field_ids: [],
+  }));
+  const schema = isExcel ? excel.schema : manual;
+  const prepared = useMemo(() => schema && prepareSchema(schema), [schema]);
+  const withRows = isExcel && excel.includeRows && !!excel.workbook?.row_count;
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [tag, setTag] = useState('');
@@ -64,7 +71,10 @@ export function CreateMasterFormDialog({
   );
   const [sourceVersion, setSourceVersion] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [createForm, { isLoading: isCreating }] = useCreateMasterFormMutation();
+  const [createForm, { isLoading: creating }] = useCreateMasterFormMutation();
+  const [createFromExcel, { isLoading: importing }] =
+    useCreateMasterFormFromExcelMutation();
+  const isCreating = creating || importing;
   const {
     currentData: catalog,
     isError: hasCatalogError,
@@ -102,32 +112,52 @@ export function CreateMasterFormDialog({
     option => option.value === sourceVersion
   );
   const canSubmit =
-    !isCreating && !!name.trim() && (!isClone || !!(source && selectedVersion));
+    !isCreating &&
+    !!name.trim() &&
+    (!isClone || !!(source && selectedVersion)) &&
+    (!isExcel || excel.ready) &&
+    (!review || !!(prepared?.schema.fields.length && !prepared.errors.size));
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
-
     setError(null);
+    if (!isClone && !review) {
+      setReview(true);
+      return;
+    }
+
+    const body: MasterFormCreateRequest = {
+      name: name.trim(),
+      description: description.trim() || null,
+      version_tag: tag.trim() || null,
+    };
+    if (isClone) {
+      body.clone_from_form_id = sourceFormId;
+      if (sourceVersion) body.clone_from_version_number = Number(sourceVersion);
+    } else if (prepared) {
+      body.schema_snapshot = toSchemaSnapshot(prepared.schema);
+    }
+
     try {
-      const result = await createForm({
-        name: name.trim(),
-        description: description.trim() || null,
-        version_tag: tag.trim() || null,
-        ...(isClone
-          ? {
-              clone_from_form_id: sourceFormId,
-              ...(sourceVersion
-                ? { clone_from_version_number: Number(sourceVersion) }
-                : {}),
-            }
-          : { schema_snapshot: STARTER_SCHEMA }),
-      }).unwrap();
+      const request =
+        withRows && excel.file && excel.workbook
+          ? createFromExcel({
+              file: excel.file,
+              sheet_name: excel.workbook.selected_sheet,
+              header_row: excel.workbook.header_row,
+              payload_json: JSON.stringify(body),
+            })
+          : createForm(body);
+      const result = await request.unwrap();
       onCreated(result.form.id, isClone);
-    } catch (error) {
+    } catch (err) {
       setError(
-        (error as ApiErrorPayload)?.message ||
-          'Не удалось создать мастер-форму.'
+        creationError(
+          err,
+          'Не удалось создать мастер-форму.',
+          excel.workbook?.header_row
+        )
       );
     }
   };
@@ -135,6 +165,7 @@ export function CreateMasterFormDialog({
   return (
     <Dialog
       open
+      maxWidth={review ? 'md' : 'sm'}
       aria-labelledby={`${id}-title`}
       onClose={() => {
         if (!isCreating) onClose();
@@ -142,8 +173,10 @@ export function CreateMasterFormDialog({
     >
       <Box
         component='form'
+        noValidate
         onSubmit={handleSubmit}
         sx={{
+          minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
           maxHeight: 'calc(100dvh - 64px)',
@@ -151,102 +184,244 @@ export function CreateMasterFormDialog({
       >
         <DialogHeader>
           <DialogTitle id={`${id}-title`}>Создать мастер-форму</DialogTitle>
+          {!isClone && (
+            <Typography
+              color='text.secondary'
+              variant='body2'
+              sx={{ overflowWrap: 'anywhere' }}
+            >
+              {review
+                ? `Шаг 2 из 2 · Поля формы «${name.trim()}»`
+                : 'Шаг 1 из 2 · Способ создания и название'}
+            </Typography>
+          )}
         </DialogHeader>
-        <DialogContent sx={{ overflowY: 'auto' }}>
-          <Field label={<span id={`${id}-mode`}>Способ создания</span>}>
-            <Select
-              labelId={`${id}-mode`}
-              options={MODES}
-              value={isClone ? 'clone' : 'new'}
-              onChange={mode => setIsClone(mode === 'clone')}
-              disabled={isCreating}
-            />
-          </Field>
-          <Input
-            label='Название'
-            autoFocus
-            required
-            value={name}
-            onChange={event => setName(event.target.value)}
-            disabled={isCreating}
-          />
-          <Textarea
-            label='Описание'
-            value={description}
-            onChange={event => setDescription(event.target.value)}
-            disabled={isCreating}
-          />
-          <Input
-            label='Тег первой версии v1'
-            placeholder='Зима-2026'
-            value={tag}
-            onChange={event => setTag(event.target.value)}
-            disabled={isCreating}
-          />
-          {isClone && (
+        <DialogContent
+          key={review ? 'review' : 'source'}
+          sx={{
+            overflowY: 'auto',
+            gridTemplateColumns: 'minmax(0, 1fr)',
+            gap: 2,
+          }}
+        >
+          {review && schema && prepared ? (
             <>
-              <Field label={<span id={`${id}-source`}>Исходная форма</span>}>
-                <Select
-                  labelId={`${id}-source`}
-                  value={source?.form.id ?? ''}
-                  options={availableForms.map(item => ({
-                    value: item.form.id,
-                    label: item.form.name,
-                  }))}
-                  placeholder={
-                    isFetchingCatalog
-                      ? 'Загрузка…'
-                      : availableForms.length
-                        ? 'Выберите форму'
-                        : 'Нет доступных форм'
-                  }
-                  onChange={formId => {
-                    setSourceFormId(formId);
-                    setSourceVersion('');
+              {isExcel && excel.workbook && (
+                <Stack spacing={0.5}>
+                  <Typography variant='body2'>
+                    {withRows
+                      ? `Загрузим строки с листа «${excel.workbook.selected_sheet}» (${excel.workbook.row_count}).`
+                      : 'Будет создана пустая форма с полями из Excel.'}
+                  </Typography>
+                  <Typography variant='body2' color='text.secondary'>
+                    Проверьте типы данных. Можно переименовать поля, поменять
+                    порядок или удалить лишние.
+                  </Typography>
+                  {schema.fields.length <
+                    excel.workbook.schema_snapshot.fields.length && (
+                    <Button
+                      type='button'
+                      variant='link'
+                      size='sm'
+                      disabled={isCreating}
+                      sx={{ alignSelf: 'flex-start' }}
+                      onClick={() => {
+                        setError(null);
+                        excel.restore();
+                      }}
+                    >
+                      Вернуть все поля и настройки из Excel
+                    </Button>
+                  )}
+                </Stack>
+              )}
+              <SchemaEditor
+                schema={schema}
+                errors={prepared.errors}
+                allowAdd={!isExcel}
+                autoFocus={!isExcel}
+                disabled={isCreating}
+                onChange={next => {
+                  setError(null);
+                  if (isExcel) excel.setSchema(next);
+                  else setManual(next);
+                }}
+              />
+              {isExcel && excel.workbook && (
+                <ExcelSample workbook={excel.workbook} schema={schema} />
+              )}
+            </>
+          ) : (
+            <>
+              <Tabs
+                value={mode}
+                onValueChange={value => {
+                  setMode(value);
+                  setError(null);
+                }}
+              >
+                <TabsList>
+                  <TabsTrigger value='manual' disabled={isCreating}>
+                    Вручную
+                  </TabsTrigger>
+                  <TabsTrigger value='excel' disabled={isCreating}>
+                    Из Excel
+                  </TabsTrigger>
+                  <TabsTrigger value='clone' disabled={isCreating}>
+                    Из другой формы
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {isExcel && (
+                <ExcelSource
+                  source={excel}
+                  onChoose={file => {
+                    if (
+                      /\.xlsx$/i.test(file.name) &&
+                      (!name.trim() ||
+                        name === excel.file?.name.replace(/\.xlsx$/i, ''))
+                    ) {
+                      setName(file.name.replace(/\.xlsx$/i, ''));
+                    }
+                    excel.chooseFile(file);
+                    setError(null);
                   }}
-                  disabled={isCreating || !availableForms.length}
                 />
-              </Field>
-              {hasCatalogError && (
-                <Alert variant='destructive'>
-                  Не удалось загрузить список исходных форм.
-                </Alert>
               )}
-              <Field label={<span id={`${id}-version`}>Исходная версия</span>}>
-                <Select
-                  labelId={`${id}-version`}
-                  value={selectedVersion?.value ?? ''}
-                  options={versionOptions}
-                  placeholder={
-                    active
-                      ? activeLabel
-                      : isFetchingVersions
-                        ? 'Загрузка…'
-                        : 'Выберите версию'
-                  }
-                  onChange={setSourceVersion}
-                  disabled={isCreating || !versionOptions.length}
+              <Input
+                label='Название'
+                placeholder='Например, План продаж'
+                autoFocus
+                required
+                value={name}
+                onChange={event => setName(event.target.value)}
+                disabled={isCreating}
+              />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <Input
+                  label='Описание'
+                  multiline
+                  maxRows={3}
+                  value={description}
+                  onChange={event => setDescription(event.target.value)}
+                  disabled={isCreating}
                 />
-              </Field>
-              {hasVersionsError && (
-                <Alert variant='destructive'>
-                  Не удалось загрузить список версий.
-                </Alert>
+                <Input
+                  label='Тег первой версии v1'
+                  placeholder='Зима-2026'
+                  value={tag}
+                  onChange={event => setTag(event.target.value)}
+                  disabled={isCreating}
+                />
+              </Stack>
+              {isClone && (
+                <>
+                  <Field
+                    label={<span id={`${id}-source`}>Исходная форма</span>}
+                  >
+                    <Select
+                      labelId={`${id}-source`}
+                      value={source?.form.id ?? ''}
+                      options={availableForms.map(item => ({
+                        value: item.form.id,
+                        label: item.form.name,
+                      }))}
+                      placeholder={
+                        isFetchingCatalog
+                          ? 'Загрузка…'
+                          : availableForms.length
+                            ? 'Выберите форму'
+                            : 'Нет доступных форм'
+                      }
+                      onChange={formId => {
+                        setSourceFormId(formId);
+                        setSourceVersion('');
+                      }}
+                      disabled={isCreating || !availableForms.length}
+                    />
+                  </Field>
+                  {hasCatalogError && (
+                    <Alert variant='destructive'>
+                      Не удалось загрузить список исходных форм.
+                    </Alert>
+                  )}
+                  <Field
+                    label={<span id={`${id}-version`}>Исходная версия</span>}
+                  >
+                    <Select
+                      labelId={`${id}-version`}
+                      value={selectedVersion?.value ?? ''}
+                      options={versionOptions}
+                      placeholder={
+                        active
+                          ? activeLabel
+                          : isFetchingVersions
+                            ? 'Загрузка…'
+                            : 'Выберите версию'
+                      }
+                      onChange={setSourceVersion}
+                      disabled={isCreating || !versionOptions.length}
+                    />
+                  </Field>
+                  {hasVersionsError && (
+                    <Alert variant='destructive'>
+                      Не удалось загрузить список версий.
+                    </Alert>
+                  )}
+                  <Typography color='text.secondary' variant='body2'>
+                    Копируются только поля, типы, правила и уникальные ключи
+                    (без строк).
+                  </Typography>
+                </>
               )}
-              <Typography color='text.secondary' variant='body2'>
-                Копируются только поля, типы, правила и уникальные ключи (без
-                строк).
-              </Typography>
             </>
           )}
-          {error && <Alert variant='destructive'>{error}</Alert>}
         </DialogContent>
+        {error && (
+          <Alert
+            sx={{
+              mx: 3,
+              mb: 1,
+              maxHeight: '24vh',
+              overflow: 'auto',
+              overflowWrap: 'anywhere',
+            }}
+            variant='destructive'
+          >
+            {error}
+          </Alert>
+        )}
         <DialogFooter>
-          <Button variant='outline' onClick={onClose} disabled={isCreating}>
+          <Button
+            type='button'
+            variant='ghost'
+            onClick={onClose}
+            disabled={isCreating}
+            sx={{ mr: { sm: 'auto' } }}
+          >
             Отмена
           </Button>
+          {review && (
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isCreating}
+              onClick={() => {
+                setError(null);
+                setReview(false);
+              }}
+            >
+              Назад
+            </Button>
+          )}
           <Button type='submit' disabled={!canSubmit}>
-            {isCreating ? 'Создание…' : 'Создать'}
+            {isCreating
+              ? 'Создание…'
+              : !review && !isClone
+                ? 'Далее'
+                : withRows
+                  ? 'Создать с данными'
+                  : 'Создать'}
           </Button>
         </DialogFooter>
       </Box>

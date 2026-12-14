@@ -136,7 +136,7 @@ function ChoiceOptions({
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <Input
           label='Допустимые варианты'
-          placeholder='Новый вариант'
+          placeholder='Введите вариант или вставьте список из Excel'
           value={input}
           disabled={disabled}
           error={isDuplicate}
@@ -144,6 +144,17 @@ function ChoiceOptions({
             isDuplicate ? 'Этот вариант уже есть в списке' : undefined
           }
           onChange={event => setInput(event.target.value)}
+          onPaste={event => {
+            const text = event.clipboardData.getData('text/plain');
+            if (!/[\t\r\n]/.test(text)) return;
+            event.preventDefault();
+            const values = text
+              .split(/[\t\r\n]+/)
+              .map(item => item.trim())
+              .filter(Boolean);
+            onChange([...new Set([...options, ...values])]);
+            setInput('');
+          }}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();

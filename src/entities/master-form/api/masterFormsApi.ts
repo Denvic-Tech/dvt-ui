@@ -3,6 +3,7 @@ import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import type {
   ExcelCommitRequest,
   ExcelImportMode,
+  ExcelInferenceResponse,
   ExcelPreviewResponse,
   FormRowsSnapshotResponse,
   MasterFormCreateRequest,
@@ -142,6 +143,25 @@ export const downloadMasterFormExcel = async (params: {
   }
 };
 
+// Multipart binary fields are modeled as strings by the generated request validator.
+function workbookBody({
+  file,
+  ...settings
+}: {
+  file: File;
+  sheet_name?: string;
+  header_row?: number;
+  payload_json?: string;
+  organization_id?: string;
+}) {
+  const body = new FormData();
+  body.append('file', file);
+  for (const [name, value] of Object.entries(settings)) {
+    if (value != null) body.append(name, String(value));
+  }
+  return body;
+}
+
 export const masterFormsApi = createApi({
   reducerPath: 'masterFormsApi',
   baseQuery: fakeBaseQuery<ApiErrorPayload>(),
@@ -250,6 +270,73 @@ export const masterFormsApi = createApi({
             error: toLocalApiError(
               error,
               'Не удалось загрузить строки мастер-формы.'
+            ),
+          };
+        }
+      },
+    }),
+
+    inferMasterFormExcel: build.mutation<
+      ExcelInferenceResponse,
+      {
+        file: File;
+        sheet_name?: string;
+        header_row?: number;
+        organization_id?: string;
+      }
+    >({
+      queryFn: async (arg, api) => {
+        try {
+          const response = await client.post<
+            ExcelInferenceResponse,
+            unknown,
+            true
+          >({
+            url: '/master-forms/excel/infer',
+            body: workbookBody(arg),
+            signal: api.signal,
+            silent: true,
+            throwOnError: true,
+          });
+          return { data: response.data };
+        } catch (error) {
+          return {
+            error: toLocalApiError(
+              error,
+              'Не удалось определить столбцы Excel.'
+            ),
+          };
+        }
+      },
+    }),
+    createMasterFormFromExcel: build.mutation<
+      MasterFormDetailsSchema,
+      {
+        file: File;
+        sheet_name: string;
+        header_row: number;
+        payload_json: string;
+      }
+    >({
+      invalidatesTags: ['MasterFormList'],
+      queryFn: async arg => {
+        try {
+          const response = await client.post<
+            MasterFormDetailsSchema,
+            unknown,
+            true
+          >({
+            url: '/master-forms/excel/create',
+            body: workbookBody(arg),
+            silent: true,
+            throwOnError: true,
+          });
+          return { data: response.data };
+        } catch (error) {
+          return {
+            error: toLocalApiError(
+              error,
+              'Не удалось создать мастер-форму из Excel.'
             ),
           };
         }
@@ -558,6 +645,8 @@ export const {
   useListMasterFormVersionsQuery,
   useGetMasterFormRowsQuery,
   useCreateMasterFormMutation,
+  useCreateMasterFormFromExcelMutation,
+  useInferMasterFormExcelMutation,
   useUpdateMasterFormMetaMutation,
   useDeleteMasterFormMutation,
   useSaveMasterFormSchemaMutation,

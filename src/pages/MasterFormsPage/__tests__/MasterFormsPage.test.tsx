@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { masterFormsApi } from '@/entities/master-form';
 
 import type {
+  ExcelInferenceResponse,
   MasterFormSummarySchema,
   MasterFormVersionReadSchema,
 } from '@/shared/gatewayClient';
@@ -22,6 +23,7 @@ import MasterFormsPage from '../index';
 
 const gateway = vi.hoisted(() => ({
   list: vi.fn(),
+  excel: vi.fn(),
   create: vi.fn(),
   versions: vi.fn(),
   delete: vi.fn(),
@@ -30,6 +32,7 @@ const gateway = vi.hoisted(() => ({
 vi.mock('@/shared/gatewayClient', async importOriginal => ({
   ...(await importOriginal<typeof import('@/shared/gatewayClient')>()),
   client: {
+    post: gateway.excel,
     masterForms: {
       get: gateway.list,
       post: gateway.create,
@@ -152,54 +155,188 @@ describe('MasterFormsPage', () => {
     );
   });
 
-  it('creates a starter schema and navigates to its fields', async () => {
+  it('создаёт форму с введёнными вручную полями, сохраняет их при возврате и открывает данные', async () => {
     renderCatalog();
     fireEvent.click(
       screen.getByRole('button', { name: 'Создать мастер-форму' })
     );
-
-    const dialog = screen.getByRole('dialog');
-    const submit = within(dialog).getByRole('button', { name: 'Создать' });
-    expect(submit).toBeDisabled();
+    const dialog = within(screen.getByRole('dialog'));
+    const next = dialog.getByRole('button', { name: 'Далее' });
+    expect(next).toBeDisabled();
+    fireEvent.change(dialog.getByRole('textbox', { name: /Название/ }), {
+      target: { value: '  Новая таблица  ' },
+    });
     fireEvent.change(
-      within(dialog).getByRole('textbox', { name: /Название/ }),
-      {
-        target: { value: '  Новая таблица  ' },
-      }
+      dialog.getByRole('textbox', { name: 'Тег первой версии v1' }),
+      { target: { value: 'Весна' } }
     );
-    fireEvent.change(
-      within(dialog).getByRole('textbox', { name: 'Тег первой версии v1' }),
-      {
-        target: { value: 'Весна' },
-      }
+    fireEvent.click(next);
+    expect(dialog.getByRole('button', { name: 'Создать' })).toBeDisabled();
+    const first = dialog.getByRole('textbox', { name: 'Название поля' });
+    fireEvent.paste(first, {
+      clipboardData: { getData: () => 'Артикул\tОписание\r\n' },
+    });
+    fireEvent.click(
+      dialog.getAllByRole('checkbox', { name: 'Уникальный ключ' })[0]
     );
-    fireEvent.click(submit);
-
-    expect(
-      await screen.findByText('/master-forms/created-form?tab=fields')
-    ).toBeVisible();
-    expect(gateway.create).toHaveBeenCalledWith(
-      {
-        body: {
-          name: 'Новая таблица',
-          description: null,
-          version_tag: 'Весна',
-          schema_snapshot: {
-            fields: [
-              {
-                field_id: '',
-                name: 'Код',
-                kind: 'STRING',
-                nullable: false,
-                has_default: false,
-                type_params: {},
-              },
-            ],
-          },
-        },
+    fireEvent.click(dialog.getByRole('button', { name: 'Назад' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Далее' }));
+    expect(dialog.getByDisplayValue('Артикул')).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: 'Создать' }));
+    expect(await screen.findByText('/master-forms/created-form')).toBeVisible();
+    const body = gateway.create.mock.calls[0][0].body;
+    expect(body).toEqual({
+      name: 'Новая таблица',
+      description: null,
+      version_tag: 'Весна',
+      schema_snapshot: {
+        fields: [
+          expect.objectContaining({
+            field_id: expect.any(String),
+            name: 'Артикул',
+            kind: 'STRING',
+          }),
+          expect.objectContaining({ name: 'Описание', kind: 'STRING' }),
+        ],
+        unique_key_field_ids: [body.schema_snapshot.fields[0].field_id],
       },
-      expect.anything()
+    });
+  });
+
+  const inferred = {
+    sheet_names: ['План', 'Факт'],
+    selected_sheet: 'План',
+    header_row: 2,
+    headers: ['Товар', 'Цена'],
+    row_count: 2,
+    schema_snapshot: {
+      fields: [
+        { field_id: 'product', name: 'Товар', kind: 'STRING' },
+        { field_id: 'price', name: 'Цена', kind: 'DECIMAL' },
+      ],
+    },
+    sample_rows: [
+      { product: 'Карандаш', price: '12.50' },
+      { product: 'Ручка', price: '23.75' },
+    ],
+  } satisfies ExcelInferenceResponse;
+
+  function openExcel() {
+    renderCatalog();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Создать мастер-форму' })
     );
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.click(dialog.getByRole('tab', { name: 'Из Excel' }));
+    fireEvent.change(dialog.getByLabelText('Файл Excel'), {
+      target: { files: [new File(['data'], 'Товары.xlsx')] },
+    });
+    return dialog;
+  }
+
+  it('определяет поля Excel, сохраняет связь после редактирования и повторяет импорт после ошибки', async () => {
+    gateway.excel
+      .mockResolvedValueOnce({ data: inferred })
+      .mockRejectedValueOnce(
+        new ApiError({
+          status: 422,
+          code: 'MASTER_FORMS_008',
+          name: 'MASTER_FORM_ROW_VALIDATION_FAILED',
+          message: 'Invalid',
+          meta: {
+            raw: {
+              issues: [
+                {
+                  row_index: 1,
+                  field_name: 'Стоимость',
+                  message: 'Required',
+                  code: 'REQUIRED',
+                },
+              ],
+            },
+          },
+        })
+      )
+      .mockResolvedValueOnce({ data: { form: { id: 'created-form' } } });
+    const dialog = openExcel();
+    expect(await dialog.findByLabelText('Строка заголовков')).toHaveValue(3);
+    expect(dialog.getByDisplayValue('Товары')).toBeVisible();
+    expect(gateway.excel.mock.calls[0][0].url).toBe(
+      '/master-forms/excel/infer'
+    );
+    fireEvent.click(dialog.getByRole('button', { name: 'Далее' }));
+    expect(dialog.getByText('Карандаш')).toBeVisible();
+    expect(dialog.getByText('12.50')).toBeVisible();
+    fireEvent.change(dialog.getByDisplayValue('Цена'), {
+      target: { value: 'Стоимость' },
+    });
+    fireEvent.click(
+      dialog.getByRole('button', { name: 'Удалить поле «Товар»' })
+    );
+    expect(dialog.queryByText('Карандаш')).toBeNull();
+    const submit = dialog.getByRole('button', { name: 'Создать с данными' });
+    fireEvent.click(submit);
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'Строка 5, поле «Стоимость» — Поле обязательно для заполнения'
+    );
+    expect(gateway.create).not.toHaveBeenCalled();
+    const request = gateway.excel.mock.calls[1][0];
+    expect(request.url).toBe('/master-forms/excel/create');
+    expect(request.body.get('sheet_name')).toBe('План');
+    expect(request.body.get('header_row')).toBe('2');
+    expect(request.body.get('file').name).toBe('Товары.xlsx');
+    expect(
+      JSON.parse(request.body.get('payload_json')).schema_snapshot.fields
+    ).toEqual([
+      expect.objectContaining({
+        name: 'Стоимость',
+        field_id: 'price',
+        kind: 'DECIMAL',
+      }),
+    ]);
+    fireEvent.click(submit);
+    expect(await screen.findByText('/master-forms/created-form')).toBeVisible();
+  });
+
+  it('блокирует устаревший предпросмотр и создаёт форму без загрузки строк', async () => {
+    gateway.excel
+      .mockResolvedValueOnce({ data: inferred })
+      .mockResolvedValueOnce({
+        data: { ...inferred, selected_sheet: 'Факт', header_row: 0 },
+      });
+    const dialog = openExcel();
+    fireEvent.mouseDown(await dialog.findByRole('combobox', { name: /Лист/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Факт' }));
+    const next = dialog.getByRole('button', { name: 'Далее' });
+    expect(next).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Строка заголовков'), {
+      target: { value: '1' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Обновить' }));
+    fireEvent.click(
+      await dialog.findByRole('checkbox', {
+        name: 'Загрузить данные вместе с полями',
+      })
+    );
+    const body = gateway.excel.mock.calls[1][0].body;
+    expect(body.get('header_row')).toBe('0');
+    expect(body.get('sheet_name')).toBe('Факт');
+    fireEvent.click(next);
+    fireEvent.click(
+      dialog.getByRole('button', { name: 'Удалить поле «Цена»' })
+    );
+    fireEvent.click(
+      dialog.getByRole('button', {
+        name: 'Вернуть все поля и настройки из Excel',
+      })
+    );
+    expect(dialog.getByDisplayValue('Цена')).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: 'Создать' }));
+    expect(await screen.findByText('/master-forms/created-form')).toBeVisible();
+    expect(gateway.excel).toHaveBeenCalledTimes(2);
+    expect(
+      gateway.create.mock.calls[0][0].body.schema_snapshot.fields
+    ).toHaveLength(2);
   });
 
   it('prefills a clone source from its catalog row and copies a chosen version', async () => {
@@ -255,13 +392,8 @@ describe('MasterFormsPage', () => {
       screen.getByRole('button', { name: 'Создать мастер-форму' })
     );
     const dialog = screen.getByRole('dialog');
-    fireEvent.mouseDown(
-      within(dialog).getByRole('combobox', { name: /Способ создания/ })
-    );
     fireEvent.click(
-      await screen.findByRole('option', {
-        name: 'Клонировать структуру существующей формы',
-      })
+      within(dialog).getByRole('tab', { name: 'Из другой формы' })
     );
 
     const source = within(dialog).getByRole('combobox', {

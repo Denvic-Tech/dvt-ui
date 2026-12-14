@@ -103,6 +103,32 @@ function saveButton() {
 }
 
 describe('MasterFormFieldsTab', () => {
+  it('перемещает фокус по Enter, добавляет поля без замены существующих и отменяет правки', () => {
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+    const amount = screen.getByDisplayValue('Сумма');
+    expect(screen.queryByLabelText('Минимум')).not.toBeInTheDocument();
+    fireEvent.keyDown(amount, { key: 'Enter' });
+    const blank = field('Поле 3').getByRole('textbox');
+    expect(blank).toHaveFocus();
+    fireEvent.keyDown(blank, { key: 'Enter', shiftKey: true });
+    expect(amount).toHaveFocus();
+    fireEvent.paste(blank, {
+      clipboardData: { getData: () => 'Статус\r\nМенеджер\r\n' },
+    });
+    expect(screen.getByDisplayValue('Менеджер')).toHaveFocus();
+    fireEvent.paste(amount, {
+      clipboardData: { getData: () => 'Дата\tВремя' },
+    });
+    expect(
+      screen.getAllByRole('region').map(row => row.getAttribute('aria-label'))
+    ).toEqual(['Заказ', 'Сумма', 'Дата', 'Время', 'Статус', 'Менеджер']);
+    fireEvent.click(screen.getByRole('button', { name: 'Отменить изменения' }));
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+    expect(saveButton()).toBeDisabled();
+  });
+
   it('сохраняет порядок и комментарии в текущую версию с исходными UUID', async () => {
     mockOutcome({ ...active, schema_rev: 5 }, 'in_place');
     render(
@@ -119,6 +145,7 @@ describe('MasterFormFieldsTab', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Тег версии')).not.toBeInTheDocument();
+    fireEvent.click(field('Сумма').getByRole('button', { name: 'Правила' }));
     fireEvent.change(field('Сумма').getByLabelText('Описание / комментарий'), {
       target: { value: 'Сумма в рублях' },
     });
@@ -281,6 +308,7 @@ describe('MasterFormFieldsTab', () => {
     expect(saveButton()).toBeDisabled();
     fireEvent.change(amountName, { target: { value: 'Сумма' } });
 
+    fireEvent.click(field('Сумма').getByRole('button', { name: 'Правила' }));
     fireEvent.change(field('Сумма').getByLabelText('Минимум'), {
       target: { value: '10' },
     });
@@ -334,6 +362,15 @@ describe('MasterFormFieldsTab', () => {
       field('Сумма').getByRole('button', { name: 'Удалить вариант «Оплачен»' })
     );
     expect(saveButton()).toBeDisabled();
+    fireEvent.paste(field('Сумма').getByLabelText('Допустимые варианты'), {
+      clipboardData: { getData: () => 'Оплачен\nНе оплачен\nОплачен\n' },
+    });
+    expect(
+      field('Сумма').getByRole('button', {
+        name: 'Удалить вариант «Не оплачен»',
+      })
+    ).toBeVisible();
+    expect(saveButton()).toBeEnabled();
     expect(saveSchema).not.toHaveBeenCalled();
   });
 
@@ -374,6 +411,7 @@ describe('MasterFormFieldsTab', () => {
     render(
       <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
     );
+    fireEvent.click(field('Заказ').getByRole('button', { name: 'Правила' }));
     fireEvent.change(field('Заказ').getByLabelText('Макс. длина'), {
       target: { value: '1' },
     });
@@ -386,6 +424,26 @@ describe('MasterFormFieldsTab', () => {
     expect(alert).toHaveTextContent(
       'Строка 4, поле «Заказ» — Превышена максимальная длина'
     );
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it('при правке данных блокирует запись и сохраняет черновик полей до разблокировки', () => {
+    const props = { details, onSwitchToDataTab: vi.fn() };
+    const { rerender } = render(<MasterFormFieldsTab {...props} />);
+    fireEvent.change(screen.getByDisplayValue('Сумма'), {
+      target: { value: 'Цена' },
+    });
+    expect(saveButton()).toBeEnabled();
+    rerender(<MasterFormFieldsTab {...props} readOnly />);
+    expect(screen.getByDisplayValue('Цена')).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Добавить поле' })
+    ).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
+    fireEvent.click(field('Цена').getByRole('button', { name: 'Правила' }));
+    expect(screen.getByLabelText('Минимум')).toBeDisabled();
+    rerender(<MasterFormFieldsTab {...props} />);
+    expect(screen.getByDisplayValue('Цена')).toBeEnabled();
     expect(saveButton()).toBeEnabled();
   });
 
@@ -425,6 +483,7 @@ describe('MasterFormFieldsTab', () => {
   it('сохраняет несохранённый ввод при обновлении активной редакции и блокирует запись', () => {
     const props = { details, onSwitchToDataTab: vi.fn() };
     const { rerender } = render(<MasterFormFieldsTab {...props} />);
+    fireEvent.click(field('Сумма').getByRole('button', { name: 'Правила' }));
     fireEvent.change(field('Сумма').getByLabelText('Описание / комментарий'), {
       target: { value: 'Мой комментарий' },
     });
