@@ -17,8 +17,9 @@ import type {
 
 import { ReadMasterFormModal } from '../ui/ReadMasterFormModal';
 
-const { getForm, listForms, listVersions } = vi.hoisted(() => ({
+const { getForm, getRows, listForms, listVersions } = vi.hoisted(() => ({
   getForm: vi.fn(),
+  getRows: vi.fn(),
   listForms: vi.fn(),
   listVersions: vi.fn(),
 }));
@@ -26,6 +27,7 @@ const { getForm, listForms, listVersions } = vi.hoisted(() => ({
 vi.mock('@/entities/master-form', () => ({
   useListMasterFormsQuery: listForms,
   useGetMasterFormQuery: getForm,
+  useGetMasterFormRowsQuery: getRows,
   useListMasterFormVersionsQuery: listVersions,
 }));
 
@@ -62,7 +64,9 @@ const locked: MasterFormVersionReadSchema = {
   version_number: 2,
   version_tag: 'Архив',
   status: 'LOCKED',
-  schema_snapshot: { fields: [{ name: 'legacy_id', kind: 'INT' }] },
+  schema_snapshot: {
+    fields: [{ field_id: 'old-id', name: 'legacy_id', kind: 'INT' }],
+  },
 };
 const migrating: MasterFormVersionReadSchema = {
   ...active,
@@ -147,6 +151,12 @@ describe('ReadMasterFormModal', () => {
     listVersions.mockImplementation((id: string) => ({
       currentData: id === 'form-1' ? [active, locked, migrating] : [],
     }));
+    getRows.mockImplementation(({ versionNumber }) => ({
+      currentData: {
+        version: versionNumber === 2 ? locked : active,
+        rows: [{ values_by_field_id: { 'sku-id': 'AB-42', 'old-id': 701 } }],
+      },
+    }));
   });
 
   it('requires a form and searches the catalog before selecting one', async () => {
@@ -155,6 +165,11 @@ describe('ReadMasterFormModal', () => {
     expect(screen.getByText('Выберите мастер-форму')).toBeInTheDocument();
     expect(getForm).toHaveBeenCalledWith('', { skip: true });
     expect(listVersions).toHaveBeenCalledWith('', { skip: true });
+    expect(getRows).not.toHaveBeenCalled();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Загрузка данных' })
+    ).toBeNull();
 
     const input = screen.getByRole('combobox', { name: 'Мастер-форма' });
     fireEvent.focus(input);
@@ -174,12 +189,17 @@ describe('ReadMasterFormModal', () => {
       '{"form_id":"form-1","version_number":null}'
     );
     expect(screen.getByRole('combobox', { name: /Версия/ })).toHaveTextContent(
-      'Последняя активная версия (сейчас v3 · Зима-2026)'
+      'Последняя активная версия (v3)'
     );
 
     const row = screen.getByRole('row', { name: /sku STRING/ });
     expect(within(row).getAllByText('Да')).toHaveLength(2);
     expect(within(row).getByText('Артикул товара')).toBeInTheDocument();
+    expect(getRows).toHaveBeenCalledWith(
+      { formId: 'form-1', versionNumber: 3, limit: 100 },
+      { skip: false }
+    );
+    expect(screen.getByText('AB-42')).toBeInTheDocument();
 
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     fireEvent.click(
@@ -214,6 +234,12 @@ describe('ReadMasterFormModal', () => {
       screen.getByRole('rowheader', { name: 'legacy_id' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('rowheader', { name: 'sku' })).toBeNull();
+    expect(getRows).toHaveBeenLastCalledWith(
+      { formId: 'form-1', versionNumber: 2, limit: 100 },
+      { skip: false }
+    );
+    expect(screen.getByText('701')).toBeInTheDocument();
+    expect(screen.queryByText('AB-42')).toBeNull();
 
     const input = screen.getByRole('combobox', { name: 'Мастер-форма' });
     fireEvent.change(input, { target: { value: 'Регион' } });
@@ -224,6 +250,73 @@ describe('ReadMasterFormModal', () => {
     expect(
       screen.queryByRole('table', { name: 'Схема выходных данных' })
     ).toBeNull();
+    expect(screen.queryByText('701')).toBeNull();
+  });
+
+  it('shows a skeleton until a saved version is resolved', () => {
+    listVersions.mockReturnValue({ isFetching: true });
+    renderModal({ form_id: 'form-1', version_number: 2 });
+    expect(
+      screen.getByRole('status', { name: 'Загрузка данных' })
+    ).toBeInTheDocument();
+    expect(getRows).not.toHaveBeenCalled();
+  });
+
+  it('keeps schema visible while loading rows and ignores a previous snapshot', () => {
+    getRows.mockReturnValue({
+      isFetching: true,
+      data: {
+        version: active,
+        rows: [{ values_by_field_id: { 'sku-id': 'AB-42' } }],
+      },
+    });
+    renderModal({ form_id: 'form-1', version_number: 2 });
+    expect(
+      screen.getByRole('rowheader', { name: 'legacy_id' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: 'Загрузка данных' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('AB-42')).toBeNull();
+  });
+
+  it('caps the preview of a saved version at 100 rows', () => {
+    getRows.mockReturnValue({
+      currentData: {
+        version: locked,
+        rows: Array.from({ length: 101 }, (_, index) => ({
+          values_by_field_id: { 'old-id': index + 1000 },
+        })),
+      },
+    });
+    renderModal({ form_id: 'form-1', version_number: 2 });
+    const table = screen.getByRole('table', {
+      name: 'Предпросмотр данных таблицы',
+    });
+    expect(within(table).getAllByRole('row')).toHaveLength(101);
+    expect(within(table).getByText('1099')).toBeInTheDocument();
+    expect(within(table).queryByText('1100')).toBeNull();
+  });
+
+  it('allows retrying a failed preview without losing the settings', () => {
+    const refetch = vi.fn();
+    getRows.mockReturnValue({ isError: true, refetch });
+    renderModal({ form_id: 'form-1', version_number: 2 });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Не удалось загрузить строки'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('node-values')).toHaveTextContent(
+      '"version_number":2'
+    );
+  });
+
+  it('shows the schema and an empty state for a version with no rows', () => {
+    getRows.mockReturnValue({ currentData: { version: active, rows: [] } });
+    renderModal({ form_id: 'form-1' });
+    expect(screen.getByRole('rowheader', { name: 'sku' })).toBeInTheDocument();
+    expect(screen.getByText('В этой версии нет строк.')).toBeInTheDocument();
   });
 
   it('warns about a saved form that the gateway cannot find', () => {
@@ -236,6 +329,7 @@ describe('ReadMasterFormModal', () => {
 
   it('warns about a pin with no published version and leaves the saved input intact', () => {
     renderModal({ form_id: 'form-1', version_number: 4 });
+    expect(getRows).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Опубликованная версия v4 не найдена'
     );

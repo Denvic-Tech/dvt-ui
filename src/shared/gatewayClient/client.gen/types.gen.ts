@@ -27130,6 +27130,12 @@ export type GetMasterFormRowsMasterFormsFormIdRowsGetData = {
      * Include Migrating
      */
     include_migrating?: boolean;
+    /**
+     * Limit
+     *
+     * First rows for preview. Omit for the full form.
+     */
+    limit?: number | null;
   };
   url: '/master-forms/{form_id}/rows';
 };

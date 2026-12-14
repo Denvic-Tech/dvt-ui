@@ -3,6 +3,8 @@ import { Autocomplete, Box, Link, TextField, Typography } from '@mui/material';
 
 import type { NodeModalExtensionProps } from '@/app/providers/node-extensions/lib/types';
 
+import { DataPreviewTableSkeleton } from '@/features/node/data-preview-table';
+
 import {
   useGetMasterFormQuery,
   useListMasterFormsQuery,
@@ -17,7 +19,7 @@ import { Alert, Field, Select } from '@/shared/ui/primitives';
 import { textFieldControlSx } from '@/shared/ui/primitives/components/control-styles';
 import type { SelectOption } from '@/shared/ui/primitives/components/select';
 
-import { ReadMasterFormSchemaPreview } from './ReadMasterFormSchemaPreview';
+import { ReadMasterFormPreview } from './ReadMasterFormPreview';
 
 type ReadMasterFormInputData = {
   form_id?: string | null;
@@ -34,6 +36,12 @@ const formatVersion = (
 
 const describeForm = ({ active_version, row_count }: MasterFormSummarySchema) =>
   `${active_version ? formatVersion(active_version) : 'Нет активной версии'} · Строк: ${row_count}`;
+
+const versionLabel = (text: string) => (
+  <Typography component='span' title={text} noWrap>
+    {text}
+  </Typography>
+);
 
 export const ReadMasterFormModal = ({
   localInputData,
@@ -95,13 +103,17 @@ export const ReadMasterFormModal = ({
   const versionOptions: SelectOption[] = [
     {
       value: ACTIVE_VERSION,
-      label: activeVersion
-        ? `Последняя активная версия (сейчас ${formatVersion(activeVersion)})`
-        : 'Последняя активная версия',
+      label: versionLabel(
+        activeVersion
+          ? `Последняя активная версия (v${activeVersion.version_number})`
+          : 'Последняя активная версия'
+      ),
     },
     ...publishedVersions.map(version => ({
       value: String(version.version_number),
-      label: `${formatVersion(version, ' — ')} (${version.status === 'ACTIVE' ? 'активна' : 'заблокирована'})`,
+      label: versionLabel(
+        `${formatVersion(version, ' — ')} (${version.status === 'ACTIVE' ? 'активна' : 'заблокирована'})`
+      ),
     })),
   ];
   if (unresolvedPin) {
@@ -113,13 +125,28 @@ export const ReadMasterFormModal = ({
   }
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, p: 2, minWidth: 0 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        height: '100%',
+        overflow: 'auto',
+        gridTemplateColumns: {
+          xs: 'minmax(0, 1fr)',
+          md: 'minmax(352px, 34%) minmax(0, 1fr)',
+        },
+        gridTemplateRows: { xs: 'auto 1fr', md: 'minmax(0, 1fr)' },
+      }}
+    >
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) auto' },
-          alignItems: 'start',
-          gap: 1.5,
+          alignContent: 'start',
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          overflow: { md: 'auto' },
+          p: 2.5,
+          gap: 2,
+          borderRight: { md: 1 },
+          borderColor: { md: 'divider' },
         }}
       >
         <Autocomplete
@@ -174,7 +201,32 @@ export const ReadMasterFormModal = ({
             />
           )}
         />
-        <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
+        {formList.isError && (
+          <Alert variant='warning'>
+            Не удалось загрузить список мастер-форм.
+          </Alert>
+        )}
+
+        <Field
+          label={<span id={versionLabelId}>Версия</span>}
+          contentSx={{ minWidth: 0 }}
+        >
+          <Select
+            labelId={versionLabelId}
+            value={
+              pinnedVersion === null ? ACTIVE_VERSION : String(pinnedVersion)
+            }
+            options={versionOptions}
+            disabled={!formId || formMissing}
+            onChange={value =>
+              setLocalInputData(prev => ({
+                ...prev,
+                version_number: value === ACTIVE_VERSION ? null : Number(value),
+              }))
+            }
+          />
+        </Field>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
           {formId && (
             <Link
               component='button'
@@ -200,55 +252,51 @@ export const ReadMasterFormModal = ({
             Все мастер-формы ↗
           </Link>
         </Box>
+
+        {formMissing ? (
+          <Alert variant='warning'>
+            Сохранённая мастер-форма не найдена. Выберите другую мастер-форму.
+          </Alert>
+        ) : formDetails.isError ? (
+          <Alert variant='warning'>Не удалось загрузить мастер-форму.</Alert>
+        ) : missingPin ? (
+          <Alert variant='warning'>
+            Опубликованная версия v{pinnedVersion} не найдена. Выберите другую
+            версию.
+          </Alert>
+        ) : formId &&
+          pinnedVersion === null &&
+          !activeVersion &&
+          formDetails.currentData ? (
+          <Alert variant='warning'>У мастер-формы нет активной версии.</Alert>
+        ) : null}
+
+        {formVersions.isError && !formMissing && (
+          <Alert variant='warning'>Не удалось загрузить список версий.</Alert>
+        )}
       </Box>
 
-      {formList.isError && (
-        <Alert variant='warning'>
-          Не удалось загрузить список мастер-форм.
-        </Alert>
-      )}
-
-      <Field label={<span id={versionLabelId}>Версия</span>}>
-        <Select
-          labelId={versionLabelId}
-          value={
-            pinnedVersion === null ? ACTIVE_VERSION : String(pinnedVersion)
-          }
-          options={versionOptions}
-          disabled={!formId || formMissing}
-          onChange={value =>
-            setLocalInputData(prev => ({
-              ...prev,
-              version_number: value === ACTIVE_VERSION ? null : Number(value),
-            }))
-          }
-        />
-      </Field>
-
-      {formMissing ? (
-        <Alert variant='warning'>
-          Сохранённая мастер-форма не найдена. Выберите другую мастер-форму.
-        </Alert>
-      ) : formDetails.isError ? (
-        <Alert variant='warning'>Не удалось загрузить мастер-форму.</Alert>
-      ) : missingPin ? (
-        <Alert variant='warning'>
-          Опубликованная версия v{pinnedVersion} не найдена. Выберите другую
-          версию.
-        </Alert>
-      ) : formId &&
-        pinnedVersion === null &&
-        !activeVersion &&
-        formDetails.currentData ? (
-        <Alert variant='warning'>У мастер-формы нет активной версии.</Alert>
-      ) : null}
-
-      {formVersions.isError && !formMissing && (
-        <Alert variant='warning'>Не удалось загрузить список версий.</Alert>
-      )}
-
-      {formId && !formMissing && resolvedVersion && (
-        <ReadMasterFormSchemaPreview schema={resolvedVersion.schema_snapshot} />
+      {formId && !formMissing && (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            minWidth: 0,
+            minHeight: { xs: 420, md: 0 },
+            pt: 2,
+            overflow: 'auto',
+          }}
+        >
+          {resolvedVersion ? (
+            <ReadMasterFormPreview
+              key={resolvedVersion.id}
+              formId={formId}
+              version={resolvedVersion}
+            />
+          ) : formDetails.isFetching || formVersions.isFetching ? (
+            <DataPreviewTableSkeleton />
+          ) : null}
+        </Box>
       )}
     </Box>
   );

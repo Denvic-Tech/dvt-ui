@@ -14,9 +14,6 @@ describe('CatalogTablePreview', () => {
             { name: 'comment', dtype: 'STRING' },
           ],
           rows: [[42, true, null]],
-          truncated: true,
-          rowCount: null,
-          rowCountExact: false,
         }}
       />
     );

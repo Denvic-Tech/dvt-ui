@@ -15785,6 +15785,7 @@ export const zGetMasterFormRowsMasterFormsFormIdRowsGetData = z.object({
     z.object({
       version_number: z.optional(z.union([z.int(), z.null()])),
       include_migrating: z.optional(z.boolean()).default(false),
+      limit: z.optional(z.union([z.int().gte(1).lte(100), z.null()])),
     })
   ),
 });

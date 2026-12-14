@@ -7,5 +7,7 @@ export const ReadMasterFormExtension: NodeExtension = {
   name: 'Read Master Form',
   condition: definition => definition.name === 'ReadMasterForm',
   type: 'modal',
+  presentation: { type: 'workspace' },
+  dialogSize: { width: 1180, height: 720 },
   component: ReadMasterFormModal,
 };

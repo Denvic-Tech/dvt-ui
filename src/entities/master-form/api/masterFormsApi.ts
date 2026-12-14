@@ -64,6 +64,7 @@ export interface GetMasterFormRowsArg {
   formId: string;
   versionNumber?: number | null;
   includeMigrating?: boolean;
+  limit?: number;
 }
 
 export interface PreviewMasterFormExcelArg {
@@ -261,6 +262,7 @@ export const masterFormsApi = createApi({
               query: {
                 version_number: arg.versionNumber ?? null,
                 include_migrating: arg.includeMigrating ?? false,
+                ...(arg.limit !== undefined ? { limit: arg.limit } : {}),
               },
             },
             { signal: api.signal, silent: true }

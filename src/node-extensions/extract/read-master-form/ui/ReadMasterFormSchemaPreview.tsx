@@ -18,12 +18,22 @@ export const ReadMasterFormSchemaPreview = ({
   const keyFields = new Set(schema.unique_key_field_ids);
 
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: 0,
+        maxHeight: '42%',
+        mx: 2,
+        mb: 2,
+        '& .MuiTableContainer-root': { overflow: 'auto' },
+      }}
+    >
       <Typography variant='subtitle2' component='h3' sx={{ mb: 1 }}>
         Схема выходных данных
       </Typography>
       {schema.fields.length ? (
-        <Table aria-label='Схема выходных данных'>
+        <Table stickyHeader aria-label='Схема выходных данных'>
           <TableHeader>
             <TableRow hover={false}>
               <TableHead>Колонка</TableHead>
