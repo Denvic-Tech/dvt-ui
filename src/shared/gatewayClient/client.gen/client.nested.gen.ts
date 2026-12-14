@@ -13,6 +13,9 @@ import type {
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostData,
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostError,
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostResponses,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostError,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostResponses,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostData,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostError,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostResponses,
@@ -186,6 +189,9 @@ import type {
   DeleteUserPublicAdminUsersUserIdDeleteData,
   DeleteUserPublicAdminUsersUserIdDeleteError,
   DeleteUserPublicAdminUsersUserIdDeleteResponses,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostError,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses,
   DisableExtensionExtensionsExtensionNameDisablePostData,
   DisableExtensionExtensionsExtensionNameDisablePostError,
   DisableExtensionExtensionsExtensionNameDisablePostResponses,
@@ -245,6 +251,8 @@ import type {
   GetAppSettingsByKeyAppSettingsKeyGetData,
   GetAppSettingsByKeyAppSettingsKeyGetError,
   GetAppSettingsByKeyAppSettingsKeyGetResponses,
+  GetAppSettingsHistoryAppSettingsHistoryGetData,
+  GetAppSettingsHistoryAppSettingsHistoryGetResponses,
   GetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetData,
   GetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetResponses,
   GetColumnsUtilsCsvGetColumnsPostData,
@@ -265,6 +273,8 @@ import type {
   GetDataStoreGetData,
   GetDataStoreGetError,
   GetDataStoreGetResponses,
+  GetDeploymentSettingsInstallationSettingsGetData,
+  GetDeploymentSettingsInstallationSettingsGetResponses,
   GetExceptionsExceptionsGetData,
   GetExceptionsExceptionsGetError,
   GetExceptionsExceptionsGetResponses,
@@ -506,6 +516,9 @@ import type {
   PostQueueQueuePostData,
   PostQueueQueuePostError,
   PostQueueQueuePostResponses,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostError,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses,
   PreviewExtensionPackageExtensionsPackagesPreviewPostData,
   PreviewExtensionPackageExtensionsPackagesPreviewPostError,
   PreviewExtensionPackageExtensionsPackagesPreviewPostResponses,
@@ -695,6 +708,8 @@ import {
   zAddFavoriteProjectProjectsProjectIdFavoritePutResponse,
   zApplyColumnActionsUtilsDdlApplyTableColumnActionsPostData,
   zApplyColumnActionsUtilsDdlApplyTableColumnActionsPostResponse,
+  zApplyDeploymentSettingsInstallationSettingsApplyPostData,
+  zApplyDeploymentSettingsInstallationSettingsApplyPostResponse,
   zBulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostData,
   zBulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostResponse,
   zCancelTaskProjectsProjectIdTasksTaskIdCancelPostData,
@@ -806,6 +821,8 @@ import {
   zDeleteUserAdminUsersUserIdentifierDeleteResponse,
   zDeleteUserPublicAdminUsersUserIdDeleteData,
   zDeleteUserPublicAdminUsersUserIdDeleteResponse,
+  zDeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+  zDeploymentSettingsActionInstallationSettingsOperationIdActionPostResponse,
   zDisableExtensionExtensionsExtensionNameDisablePostData,
   zDisableExtensionExtensionsExtensionNameDisablePostResponse,
   zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
@@ -841,6 +858,8 @@ import {
   zGetAppSettingsAppSettingsGetData,
   zGetAppSettingsAppSettingsGetResponse,
   zGetAppSettingsByKeyAppSettingsKeyGetData,
+  zGetAppSettingsHistoryAppSettingsHistoryGetData,
+  zGetAppSettingsHistoryAppSettingsHistoryGetResponse,
   zGetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetData,
   zGetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetResponse,
   zGetColumnsUtilsCsvGetColumnsPostData,
@@ -855,6 +874,8 @@ import {
   zGetDatasetUsageDataCatalogDatasetsDatasetIdUsageGetResponse,
   zGetDataStoreGetData,
   zGetDataStoreGetResponse,
+  zGetDeploymentSettingsInstallationSettingsGetData,
+  zGetDeploymentSettingsInstallationSettingsGetResponse,
   zGetExceptionsExceptionsGetData,
   zGetExpressionsConfigConfigExpressionsGetData,
   zGetExpressionsConfigConfigExpressionsGetResponse,
@@ -1031,6 +1052,8 @@ import {
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchResponse,
   zPostQueueQueuePostData,
   zPostQueueQueuePostResponse,
+  zPreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+  zPreviewDeploymentSettingsInstallationSettingsPreviewPostResponse,
   zPreviewExtensionPackageExtensionsPackagesPreviewPostData,
   zPreviewExtensionPackageExtensionsPackagesPreviewPostResponse,
   zPreviewImportProjectsImportPreviewPostData,
@@ -2537,6 +2560,254 @@ export const nestedClient = {
           ...requestOptions,
           method: 'POST',
           url: '/update/operations',
+        });
+      },
+    },
+  },
+  installation: {
+    settings: {
+      preview: {
+        /**
+         * Preview Deployment Settings
+         */
+        post: async (
+          params?: OperationParams<PreviewDeploymentSettingsInstallationSettingsPreviewPostData>,
+          config?: OperationConfig<
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses]
+          >
+        ): OperationResult<
+          PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses],
+          PreviewDeploymentSettingsInstallationSettingsPreviewPostError
+        > => {
+          const requestParams = (params ??
+            {}) as OperationParams<PreviewDeploymentSettingsInstallationSettingsPreviewPostData>;
+          const { client: clientOverride, ...requestConfig } = (config ??
+            {}) as OperationConfig<
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses]
+          >;
+          const requestClient = clientOverride ?? client;
+          const requestOptions = {
+            ...requestConfig,
+            ...requestParams,
+          } satisfies Omit<
+            OperationBaseOptions<
+              PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+              PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses]
+            >,
+            'path'
+          >;
+          if (requestOptions.requestValidator == null) {
+            requestOptions.requestValidator = async data => {
+              return await zPreviewDeploymentSettingsInstallationSettingsPreviewPostData.parseAsync(
+                data
+              );
+            };
+          }
+          if (requestOptions.responseValidator == null) {
+            requestOptions.responseValidator = async data => {
+              return await zPreviewDeploymentSettingsInstallationSettingsPreviewPostResponse.parseAsync(
+                data
+              );
+            };
+          }
+          return requestClient.request<
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses],
+            PreviewDeploymentSettingsInstallationSettingsPreviewPostError,
+            true
+          >({
+            ...requestOptions,
+            method: 'POST',
+            url: '/installation/settings/preview',
+          });
+        },
+      },
+      apply: {
+        /**
+         * Apply Deployment Settings
+         */
+        post: async (
+          params?: OperationParams<ApplyDeploymentSettingsInstallationSettingsApplyPostData>,
+          config?: OperationConfig<
+            ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+            ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses]
+          >
+        ): OperationResult<
+          ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses],
+          ApplyDeploymentSettingsInstallationSettingsApplyPostError
+        > => {
+          const requestParams = (params ??
+            {}) as OperationParams<ApplyDeploymentSettingsInstallationSettingsApplyPostData>;
+          const { client: clientOverride, ...requestConfig } = (config ??
+            {}) as OperationConfig<
+            ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+            ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses]
+          >;
+          const requestClient = clientOverride ?? client;
+          const requestOptions = {
+            ...requestConfig,
+            ...requestParams,
+          } satisfies Omit<
+            OperationBaseOptions<
+              ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+              ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses]
+            >,
+            'path'
+          >;
+          if (requestOptions.requestValidator == null) {
+            requestOptions.requestValidator = async data => {
+              return await zApplyDeploymentSettingsInstallationSettingsApplyPostData.parseAsync(
+                data
+              );
+            };
+          }
+          if (requestOptions.responseValidator == null) {
+            requestOptions.responseValidator = async data => {
+              return await zApplyDeploymentSettingsInstallationSettingsApplyPostResponse.parseAsync(
+                data
+              );
+            };
+          }
+          return requestClient.request<
+            ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses],
+            ApplyDeploymentSettingsInstallationSettingsApplyPostError,
+            true
+          >({
+            ...requestOptions,
+            method: 'POST',
+            url: '/installation/settings/apply',
+          });
+        },
+      },
+      operationId: (operationId: PathParamValue) => {
+        const rootPathContext_operationId: PathContext = {
+          ...rootPathContext,
+          operation_id: operationId,
+        };
+        return {
+          action: (action: PathParamValue) => {
+            const rootPathContext_operationId_action: PathContext = {
+              ...rootPathContext_operationId,
+              action: action,
+            };
+            return {
+              /**
+               * Deployment Settings Action
+               */
+              post: async (
+                params?: OperationParams<DeploymentSettingsActionInstallationSettingsOperationIdActionPostData>,
+                config?: OperationConfig<
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses]
+                >
+              ): OperationResult<
+                DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses],
+                DeploymentSettingsActionInstallationSettingsOperationIdActionPostError
+              > => {
+                const requestParams = (params ??
+                  {}) as OperationParams<DeploymentSettingsActionInstallationSettingsOperationIdActionPostData>;
+                const { client: clientOverride, ...requestConfig } = (config ??
+                  {}) as OperationConfig<
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses]
+                >;
+                const requestClient = clientOverride ?? client;
+                const requestOptions = {
+                  ...requestConfig,
+                  ...requestParams,
+                } satisfies Omit<
+                  OperationBaseOptions<
+                    DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+                    DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses]
+                  >,
+                  'path'
+                >;
+                if (requestOptions.requestValidator == null) {
+                  requestOptions.requestValidator = async data => {
+                    return await zDeploymentSettingsActionInstallationSettingsOperationIdActionPostData.parseAsync(
+                      data
+                    );
+                  };
+                }
+                if (requestOptions.responseValidator == null) {
+                  requestOptions.responseValidator = async data => {
+                    return await zDeploymentSettingsActionInstallationSettingsOperationIdActionPostResponse.parseAsync(
+                      data
+                    );
+                  };
+                }
+                const path = {
+                  ...rootPathContext_operationId_action,
+                } satisfies PathContext;
+                return requestClient.request<
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses],
+                  DeploymentSettingsActionInstallationSettingsOperationIdActionPostError,
+                  true
+                >({
+                  ...requestOptions,
+                  method: 'POST',
+                  url: '/installation/settings/{operation_id}/{action}',
+                  path,
+                });
+              },
+            };
+          },
+        };
+      },
+      /**
+       * Get Deployment Settings
+       */
+      get: async (
+        params?: OperationParams<GetDeploymentSettingsInstallationSettingsGetData>,
+        config?: OperationConfig<
+          GetDeploymentSettingsInstallationSettingsGetData,
+          GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses]
+        >
+      ): OperationResult<
+        GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses],
+        never
+      > => {
+        const requestParams = (params ??
+          {}) as OperationParams<GetDeploymentSettingsInstallationSettingsGetData>;
+        const { client: clientOverride, ...requestConfig } = (config ??
+          {}) as OperationConfig<
+          GetDeploymentSettingsInstallationSettingsGetData,
+          GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses]
+        >;
+        const requestClient = clientOverride ?? client;
+        const requestOptions = {
+          ...requestConfig,
+          ...requestParams,
+        } satisfies Omit<
+          OperationBaseOptions<
+            GetDeploymentSettingsInstallationSettingsGetData,
+            GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses]
+          >,
+          'path'
+        >;
+        if (requestOptions.requestValidator == null) {
+          requestOptions.requestValidator = async data => {
+            return await zGetDeploymentSettingsInstallationSettingsGetData.parseAsync(
+              data
+            );
+          };
+        }
+        if (requestOptions.responseValidator == null) {
+          requestOptions.responseValidator = async data => {
+            return await zGetDeploymentSettingsInstallationSettingsGetResponse.parseAsync(
+              data
+            );
+          };
+        }
+        return requestClient.request<
+          GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses],
+          never,
+          true
+        >({
+          ...requestOptions,
+          method: 'GET',
+          url: '/installation/settings',
         });
       },
     },
@@ -12429,6 +12700,63 @@ export const nestedClient = {
           ...requestOptions,
           method: 'GET',
           url: '/app-settings/definitions',
+        });
+      },
+    },
+    history: {
+      /**
+       * Get App Settings History
+       */
+      get: async (
+        params?: OperationParams<GetAppSettingsHistoryAppSettingsHistoryGetData>,
+        config?: OperationConfig<
+          GetAppSettingsHistoryAppSettingsHistoryGetData,
+          GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses]
+        >
+      ): OperationResult<
+        GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses],
+        never
+      > => {
+        const requestParams = (params ??
+          {}) as OperationParams<GetAppSettingsHistoryAppSettingsHistoryGetData>;
+        const { client: clientOverride, ...requestConfig } = (config ??
+          {}) as OperationConfig<
+          GetAppSettingsHistoryAppSettingsHistoryGetData,
+          GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses]
+        >;
+        const requestClient = clientOverride ?? client;
+        const requestOptions = {
+          ...requestConfig,
+          ...requestParams,
+        } satisfies Omit<
+          OperationBaseOptions<
+            GetAppSettingsHistoryAppSettingsHistoryGetData,
+            GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses]
+          >,
+          'path'
+        >;
+        if (requestOptions.requestValidator == null) {
+          requestOptions.requestValidator = async data => {
+            return await zGetAppSettingsHistoryAppSettingsHistoryGetData.parseAsync(
+              data
+            );
+          };
+        }
+        if (requestOptions.responseValidator == null) {
+          requestOptions.responseValidator = async data => {
+            return await zGetAppSettingsHistoryAppSettingsHistoryGetResponse.parseAsync(
+              data
+            );
+          };
+        }
+        return requestClient.request<
+          GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses],
+          never,
+          true
+        >({
+          ...requestOptions,
+          method: 'GET',
+          url: '/app-settings/history',
         });
       },
     },

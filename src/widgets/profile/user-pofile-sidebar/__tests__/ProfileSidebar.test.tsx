@@ -1,27 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ProfileSidebar } from '@/widgets/profile/user-pofile-sidebar';
 
 import type { UserReadSchema } from '@/shared/gatewayClient';
-
-vi.mock('@/entities/config/app-settings', () => ({
-  useAppSettings: () => ({
-    namespaces: [
-      {
-        id: 'runtime',
-        label: 'Runtime',
-      },
-      {
-        id: 'dcc',
-        label: 'Dcc',
-      },
-    ],
-    definitionsStatus: 'succeeded',
-    loadDefinitions: vi.fn(),
-  }),
-}));
 
 const createUser = (role: UserReadSchema['role']): UserReadSchema => ({
   email: 'user@example.com',
@@ -74,9 +57,9 @@ describe('widgets/user-pofile-sidebar', () => {
     expect(screen.getByText('Admin Panel')).toBeInTheDocument();
     expect(screen.getByText('Organizations')).toBeInTheDocument();
     expect(screen.getByText('Services Stats Panel')).toBeInTheDocument();
-    expect(screen.getByText('Настройки')).toBeInTheDocument();
-    expect(screen.getByText('Runtime')).toBeInTheDocument();
-    expect(screen.getByText('DCC')).toBeInTheDocument();
-    expect(screen.getByText('Update')).toBeInTheDocument();
+    expect(screen.queryByText('Настройки')).not.toBeInTheDocument();
+    expect(screen.queryByText('Runtime')).not.toBeInTheDocument();
+    expect(screen.queryByText('DCC')).not.toBeInTheDocument();
+    expect(screen.queryByText('Update')).not.toBeInTheDocument();
   });
 });

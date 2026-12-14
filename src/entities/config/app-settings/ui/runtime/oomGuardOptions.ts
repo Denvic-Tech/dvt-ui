@@ -16,19 +16,18 @@ export const OOM_GUARD_MODE_OPTIONS: Array<{
   {
     value: 'DISABLED',
     label: 'Выключен',
-    description: 'Защита от OOM отключена — task снимает только сам Dask.',
+    description: 'DVT не будет останавливать задачи при нехватке памяти.',
   },
   {
     value: 'HOST_PRESSURE',
     label: 'По нагрузке хоста',
     description:
-      'Останавливает task с максимальным RSS, если память host/container превышает порог.',
+      'При нехватке памяти на хосте останавливает задачу с наибольшим потреблением памяти.',
   },
   {
     value: 'WORKER_THRESHOLD',
     label: 'По лимиту воркера',
-    description:
-      'Останавливает executing task, который превысил индивидуальный лимит.',
+    description: 'Останавливает задачу, если воркер превысил порог памяти.',
   },
 ];
 

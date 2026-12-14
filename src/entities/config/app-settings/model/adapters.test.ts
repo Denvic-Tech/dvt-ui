@@ -95,17 +95,20 @@ const runtimeDefinition = (): AppSettingsDefinition =>
   });
 
 describe('app-settings adapters', () => {
-  it('shows the MCP settings on the runtime page, not on a page of their own', () => {
+  it('keeps MCP and runtime separate', () => {
     const namespaces = buildAppSettingsNamespaces([
       runtimeDefinition(),
       ...aiMcpDefinitions(),
     ]);
 
-    expect(namespaces.map(namespace => namespace.id)).toEqual(['runtime']);
+    expect(namespaces.map(namespace => namespace.id)).toEqual([
+      'runtime',
+      'ai_mcp',
+    ]);
     expect(
-      namespaces[0].groups.flatMap(group =>
-        group.fields.map(field => field.key)
-      )
+      namespaces
+        .flatMap(n => n.groups)
+        .flatMap(group => group.fields.map(field => field.key))
     ).toEqual([
       'runtime.datetime_precision',
       'ai_mcp.enabled',
@@ -120,11 +123,13 @@ describe('app-settings adapters', () => {
     expect(namespaces.map(namespace => namespace.id)).toEqual(['ai_mcp']);
   });
 
-  it('saves the runtime page as one payload with both namespaces', () => {
+  it('supports fields from different namespaces in the same group', () => {
     const fields = buildAppSettingsNamespaces([
       runtimeDefinition(),
       ...aiMcpDefinitions(),
-    ])[0].groups.flatMap(group => group.fields);
+    ])
+      .flatMap(n => n.groups)
+      .flatMap(group => group.fields);
     const values = {
       ...createAppSettingsFormValues({
         fields,

@@ -28,6 +28,11 @@ vi.mock('@/app/providers/store', () => ({
     selector(mockState),
 }));
 
+vi.mock('@/entities/user', () => ({
+  useCurrentUser: () => ({ user: { role: 'superadmin' } }),
+  normalizeRole: (role: string) => role,
+}));
+
 vi.mock('@/entities/project/task-execution-status', () => ({
   useTaskExecutionStatus: () => ({
     status: 'IDLE',
@@ -67,6 +72,10 @@ describe('app/ui/common/Header', () => {
     expect(
       screen.queryByRole('link', { name: 'Мастер-формы' })
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Настройки' })).toHaveAttribute(
+      'href',
+      '/settings'
+    );
     expect(screen.getByText('v1.19.0rc5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Профиль' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /проекты/i })).toHaveAttribute(

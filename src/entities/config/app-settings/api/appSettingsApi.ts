@@ -26,9 +26,12 @@ export const appSettingsApi = {
     values: AppSettingsUpdateSchema,
     _options?: AppSettingsQueryOptions
   ): Promise<AppSettingsReadSchema> {
-    const response = await client.appSettings.post({
-      body: values,
-    });
+    const response = await client.appSettings.post(
+      {
+        body: values,
+      },
+      { silent: true }
+    );
 
     return response.data;
   },
@@ -53,6 +56,11 @@ export const appSettingsApi = {
 
   async deleteValue(key: string): Promise<void> {
     await client.appSettings.key(key).delete();
+  },
+
+  async allHistory(): Promise<AppSettingHistoryItemSchema[]> {
+    return (await client.appSettings.history.get(undefined, { silent: true }))
+      .data;
   },
 
   async history(key: string): Promise<AppSettingHistoryItemSchema[]> {

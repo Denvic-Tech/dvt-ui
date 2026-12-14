@@ -50,6 +50,7 @@ const MasterFormDetailPage = React.lazy(
   () => import('@/pages/MasterFormDetailPage')
 );
 const SetupPage = React.lazy(() => import('@/pages/SetupPage'));
+const SettingsPage = React.lazy(() => import('@/pages/SettingsPage'));
 const UserProfilePage = React.lazy(() => import('@/pages/UserProfilePage'));
 const ProjectEditorRoute = React.lazy(() =>
   import('@/pages/ProjectEditorPage').then(module => ({
@@ -259,6 +260,16 @@ const RoutedAppContent = () => {
                           }
                         />
 
+                        <Route
+                          path='/settings/*'
+                          element={
+                            <ProtectedRoute requireAuth>
+                              <PageTitle title='Настройки'>
+                                <SettingsPage />
+                              </PageTitle>
+                            </ProtectedRoute>
+                          }
+                        />
                         <Route
                           path='/profile/*'
                           element={

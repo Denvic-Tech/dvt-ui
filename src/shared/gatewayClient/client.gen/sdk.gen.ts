@@ -17,6 +17,9 @@ import type {
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostData,
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostErrors,
   ApplyColumnActionsUtilsDdlApplyTableColumnActionsPostResponses,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostErrors,
+  ApplyDeploymentSettingsInstallationSettingsApplyPostResponses,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostData,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostErrors,
   BulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostResponses,
@@ -190,6 +193,9 @@ import type {
   DeleteUserPublicAdminUsersUserIdDeleteData,
   DeleteUserPublicAdminUsersUserIdDeleteErrors,
   DeleteUserPublicAdminUsersUserIdDeleteResponses,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostErrors,
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses,
   DisableExtensionExtensionsExtensionNameDisablePostData,
   DisableExtensionExtensionsExtensionNameDisablePostErrors,
   DisableExtensionExtensionsExtensionNameDisablePostResponses,
@@ -249,6 +255,8 @@ import type {
   GetAppSettingsByKeyAppSettingsKeyGetData,
   GetAppSettingsByKeyAppSettingsKeyGetErrors,
   GetAppSettingsByKeyAppSettingsKeyGetResponses,
+  GetAppSettingsHistoryAppSettingsHistoryGetData,
+  GetAppSettingsHistoryAppSettingsHistoryGetResponses,
   GetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetData,
   GetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetResponses,
   GetColumnsUtilsCsvGetColumnsPostData,
@@ -269,6 +277,8 @@ import type {
   GetDataStoreGetData,
   GetDataStoreGetErrors,
   GetDataStoreGetResponses,
+  GetDeploymentSettingsInstallationSettingsGetData,
+  GetDeploymentSettingsInstallationSettingsGetResponses,
   GetExceptionsExceptionsGetData,
   GetExceptionsExceptionsGetErrors,
   GetExceptionsExceptionsGetResponses,
@@ -510,6 +520,9 @@ import type {
   PostQueueQueuePostData,
   PostQueueQueuePostErrors,
   PostQueueQueuePostResponses,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostErrors,
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses,
   PreviewExtensionPackageExtensionsPackagesPreviewPostData,
   PreviewExtensionPackageExtensionsPackagesPreviewPostErrors,
   PreviewExtensionPackageExtensionsPackagesPreviewPostResponses,
@@ -699,6 +712,8 @@ import {
   zAddFavoriteProjectProjectsProjectIdFavoritePutResponse,
   zApplyColumnActionsUtilsDdlApplyTableColumnActionsPostData,
   zApplyColumnActionsUtilsDdlApplyTableColumnActionsPostResponse,
+  zApplyDeploymentSettingsInstallationSettingsApplyPostData,
+  zApplyDeploymentSettingsInstallationSettingsApplyPostResponse,
   zBulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostData,
   zBulkUpdateProjectVariablesProjectsProjectIdVariablesBulkUpdatePostResponse,
   zCancelTaskProjectsProjectIdTasksTaskIdCancelPostData,
@@ -813,6 +828,8 @@ import {
   zDeleteUserAdminUsersUserIdentifierDeleteResponse,
   zDeleteUserPublicAdminUsersUserIdDeleteData,
   zDeleteUserPublicAdminUsersUserIdDeleteResponse,
+  zDeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+  zDeploymentSettingsActionInstallationSettingsOperationIdActionPostResponse,
   zDisableExtensionExtensionsExtensionNameDisablePostData,
   zDisableExtensionExtensionsExtensionNameDisablePostResponse,
   zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData,
@@ -852,6 +869,8 @@ import {
   zGetAppSettingsAppSettingsGetData,
   zGetAppSettingsAppSettingsGetResponse,
   zGetAppSettingsByKeyAppSettingsKeyGetData,
+  zGetAppSettingsHistoryAppSettingsHistoryGetData,
+  zGetAppSettingsHistoryAppSettingsHistoryGetResponse,
   zGetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetData,
   zGetBaseVariableDefinitionsNodesBaseVariableDefinitionsGetResponse,
   zGetColumnsUtilsCsvGetColumnsPostData,
@@ -866,6 +885,8 @@ import {
   zGetDatasetUsageDataCatalogDatasetsDatasetIdUsageGetResponse,
   zGetDataStoreGetData,
   zGetDataStoreGetResponse,
+  zGetDeploymentSettingsInstallationSettingsGetData,
+  zGetDeploymentSettingsInstallationSettingsGetResponse,
   zGetExceptionsExceptionsGetData,
   zGetExpressionsConfigConfigExpressionsGetData,
   zGetExpressionsConfigConfigExpressionsGetResponse,
@@ -1042,6 +1063,8 @@ import {
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchResponse,
   zPostQueueQueuePostData,
   zPostQueueQueuePostResponse,
+  zPreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+  zPreviewDeploymentSettingsInstallationSettingsPreviewPostResponse,
   zPreviewExtensionPackageExtensionsPackagesPreviewPostData,
   zPreviewExtensionPackageExtensionsPackagesPreviewPostResponse,
   zPreviewImportProjectsImportPreviewPostData,
@@ -1857,6 +1880,145 @@ export const getUpdateDiagnosticsUpdateOperationsOperationIdDiagnosticsGet = <
     ...options,
   });
 };
+
+/**
+ * Get Deployment Settings
+ */
+export const getDeploymentSettingsInstallationSettingsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    GetDeploymentSettingsInstallationSettingsGetData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).get<
+    GetDeploymentSettingsInstallationSettingsGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetDeploymentSettingsInstallationSettingsGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetDeploymentSettingsInstallationSettingsGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/installation/settings',
+    ...options,
+  });
+};
+
+/**
+ * Preview Deployment Settings
+ */
+export const previewDeploymentSettingsInstallationSettingsPreviewPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PreviewDeploymentSettingsInstallationSettingsPreviewPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses,
+    PreviewDeploymentSettingsInstallationSettingsPreviewPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPreviewDeploymentSettingsInstallationSettingsPreviewPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPreviewDeploymentSettingsInstallationSettingsPreviewPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/installation/settings/preview',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Apply Deployment Settings
+ */
+export const applyDeploymentSettingsInstallationSettingsApplyPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ApplyDeploymentSettingsInstallationSettingsApplyPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    ApplyDeploymentSettingsInstallationSettingsApplyPostResponses,
+    ApplyDeploymentSettingsInstallationSettingsApplyPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zApplyDeploymentSettingsInstallationSettingsApplyPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zApplyDeploymentSettingsInstallationSettingsApplyPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/installation/settings/apply',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Deployment Settings Action
+ */
+export const deploymentSettingsActionInstallationSettingsOperationIdActionPost =
+  <ThrowOnError extends boolean = false>(
+    options: Options<
+      DeploymentSettingsActionInstallationSettingsOperationIdActionPostData,
+      ThrowOnError
+    >
+  ) => {
+    return (options.client ?? client).post<
+      DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses,
+      DeploymentSettingsActionInstallationSettingsOperationIdActionPostErrors,
+      ThrowOnError
+    >({
+      requestValidator: async data => {
+        return await zDeploymentSettingsActionInstallationSettingsOperationIdActionPostData.parseAsync(
+          data
+        );
+      },
+      responseType: 'json',
+      responseValidator: async data => {
+        return await zDeploymentSettingsActionInstallationSettingsOperationIdActionPostResponse.parseAsync(
+          data
+        );
+      },
+      url: '/installation/settings/{operation_id}/{action}',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  };
 
 /**
  * Get Node Definitions
@@ -7164,6 +7326,38 @@ export const upsertAppSettingsAppSettingsPost = <
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+};
+
+/**
+ * Get App Settings History
+ */
+export const getAppSettingsHistoryAppSettingsHistoryGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    GetAppSettingsHistoryAppSettingsHistoryGetData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).get<
+    GetAppSettingsHistoryAppSettingsHistoryGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetAppSettingsHistoryAppSettingsHistoryGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetAppSettingsHistoryAppSettingsHistoryGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/app-settings/history',
+    ...options,
   });
 };
 
