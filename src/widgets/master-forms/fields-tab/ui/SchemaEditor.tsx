@@ -22,6 +22,7 @@ interface SchemaEditorProps {
   onChange: (schema: MasterFormSchemaSnapshot) => void;
   allowAdd?: boolean;
   autoFocus?: boolean;
+  fitToPanel?: boolean;
 }
 
 export function SchemaEditor({
@@ -31,12 +32,23 @@ export function SchemaEditor({
   onChange,
   allowAdd = true,
   autoFocus = false,
+  fitToPanel = false,
 }: SchemaEditorProps) {
   const { fields, unique_key_field_ids: keys } = schema;
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const focusId = useRef(autoFocus ? fields[0]?.field_id : undefined);
   const [pasteError, setPasteError] = useState('');
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const draggedIndex = draggedId
+    ? fields.findIndex(field => field.field_id === draggedId)
+    : -1;
+  const moveHandle = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => {
+    if (moveHandle.current) {
+      moveHandle.current.focus();
+      moveHandle.current = null;
+    }
     if (!focusId.current) return;
     inputs.current.get(focusId.current)?.focus();
     focusId.current = undefined;
@@ -78,11 +90,28 @@ export function SchemaEditor({
         : keys.filter(key => key !== id),
     });
   });
-  const moveField = useEventCallback((index: number, target: number) => {
-    const next = [...fields];
-    [next[index], next[target]] = [next[target], next[index]];
-    onChange({ ...schema, fields: next });
-  });
+  function endDrag() {
+    setDraggedId(null);
+    setDropIndex(null);
+  }
+  const moveField = useEventCallback(
+    (id: string, target: number, handle?: HTMLButtonElement) => {
+      const index = fields.findIndex(field => field.field_id === id);
+      if (
+        disabled ||
+        index < 0 ||
+        index === target ||
+        target < 0 ||
+        target >= fields.length
+      )
+        return;
+      const next = [...fields];
+      next.splice(index, 1);
+      next.splice(target, 0, fields[index]);
+      moveHandle.current = handle ?? null;
+      onChange({ ...schema, fields: next });
+    }
+  );
   const deleteField = useEventCallback((id: string) => {
     onChange({
       fields: fields.filter(item => item.field_id !== id),
@@ -118,7 +147,10 @@ export function SchemaEditor({
   });
 
   return (
-    <Stack spacing={1.25} sx={{ minWidth: 0 }}>
+    <Stack
+      spacing={1.25}
+      sx={{ minWidth: 0, minHeight: fitToPanel ? 180 : 'auto' }}
+    >
       {allowAdd && (
         <Typography variant='body2' color='text.secondary'>
           Введите название и нажмите Enter для перехода к следующему полю. Можно
@@ -132,14 +164,25 @@ export function SchemaEditor({
           borderColor: 'divider',
           borderRadius: 1,
           overflow: 'auto',
-          maxHeight: '52vh',
+          maxHeight: fitToPanel ? 'none' : '52vh',
         }}
       >
         <Box
           sx={{
-            minWidth: 754,
+            minWidth: 616,
             '--field-columns':
-              '24px minmax(160px, 1fr) minmax(178px, .65fr) 104px 46px 98px 96px',
+              '32px 24px minmax(160px, 1fr) minmax(216px, .65fr) 98px 32px',
+          }}
+          onDragEnd={endDrag}
+          onDragLeave={event => {
+            if (
+              !(
+                event.relatedTarget instanceof Node &&
+                event.currentTarget.contains(event.relatedTarget)
+              )
+            ) {
+              setDropIndex(null);
+            }
           }}
         >
           <Box
@@ -159,29 +202,52 @@ export function SchemaEditor({
               fontWeight: 600,
             }}
           >
-            <Box textAlign='center'>№</Box>
+            <Box sx={{ gridColumn: 2 }} textAlign='center'>
+              №
+            </Box>
             <Box>Название поля</Box>
             <Box>Тип данных</Box>
-            <Box textAlign='center'>Обязательное</Box>
-            <Box textAlign='center'>Ключ</Box>
           </Box>
           {fields.map((field, index) => (
-            <FieldEditorRow
+            <Box
               key={field.field_id}
-              field={field}
-              index={index}
-              total={fields.length}
-              disabled={disabled}
-              isKey={keys.includes(field.field_id)}
-              errors={errors.get(field.field_id)}
-              registerInput={registerInput}
-              onEnter={handleEnter}
-              onPasteNames={pasteNames}
-              updateField={updateField}
-              onKeyChange={updateKey}
-              onMove={moveField}
-              onDelete={deleteField}
-            />
+              onDragOver={event => {
+                if (disabled || draggedIndex < 0) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                setDropIndex(index === draggedIndex ? null : index);
+              }}
+              onDrop={event => {
+                if (!draggedId) return;
+                event.preventDefault();
+                moveField(draggedId, index);
+                endDrag();
+              }}
+              sx={{
+                opacity: index === draggedIndex ? 0.5 : 1,
+                boxShadow: theme =>
+                  index === dropIndex
+                    ? `inset 0 ${index < draggedIndex ? 2 : -2}px ${theme.palette.primary.main}`
+                    : 'none',
+              }}
+            >
+              <FieldEditorRow
+                field={field}
+                index={index}
+                total={fields.length}
+                disabled={disabled}
+                isKey={keys.includes(field.field_id)}
+                errors={errors.get(field.field_id)}
+                registerInput={registerInput}
+                onEnter={handleEnter}
+                onPasteNames={pasteNames}
+                updateField={updateField}
+                onKeyChange={updateKey}
+                onStartDrag={setDraggedId}
+                onMove={moveField}
+                onDelete={deleteField}
+              />
+            </Box>
           ))}
         </Box>
       </Box>
@@ -211,7 +277,7 @@ export function SchemaEditor({
                 .map(field => field.name || '…')
                 .join(' + ') +
               '»'
-            : 'Отметьте ключ, чтобы проверять уникальность значений одного поля или сочетания полей.'}
+            : 'Для проверки уникальности отметьте «Уникальный ключ» в правилах одного или нескольких полей.'}
         </Typography>
       </Stack>
     </Stack>

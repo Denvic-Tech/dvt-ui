@@ -8,12 +8,13 @@ export const ROW_HEIGHT = 30;
 export const HEADER_HEIGHT = 46;
 export const GUTTER = 58;
 const MIN_WIDTH = 96;
+const DEFAULT_WIDTH = 148;
 const MAX_WIDTH = 720;
 const BUFFER = 5;
 
 function defaultWidth(field: MasterFormFieldSpec) {
   const kind = field.kind;
-  const width = kind === 'STRING' || kind === 'DATETIME' ? 192 : 148;
+  const width = kind === 'STRING' || kind === 'DATETIME' ? 192 : DEFAULT_WIDTH;
   return Math.max(width, Math.min(300, field.name.length * 8 + 76));
 }
 
@@ -92,15 +93,8 @@ export function useSheetViewport(
 
   let total = GUTTER;
   let frozen = GUTTER;
-  const base = fields.map(
-    field => widths.get(field.field_id) ?? defaultWidth(field)
-  );
-  const flexible = fields.filter(field => !widths.has(field.field_id)).length;
-  const space =
-    size.width - GUTTER - base.reduce((sum, value) => sum + value, 0);
-  const stretch = flexible ? clamp(Math.floor(space / flexible), 120) : 0;
   const columns = fields.map((field, col) => {
-    const width = base[col] + (widths.has(field.field_id) ? 0 : stretch);
+    const width = widths.get(field.field_id) ?? defaultWidth(field);
     const left = total;
     total += width;
     // Always leave room to scroll to an unpinned column on narrow screens.
@@ -127,6 +121,16 @@ export function useSheetViewport(
     end = left + width;
     return [{ ...column, style }];
   });
+
+  // Keep spare cells out of the editable column model. Fill the remainder
+  // exactly on narrow schemas, and leave a short tail after wide schemas.
+  const remainder = size.width - total;
+  const spareWidth = remainder >= MIN_WIDTH ? remainder : 2 * DEFAULT_WIDTH;
+  const spareCount = Math.max(1, Math.round(spareWidth / DEFAULT_WIDTH));
+  const spareColumns =
+    end === total
+      ? Array.from({ length: spareCount }, (_, index) => fields.length + index)
+      : [];
 
   const update = () => {
     const element = ref.current;
@@ -166,7 +170,9 @@ export function useSheetViewport(
     rowIndices,
     visibleColumns,
     footerHeight,
-    total,
+    total: total + spareWidth,
+    spareColumns,
+    spareCount,
     update,
     reveal,
     resizeColumn,

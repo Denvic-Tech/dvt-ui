@@ -90,6 +90,9 @@ function FieldsEditor({
     readOnly || migrating || pending || stale || isSaving
   );
   const newVersion = diff?.kind === 'new_version';
+  const showVersionInfo =
+    (!editingDisabled && diff?.kind === 'in_place') ||
+    (newVersion && !migrating);
   const nextVersionNumber = details.form.latest_version_number + 1;
   const canSave = Boolean(
     diff &&
@@ -149,7 +152,13 @@ function FieldsEditor({
   }
 
   return (
-    <Stack component='form' noValidate spacing={2} onSubmit={handleSave}>
+    <Stack
+      component='form'
+      noValidate
+      spacing={2}
+      sx={{ minHeight: 0 }}
+      onSubmit={handleSave}
+    >
       {migrating && (
         <Alert variant='warning'>
           <Stack spacing={1} alignItems='flex-start'>
@@ -191,8 +200,69 @@ function FieldsEditor({
         </Alert>
       )}
 
+      {showVersionInfo && (
+        <Stack direction='row' alignItems='center' flexWrap='wrap' gap={2}>
+          <Box
+            id={statusId}
+            aria-live='polite'
+            sx={{ flex: '1 1 320px', minWidth: 0 }}
+          >
+            {diff?.kind === 'in_place' && (
+              <Badge>
+                Обновит текущую версию v{active?.version_number} на месте (без
+                выпуска новой версии)
+              </Badge>
+            )}
+            {newVersion && diff && (
+              <Stack spacing={1.25} alignItems='flex-start'>
+                <Badge variant='primary'>
+                  Будет выпущена новая версия v{nextVersionNumber}
+                </Badge>
+                <Box
+                  component='ul'
+                  sx={{
+                    m: 0,
+                    pl: 2.5,
+                    overflowWrap: 'anywhere',
+                    maxHeight: '14vh',
+                    overflowY: 'auto',
+                  }}
+                >
+                  {schemaChangeDescriptions(diff.summary).map(text => (
+                    <Typography
+                      key={text}
+                      component='li'
+                      variant='body2'
+                      color='text.secondary'
+                    >
+                      {text}
+                    </Typography>
+                  ))}
+                </Box>
+              </Stack>
+            )}
+          </Box>
+
+          {newVersion && (
+            <Box sx={{ flex: '0 1 320px' }}>
+              <Input
+                label='Тег версии'
+                placeholder='Зима-2026'
+                value={tag}
+                disabled={editingDisabled}
+                onChange={event => {
+                  setTag(event.target.value);
+                  setSaveError(null);
+                }}
+              />
+            </Box>
+          )}
+        </Stack>
+      )}
+
       {draft && prepared && (
         <SchemaEditor
+          fitToPanel
           schema={draft}
           errors={prepared.errors}
           disabled={editingDisabled}
@@ -202,52 +272,6 @@ function FieldsEditor({
             setEdit({ revision, draft: next });
           }}
         />
-      )}
-
-      <Box id={statusId} aria-live='polite'>
-        {!editingDisabled && diff?.kind === 'in_place' && (
-          <Badge>
-            Обновит текущую версию v{active?.version_number} на месте (без
-            выпуска новой версии)
-          </Badge>
-        )}
-        {!editingDisabled && newVersion && diff && (
-          <Stack spacing={1.25} alignItems='flex-start'>
-            <Badge variant='primary'>
-              Будет выпущена новая версия v{nextVersionNumber}
-            </Badge>
-            <Box
-              component='ul'
-              sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}
-            >
-              {schemaChangeDescriptions(diff.summary).map(text => (
-                <Typography
-                  key={text}
-                  component='li'
-                  variant='body2'
-                  color='text.secondary'
-                >
-                  {text}
-                </Typography>
-              ))}
-            </Box>
-          </Stack>
-        )}
-      </Box>
-
-      {newVersion && !migrating && (
-        <Box sx={{ maxWidth: 360 }}>
-          <Input
-            label='Тег версии'
-            placeholder='Зима-2026'
-            value={tag}
-            disabled={editingDisabled}
-            onChange={event => {
-              setTag(event.target.value);
-              setSaveError(null);
-            }}
-          />
-        </Box>
       )}
 
       {saveError && (
@@ -278,7 +302,11 @@ function FieldsEditor({
             Отменить изменения
           </Button>
         )}
-        <Button type='submit' aria-describedby={statusId} disabled={!canSave}>
+        <Button
+          type='submit'
+          aria-describedby={showVersionInfo ? statusId : undefined}
+          disabled={!canSave}
+        >
           {isSaving ? 'Сохранение…' : 'Сохранить схему'}
         </Button>
       </Stack>

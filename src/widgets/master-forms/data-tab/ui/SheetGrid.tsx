@@ -80,7 +80,16 @@ export function SheetGrid(props: SheetProps) {
     rowCount,
     onClipboard,
   } = actions;
-  const { visibleColumns, rowIndices, total } = viewport;
+  const { visibleColumns, rowIndices, total, spareColumns, spareCount } =
+    viewport;
+  const spareCells = spareColumns.map(col => (
+    <div
+      key={col}
+      role='gridcell'
+      aria-colindex={col + 2}
+      aria-disabled='true'
+    />
+  ));
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
   const [preview, setPreview] = useState<Bounds | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -172,7 +181,7 @@ export function SheetGrid(props: SheetProps) {
         aria-multiselectable
         aria-readonly={!editable}
         aria-rowcount={rowCount + 1 + (totals ? 1 : 0)}
-        aria-colcount={fields.length + 1}
+        aria-colcount={fields.length + spareCount + 1}
         aria-activedescendant={noData ? undefined : cellId(active)}
         ref={viewport.ref}
         tabIndex={0}
@@ -313,6 +322,17 @@ export function SheetGrid(props: SheetProps) {
                 </div>
               );
             })}
+            {spareColumns.map(col => (
+              <div
+                key={col}
+                role='columnheader'
+                aria-colindex={col + 2}
+                aria-disabled='true'
+                title='Добавить столбец можно на вкладке «Поля»'
+              >
+                <span data-letter>{columnLetter(col)}</span>
+              </div>
+            ))}
           </div>
           {noData && (
             <Box sx={{ p: 2, color: 'text.secondary' }}>
@@ -460,6 +480,7 @@ export function SheetGrid(props: SheetProps) {
                       </div>
                     );
                   })}
+                  {spareCells}
                 </div>
               );
             })}
@@ -487,6 +508,7 @@ export function SheetGrid(props: SheetProps) {
                   </div>
                 );
               })}
+              {spareCells}
             </div>
           )}
         </div>

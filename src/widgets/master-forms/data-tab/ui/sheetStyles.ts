@@ -85,6 +85,18 @@ export const sheetStyles = ({ palette }: Theme) => {
       justifyContent: 'flex-end',
       cursor: 'default',
     },
+    '& [role=row] > [aria-disabled=true]': {
+      flex: '1 1 0',
+      minWidth: 0,
+      cursor: 'default',
+      color: palette.text.disabled,
+      ...tint(palette.text.primary, 0.035),
+    },
+    '& [data-header] > [aria-disabled=true]': {
+      alignItems: 'flex-start',
+      pt: '6px',
+      ...tint(palette.text.primary, 0.06),
+    },
     '& [data-truncate]': {
       whiteSpace: 'nowrap',
       textOverflow: 'ellipsis',

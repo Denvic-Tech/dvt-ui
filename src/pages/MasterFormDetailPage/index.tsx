@@ -310,7 +310,6 @@ export default function MasterFormDetailPage() {
         height: '100%',
         minHeight: 420,
         gap: 1.25,
-        px: 2,
         pb: 1.5,
       }}
     >

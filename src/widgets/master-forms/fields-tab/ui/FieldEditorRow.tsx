@@ -1,13 +1,17 @@
 import { memo, useCallback, useId, useState } from 'react';
-import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
-import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { Box, FormControlLabel, Stack, Typography } from '@mui/material';
+import { KeyRound } from 'lucide-react';
 
-import type { MasterFormFieldSpec } from '@/entities/master-form';
+import type {
+  MasterFormFieldKind,
+  MasterFormFieldSpec,
+} from '@/entities/master-form';
 
+import { dataTypeIconMap } from '@/shared/icons';
 import {
   Button,
   Checkbox,
@@ -25,12 +29,30 @@ import {
 import { DefaultValueInput } from './DefaultValueInput';
 import { FieldRules } from './FieldRules';
 
-const KIND_OPTIONS = Object.entries(FIELD_KIND_LABELS).map(
-  ([value, label]) => ({
+const KIND_ICONS = {
+  STRING: dataTypeIconMap.STRING,
+  INT: dataTypeIconMap.INT,
+  DECIMAL: dataTypeIconMap.FLOAT,
+  BOOLEAN: dataTypeIconMap.BOOLEAN,
+  DATE: dataTypeIconMap.DATETIME,
+  DATETIME: dataTypeIconMap.DATETIME,
+  CHOICE: dataTypeIconMap.CATEGORY,
+};
+
+const KIND_OPTIONS = (
+  Object.keys(FIELD_KIND_LABELS) as MasterFormFieldKind[]
+).map(value => {
+  const Icon = KIND_ICONS[value];
+  return {
     value,
-    label,
-  })
-);
+    label: (
+      <Stack component='span' direction='row' spacing={1} alignItems='center'>
+        <Icon aria-hidden size={18} />
+        <span>{FIELD_KIND_LABELS[value]}</span>
+      </Stack>
+    ),
+  };
+});
 
 interface FieldEditorRowProps {
   field: MasterFormFieldSpec;
@@ -44,7 +66,8 @@ interface FieldEditorRowProps {
   onPasteNames: (index: number, text: string) => void;
   updateField: (index: number, patch: Partial<MasterFormFieldSpec>) => void;
   onKeyChange: (id: string, checked: boolean) => void;
-  onMove: (index: number, target: number) => void;
+  onStartDrag: (id: string) => void;
+  onMove: (id: string, target: number, handle: HTMLButtonElement) => void;
   onDelete: (id: string) => void;
 }
 
@@ -60,6 +83,7 @@ export const FieldEditorRow = memo(function FieldEditorRow({
   onPasteNames,
   updateField,
   onKeyChange,
+  onStartDrag,
   onMove,
   onDelete,
 }: FieldEditorRowProps) {
@@ -73,9 +97,12 @@ export const FieldEditorRow = memo(function FieldEditorRow({
   const [expanded, setExpanded] = useState(false);
   const [touched, setTouched] = useState(false);
   const caption = field.name.trim() || `Поле ${index + 1}`;
+  const canMove = !disabled && total > 1;
   const nameError = touched || field.name ? errors?.name : undefined;
   const ruleError = errors?.rules || errors?.defaultValue;
   const configured =
+    !field.nullable ||
+    isKey ||
     field.has_default ||
     !!field.description ||
     Object.values(field.type_params).some(value => value != null);
@@ -95,6 +122,39 @@ export const FieldEditorRow = memo(function FieldEditorRow({
           py: 0.75,
         }}
       >
+        <IconButton
+          type='button'
+          aria-label={`Переместить поле «${caption}»`}
+          aria-keyshortcuts='ArrowUp ArrowDown'
+          title='Перетащите поле или используйте клавиши ↑ и ↓'
+          disabled={!canMove}
+          draggable={canMove}
+          sx={{
+            cursor: 'grab',
+            color: 'text.secondary',
+            '&:active': { cursor: 'grabbing' },
+          }}
+          onDragStart={event => {
+            if (!canMove) return;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData(
+              'application/x-master-form-field',
+              field.field_id
+            );
+            onStartDrag(field.field_id);
+          }}
+          onKeyDown={event => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            onMove(
+              field.field_id,
+              index + (event.key === 'ArrowUp' ? -1 : 1),
+              event.currentTarget
+            );
+          }}
+        >
+          <DragIndicatorRoundedIcon fontSize='small' />
+        </IconButton>
         <Typography textAlign='center' variant='caption' color='text.secondary'>
           {index + 1}
         </Typography>
@@ -102,6 +162,35 @@ export const FieldEditorRow = memo(function FieldEditorRow({
           ref={inputRef}
           placeholder='Название'
           inputProps={{ 'aria-label': 'Название поля' }}
+          endAdornment={
+            (!field.nullable || isKey) && (
+              <Stack direction='row' spacing={0.75} alignItems='center'>
+                {!field.nullable && (
+                  <Box
+                    component='span'
+                    color='error.main'
+                    role='img'
+                    aria-label='Обязательное поле'
+                    title='Обязательное поле'
+                  >
+                    *
+                  </Box>
+                )}
+                {isKey && (
+                  <Box
+                    component='span'
+                    display='flex'
+                    color='primary.main'
+                    role='img'
+                    aria-label='Уникальный ключ'
+                    title='Уникальный ключ'
+                  >
+                    <KeyRound size={15} />
+                  </Box>
+                )}
+              </Stack>
+            )
+          }
           required
           value={field.name}
           error={Boolean(nameError)}
@@ -136,20 +225,6 @@ export const FieldEditorRow = memo(function FieldEditorRow({
             }
           }}
         />
-        <Checkbox
-          inputProps={{ 'aria-label': 'Обязательное' }}
-          sx={{ justifySelf: 'center' }}
-          disabled={disabled}
-          checked={!field.nullable}
-          onCheckedChange={checked => onChange({ nullable: !checked })}
-        />
-        <Checkbox
-          inputProps={{ 'aria-label': 'Уникальный ключ' }}
-          sx={{ justifySelf: 'center' }}
-          disabled={disabled}
-          checked={isKey}
-          onCheckedChange={checked => onKeyChange(field.field_id, checked)}
-        />
         <Button
           type='button'
           size='xs'
@@ -163,40 +238,20 @@ export const FieldEditorRow = memo(function FieldEditorRow({
         >
           Правила
         </Button>
-        <Stack direction='row'>
-          <IconButton
-            type='button'
-            aria-label={`Поднять поле «${caption}»`}
-            title='Поднять поле'
-            disabled={disabled || index === 0}
-            onClick={() => onMove(index, index - 1)}
-          >
-            <ArrowUpwardRoundedIcon fontSize='small' />
-          </IconButton>
-          <IconButton
-            type='button'
-            aria-label={`Опустить поле «${caption}»`}
-            title='Опустить поле'
-            disabled={disabled || index === total - 1}
-            onClick={() => onMove(index, index + 1)}
-          >
-            <ArrowDownwardRoundedIcon fontSize='small' />
-          </IconButton>
-          <IconButton
-            type='button'
-            aria-label={`Удалить поле «${caption}»`}
-            title='Удалить поле'
-            disabled={disabled || total <= 1}
-            onClick={() => onDelete(field.field_id)}
-          >
-            <DeleteOutlineRoundedIcon fontSize='small' />
-          </IconButton>
-        </Stack>
+        <IconButton
+          type='button'
+          aria-label={`Удалить поле «${caption}»`}
+          title='Удалить поле'
+          disabled={disabled || total <= 1}
+          onClick={() => onDelete(field.field_id)}
+        >
+          <DeleteOutlineRoundedIcon fontSize='small' />
+        </IconButton>
         {(nameError || (!expanded && ruleError)) && (
           <Typography
             variant='caption'
             color='error'
-            sx={{ gridColumn: '2 / -1' }}
+            sx={{ gridColumn: '3 / -1' }}
           >
             {nameError || ruleError}
           </Typography>
@@ -213,8 +268,32 @@ export const FieldEditorRow = memo(function FieldEditorRow({
               event.preventDefault();
           }}
           spacing={1.5}
-          sx={{ pl: 5, pr: 2, py: 2, bgcolor: 'action.hover' }}
+          sx={{ pl: 9.5, pr: 2, py: 2, bgcolor: 'action.hover' }}
         >
+          <Stack direction='row' spacing={2}>
+            <FormControlLabel
+              label='Обязательное'
+              disabled={disabled}
+              control={
+                <Checkbox
+                  checked={!field.nullable}
+                  onCheckedChange={checked => onChange({ nullable: !checked })}
+                />
+              }
+            />
+            <FormControlLabel
+              label='Уникальный ключ'
+              disabled={disabled}
+              control={
+                <Checkbox
+                  checked={isKey}
+                  onCheckedChange={checked =>
+                    onKeyChange(field.field_id, checked)
+                  }
+                />
+              }
+            />
+          </Stack>
           <FieldRules
             field={field}
             disabled={disabled}

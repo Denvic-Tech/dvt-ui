@@ -136,9 +136,13 @@ describe('MasterFormFieldsTab', () => {
     );
     expect(saveButton()).toBeDisabled();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Поднять поле «Сумма»' })
-    );
+    const handle = field('Сумма').getByRole('button', {
+      name: /Переместить поле/,
+    });
+    handle.focus();
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    expect(handle).toHaveFocus();
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
     expect(
       screen.getByText(
         'Обновит текущую версию v2 на месте (без выпуска новой версии)'
@@ -176,6 +180,48 @@ describe('MasterFormFieldsTab', () => {
     });
   });
 
+  it('перетаскивает поле через несколько строк, сохраняя порядок остальных полей и их правила', () => {
+    render(
+      <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
+    );
+    fireEvent.paste(screen.getByDisplayValue('Сумма'), {
+      clipboardData: { getData: () => 'Дата\tВремя' },
+    });
+    const order = () =>
+      screen.getAllByRole('region').map(row => row.getAttribute('aria-label'));
+    const handle = field('Заказ').getByRole('button', {
+      name: /Переместить поле/,
+    });
+    expect(handle).toHaveAttribute('draggable', 'true');
+    const dataTransfer = { setData: vi.fn() };
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.dragOver(screen.getByDisplayValue('Время'), { dataTransfer });
+    fireEvent.dragEnd(handle);
+    expect(order()).toEqual(['Заказ', 'Сумма', 'Дата', 'Время']);
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.dragOver(screen.getByDisplayValue('Время'), { dataTransfer });
+    fireEvent.drop(screen.getByDisplayValue('Время'), { dataTransfer });
+    expect(order()).toEqual(['Сумма', 'Дата', 'Время', 'Заказ']);
+    expect(field('Заказ').queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(
+      field('Заказ').getByRole('img', { name: 'Обязательное поле' })
+    ).toBeVisible();
+    expect(
+      field('Заказ').getByRole('img', { name: 'Уникальный ключ' })
+    ).toBeVisible();
+    fireEvent.click(field('Заказ').getByRole('button', { name: 'Правила' }));
+    fireEvent.click(
+      field('Заказ').getByRole('checkbox', { name: 'Обязательное' })
+    );
+    fireEvent.click(
+      field('Заказ').getByRole('checkbox', { name: 'Уникальный ключ' })
+    );
+    expect(field('Заказ').queryByRole('img')).not.toBeInTheDocument();
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.drop(screen.getByDisplayValue('Сумма'), { dataTransfer });
+    expect(order()).toEqual(['Заказ', 'Сумма', 'Дата', 'Время']);
+  });
+
   it('показывает структурное изменение, сохраняет тег и открывает миграцию', async () => {
     const switchToData = vi.fn();
     const migrating = {
@@ -196,9 +242,11 @@ describe('MasterFormFieldsTab', () => {
         target: { value: 'Сумма заказа' },
       }
     );
-    expect(
-      screen.getByText('Будет выпущена новая версия v4')
-    ).toBeInTheDocument();
+    const firstRow = screen.getAllByRole('region')[0];
+    expect(screen.getByText('Будет выпущена новая версия v4')).toAppearBefore(
+      firstRow
+    );
+    expect(screen.getByLabelText('Тег версии')).toAppearBefore(firstRow);
     expect(screen.getByText(/Сумма → Сумма заказа/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Тег версии'), {
       target: { value: ' Зима-2026 ' },
@@ -257,6 +305,7 @@ describe('MasterFormFieldsTab', () => {
       <MasterFormFieldsTab details={details} onSwitchToDataTab={vi.fn()} />
     );
 
+    fireEvent.click(field('Сумма').getByRole('button', { name: 'Правила' }));
     fireEvent.click(
       field('Сумма').getByRole('checkbox', { name: 'Уникальный ключ' })
     );
@@ -266,6 +315,9 @@ describe('MasterFormFieldsTab', () => {
       {
         target: { value: 'Категория' },
       }
+    );
+    fireEvent.click(
+      field('Категория').getByRole('button', { name: 'Правила' })
     );
     fireEvent.click(
       field('Категория').getByRole('checkbox', { name: 'Уникальный ключ' })
@@ -320,9 +372,12 @@ describe('MasterFormFieldsTab', () => {
     ).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
 
-    fireEvent.mouseDown(
-      field('Сумма').getByRole('combobox', { name: 'Тип данных' })
-    );
+    const select = field('Сумма').getByRole('combobox', { name: 'Тип данных' });
+    expect(select.querySelector('svg')).toBeInTheDocument();
+    fireEvent.mouseDown(select);
+    for (const option of screen.getAllByRole('option')) {
+      expect(option.querySelector('svg')).toBeInTheDocument();
+    }
     fireEvent.click(screen.getByRole('option', { name: 'Выбор из списка' }));
     expect(
       screen.getByText('Добавьте хотя бы один вариант')
@@ -467,6 +522,10 @@ describe('MasterFormFieldsTab', () => {
     expect(
       field('Сумма').getByRole('textbox', { name: /Название поля/ })
     ).toBeDisabled();
+    expect(
+      field('Сумма').getByRole('button', { name: /Переместить поле/ })
+    ).toBeDisabled();
+    fireEvent.click(field('Сумма').getByRole('button', { name: 'Правила' }));
     expect(
       field('Сумма').getByRole('checkbox', { name: 'Уникальный ключ' })
     ).toBeDisabled();

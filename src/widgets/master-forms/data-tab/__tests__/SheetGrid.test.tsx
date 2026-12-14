@@ -109,6 +109,38 @@ describe('Master form sheet', () => {
     expect(cell('Цена')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('fills unused space with disabled cells outside the selectable schema', () => {
+    const { grid, onWrite, onSelection } = mount({
+      schema: { fields: schema.fields.slice(0, 1), unique_key_field_ids: [] },
+      totals: new Map([['name', '3']]),
+    });
+    const heading = screen.getByRole('columnheader', { name: 'B' });
+    expect(heading).toHaveAttribute('aria-disabled', 'true');
+    const first = cell('Товар');
+    const spare = first.nextElementSibling!;
+    expect(spare).toHaveAttribute('aria-disabled', 'true');
+    expect(spare).toHaveAttribute('aria-colindex', '3');
+    expect(spare).toBeEmptyDOMElement();
+    expect(
+      screen.getByRole('rowheader', { name: 'Итог' }).parentElement!
+        .childElementCount
+    ).toBe(first.parentElement!.childElementCount);
+    fireEvent.mouseDown(heading);
+    fireEvent.mouseDown(spare);
+    fireEvent.doubleClick(spare);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(onSelection).not.toHaveBeenCalled();
+    expect(onWrite).not.toHaveBeenCalled();
+    fireEvent.keyDown(grid, { key: 'End' });
+    expect(first).toHaveAttribute('data-active');
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => 'Чай\tКофе' },
+    });
+    expect(onWrite).toHaveBeenCalledExactlyOnceWith({ row: 0, col: 0 }, [
+      ['Чай'],
+    ]);
+  });
+
   it('numbers blank rows after the original data when filtering the sheet', () => {
     mount({ rows: [rows[1]], rowNumbers: [2], sourceRowCount: rows.length });
     expect(cell('Товар', 2)).toHaveTextContent('Кофе');

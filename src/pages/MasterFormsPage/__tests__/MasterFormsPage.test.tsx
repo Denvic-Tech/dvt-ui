@@ -197,9 +197,9 @@ describe('MasterFormsPage', () => {
     fireEvent.paste(first, {
       clipboardData: { getData: () => 'Артикул\tОписание\r\n' },
     });
-    fireEvent.click(
-      dialog.getAllByRole('checkbox', { name: 'Уникальный ключ' })[0]
-    );
+    const article = within(dialog.getByRole('region', { name: 'Артикул' }));
+    fireEvent.click(article.getByRole('button', { name: 'Правила' }));
+    fireEvent.click(article.getByRole('checkbox', { name: 'Уникальный ключ' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Назад' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Далее' }));
     expect(dialog.getByDisplayValue('Артикул')).toBeVisible();
