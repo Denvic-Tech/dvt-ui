@@ -78,8 +78,7 @@ export const DataPreviewTable = styled('table', {
     position: 'sticky',
     left: 0,
     zIndex: 1,
-    // В превью не больше 99 строк: ширина под двузначный номер.
-    width: 16,
+    width: '3ch',
     boxSizing: 'content-box',
     padding: '0 6px',
     borderRight: `1px solid ${tokens.divider}`,

@@ -24,6 +24,7 @@ import { dataCatalogApi } from '@/entities/data/data-catalog';
 import { dbCatalogApi } from '@/entities/data/db-connection';
 import { lineageApi } from '@/entities/data/lineage';
 import { homeWidgetsApi } from '@/entities/home-widget';
+import { masterFormsApi } from '@/entities/master-form';
 import { nodeExecutionStatusListenerMiddleware } from '@/entities/node/node-execution-status';
 import { taskExecutionStatusListenerMiddleware } from '@/entities/project/task-execution-status';
 import { initGatewaySystemUpdatingHandler } from '@/entities/system-availability';
@@ -63,7 +64,11 @@ export const store = configureStore({
           REGISTER,
           ...websocketEventActionTypes,
         ],
-        ignoredActionPaths: ['payload.actions', 'payload.icon'],
+        ignoredActionPaths: [
+          'payload.actions',
+          'payload.icon',
+          'meta.arg.originalArgs.file',
+        ],
         ignoredPaths: ['alerts'],
       },
       immutableCheck: {
@@ -75,6 +80,7 @@ export const store = configureStore({
       .concat(dataCatalogApi.middleware)
       .concat(lineageApi.middleware)
       .concat(homeWidgetsApi.middleware)
+      .concat(masterFormsApi.middleware)
       .concat(websocketMiddleware)
       .prepend(syncGraphMiddleware)
       .prepend(taskExecutionStatusListenerMiddleware)

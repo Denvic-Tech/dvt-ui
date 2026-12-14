@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -158,6 +164,7 @@ describe('ImportProjectsDialog', () => {
     expect(screen.getByText('Доступно администраторам')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Расписание' })).toBeDisabled();
     expect(fetchConnections).toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Мастер-формы' })).toBeNull();
   });
 
   it('imports with the chosen strategy, closes and reports the result', async () => {
@@ -411,5 +418,110 @@ describe('ImportProjectsDialog', () => {
         screen.getByTestId('features/project-transfer/import-connections-note')
       ).toHaveTextContent('1 пропущено');
     });
+  });
+
+  it('reviews master form compatibility, overrides a version, and skips another binding', async () => {
+    const compatible = {
+      id: 'compatible',
+      name: 'Товары на стенде',
+      schema_compatible: true,
+      active_version_number: 2,
+      available_versions: [1, 2],
+    };
+    previewImport.mockResolvedValueOnce({
+      ...preview,
+      master_forms: [
+        {
+          ref: 'catalog',
+          name: 'Каталог из архива',
+          pinned_version_number: 1,
+          pinned_version_tag: 'Зима',
+          candidates: [
+            compatible,
+            {
+              id: 'alternative',
+              name: 'Другой каталог',
+              schema_compatible: false,
+              active_version_number: 4,
+              available_versions: [3, 4],
+              compatibility_issues: ["Missing column 'sku'"],
+            },
+          ],
+        },
+        { ref: 'archive', name: 'Ещё один каталог', candidates: [compatible] },
+      ],
+    } satisfies ImportPreviewSchema);
+
+    render(
+      <ImportProjectsDialog open target={MERGE_TARGET} onClose={vi.fn()} />
+    );
+    const file = await openSettings();
+    expect(screen.getByText('2 привязано · 0 пропущено')).toBeInTheDocument();
+
+    const configure = screen.getByRole('button', {
+      name: 'Настроить мастер-формы',
+    });
+    const openMapping = async () => {
+      fireEvent.click(configure);
+      return screen.findByRole('dialog', { name: 'Привязка мастер-форм' });
+    };
+    const chooseAlternative = (section: HTMLElement) => {
+      fireEvent.mouseDown(
+        within(section).getByRole('combobox', { name: /Целевая мастер-форма/ })
+      );
+      fireEvent.click(
+        screen.getByRole('option', { name: 'Другой каталог Несовместима' })
+      );
+    };
+
+    let dialog = await openMapping();
+    let catalog = within(dialog).getByRole('region', {
+      name: 'Каталог из архива',
+    });
+    expect(
+      within(catalog).getByText('Версия из файла (v1 · Зима)')
+    ).toBeInTheDocument();
+    chooseAlternative(catalog);
+    expect(within(catalog).getByRole('alert')).toHaveTextContent(
+      "Missing column 'sku'"
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+
+    dialog = await openMapping();
+    catalog = within(dialog).getByRole('region', { name: 'Каталог из архива' });
+    expect(within(catalog).getByText('Товары на стенде')).toBeInTheDocument();
+    chooseAlternative(catalog);
+    fireEvent.mouseDown(
+      within(catalog).getByRole('combobox', { name: /Целевая версия/ })
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'v3' }));
+    const archive = within(dialog).getByRole('region', {
+      name: 'Ещё один каталог',
+    });
+    fireEvent.mouseDown(
+      within(archive).getByRole('combobox', { name: /Целевая мастер-форма/ })
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Пропустить' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Применить' }));
+
+    expect(screen.getByText('1 привязано · 1 пропущено')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByTestId('features/project-transfer/import-submit')
+    );
+    await waitFor(() =>
+      expect(importBundle).toHaveBeenCalledWith(
+        file,
+        expect.objectContaining({
+          master_forms: {
+            catalog: {
+              action: 'bind',
+              form_id: 'alternative',
+              version_number: 3,
+            },
+            archive: { action: 'skip', form_id: null, version_number: null },
+          },
+        })
+      )
+    );
   });
 });

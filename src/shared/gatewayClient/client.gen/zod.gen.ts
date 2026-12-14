@@ -499,6 +499,30 @@ export type AppSettingsDccUpdateSchemaZodType = z.infer<
 >;
 
 /**
+ * AppSettingsMaster_formsReadSchema
+ */
+export const zAppSettingsMasterFormsReadSchema = z.object({
+  max_rows_per_form: z.optional(z.int()),
+  max_excel_upload_mb: z.optional(z.int()),
+});
+
+export type AppSettingsMasterFormsReadSchemaZodType = z.infer<
+  typeof zAppSettingsMasterFormsReadSchema
+>;
+
+/**
+ * AppSettingsMaster_formsUpdateSchema
+ */
+export const zAppSettingsMasterFormsUpdateSchema = z.object({
+  max_rows_per_form: z.optional(z.union([z.int(), z.null()])),
+  max_excel_upload_mb: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type AppSettingsMasterFormsUpdateSchemaZodType = z.infer<
+  typeof zAppSettingsMasterFormsUpdateSchema
+>;
+
+/**
  * DateTimePrecision
  */
 export const zDateTimePrecision = z.enum([
@@ -563,6 +587,7 @@ export const zAppSettingsReadSchema = z.object({
   dcc: z.optional(zAppSettingsDccReadSchema),
   runtime: z.optional(zAppSettingsRuntimeReadSchema),
   ai_mcp: z.optional(zAppSettingsAiMcpReadSchema),
+  master_forms: z.optional(zAppSettingsMasterFormsReadSchema),
 });
 
 export type AppSettingsReadSchemaZodType = z.infer<
@@ -588,6 +613,9 @@ export const zAppSettingsUpdateSchema = z.object({
   dcc: z.optional(z.union([zAppSettingsDccUpdateSchema, z.null()])),
   runtime: z.optional(z.union([zAppSettingsRuntimeUpdateSchema, z.null()])),
   ai_mcp: z.optional(z.union([zAppSettingsAiMcpUpdateSchema, z.null()])),
+  master_forms: z.optional(
+    z.union([zAppSettingsMasterFormsUpdateSchema, z.null()])
+  ),
 });
 
 export type AppSettingsUpdateSchemaZodType = z.infer<
@@ -986,6 +1014,20 @@ export type BodyCreateFolderStorageFolderCreatePostZodType = z.infer<
 >;
 
 /**
+ * Body_create_master_form_from_excel_master_forms_excel_create_post
+ */
+export const zBodyCreateMasterFormFromExcelMasterFormsExcelCreatePost =
+  z.object({
+    file: z.string(),
+    sheet_name: z.string(),
+    header_row: z.int().gte(0),
+    payload_json: z.string(),
+  });
+
+export type BodyCreateMasterFormFromExcelMasterFormsExcelCreatePostZodType =
+  z.infer<typeof zBodyCreateMasterFormFromExcelMasterFormsExcelCreatePost>;
+
+/**
  * Body_get_columns_utils_csv_get_columns_post
  */
 export const zBodyGetColumnsUtilsCsvGetColumnsPost = z.object({
@@ -1023,6 +1065,20 @@ export type BodyImportProjectsProjectsImportPostZodType = z.infer<
 >;
 
 /**
+ * Body_infer_master_form_excel_master_forms_excel_infer_post
+ */
+export const zBodyInferMasterFormExcelMasterFormsExcelInferPost = z.object({
+  file: z.string(),
+  sheet_name: z.optional(z.union([z.string(), z.null()])),
+  header_row: z.optional(z.union([z.int().gte(0), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type BodyInferMasterFormExcelMasterFormsExcelInferPostZodType = z.infer<
+  typeof zBodyInferMasterFormExcelMasterFormsExcelInferPost
+>;
+
+/**
  * Body_preview_extension_package_extensions_packages_preview_post
  */
 export const zBodyPreviewExtensionPackageExtensionsPackagesPreviewPost =
@@ -1044,6 +1100,29 @@ export const zBodyPreviewImportProjectsImportPreviewPost = z.object({
 export type BodyPreviewImportProjectsImportPreviewPostZodType = z.infer<
   typeof zBodyPreviewImportProjectsImportPreviewPost
 >;
+
+/**
+ * ExcelImportMode
+ */
+export const zExcelImportMode = z.enum(['replace', 'append', 'upsert_by_key']);
+
+export type ExcelImportModeZodType = z.infer<typeof zExcelImportMode>;
+
+/**
+ * Body_preview_master_form_excel_master_forms__form_id__excel_preview_post
+ */
+export const zBodyPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPost =
+  z.object({
+    file: z.string(),
+    import_mode: z.optional(zExcelImportMode),
+    sheet_name: z.optional(z.union([z.string(), z.null()])),
+    header_row: z.optional(z.int()).default(0),
+    column_mapping_json: z.optional(z.union([z.string(), z.null()])),
+    target_version_number: z.optional(z.union([z.int(), z.null()])),
+  });
+
+export type BodyPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostZodType =
+  z.infer<typeof zBodyPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPost>;
 
 /**
  * Body_sql_code_metadata_utils_sql_code_metadata_post
@@ -2528,6 +2607,21 @@ export const zDeleteFolderIn = z.object({
 export type DeleteFolderInZodType = z.infer<typeof zDeleteFolderIn>;
 
 /**
+ * DependentProjectUsageSchema
+ */
+export const zDependentProjectUsageSchema = z.object({
+  project_id: z.string(),
+  project_name: z.string(),
+  node_ui_id: z.string(),
+  node_display_name: z.string(),
+  owner_user_id: z.string(),
+});
+
+export type DependentProjectUsageSchemaZodType = z.infer<
+  typeof zDependentProjectUsageSchema
+>;
+
+/**
  * Dvt_service_filesFileNoDriverConnectionCreateRequest
  */
 export const zDvtServiceFilesFileNoDriverConnectionCreateRequest = z.object({
@@ -2674,6 +2768,131 @@ export const zExcelColumnsResponse = z.object({
 export type ExcelColumnsResponseZodType = z.infer<typeof zExcelColumnsResponse>;
 
 /**
+ * ExcelCommitRequest
+ */
+export const zExcelCommitRequest = z.object({
+  import_mode: zExcelImportMode,
+  rows: z.array(z.record(z.string(), z.unknown())),
+  expected_data_rev: z.optional(z.union([z.int(), z.null()])),
+  target_version_number: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type ExcelCommitRequestZodType = z.infer<typeof zExcelCommitRequest>;
+
+/**
+ * FieldKind
+ */
+export const zFieldKind = z.enum([
+  'STRING',
+  'INT',
+  'DECIMAL',
+  'BOOLEAN',
+  'DATE',
+  'DATETIME',
+  'CHOICE',
+  'FORM_REF',
+  'COMPUTED',
+]);
+
+export type FieldKindZodType = z.infer<typeof zFieldKind>;
+
+/**
+ * MasterFormFieldSpecSchema
+ */
+export const zMasterFormFieldSpecSchema = z.object({
+  field_id: z.optional(z.string()).default(''),
+  name: z.string(),
+  kind: zFieldKind,
+  nullable: z.optional(z.boolean()).default(true),
+  has_default: z.optional(z.boolean()).default(false),
+  default_value: z.optional(z.unknown()),
+  description: z.optional(z.union([z.string(), z.null()])),
+  type_params: z.optional(z.record(z.string(), z.unknown())),
+});
+
+export type MasterFormFieldSpecSchemaZodType = z.infer<
+  typeof zMasterFormFieldSpecSchema
+>;
+
+/**
+ * MasterFormSchemaSnapshotSchema
+ */
+export const zMasterFormSchemaSnapshotSchema = z.object({
+  fields: z.array(zMasterFormFieldSpecSchema),
+  unique_key_field_ids: z.optional(z.array(z.string())),
+});
+
+export type MasterFormSchemaSnapshotSchemaZodType = z.infer<
+  typeof zMasterFormSchemaSnapshotSchema
+>;
+
+/**
+ * ExcelInferenceResponse
+ */
+export const zExcelInferenceResponse = z.object({
+  sheet_names: z.array(z.string()),
+  selected_sheet: z.string(),
+  header_row: z.int(),
+  headers: z.array(z.string()),
+  schema_snapshot: zMasterFormSchemaSnapshotSchema,
+  row_count: z.int(),
+  sample_rows: z.array(z.record(z.string(), z.unknown())),
+});
+
+export type ExcelInferenceResponseZodType = z.infer<
+  typeof zExcelInferenceResponse
+>;
+
+/**
+ * StagedImportRowSchema
+ */
+export const zStagedImportRowSchema = z.object({
+  row_index: z.int(),
+  matched_row_id: z.union([z.string(), z.null()]),
+  raw_values_by_field_id: z.record(z.string(), z.unknown()),
+  canonical_values_by_field_id: z.record(z.string(), z.unknown()),
+});
+
+export type StagedImportRowSchemaZodType = z.infer<
+  typeof zStagedImportRowSchema
+>;
+
+/**
+ * RowValidationIssueSchema
+ */
+export const zRowValidationIssueSchema = z.object({
+  row_id: z.union([z.string(), z.null()]),
+  row_index: z.int(),
+  field_id: z.union([z.string(), z.null()]),
+  field_name: z.union([z.string(), z.null()]),
+  raw_value: z.unknown(),
+  code: z.string(),
+  message: z.string(),
+});
+
+export type RowValidationIssueSchemaZodType = z.infer<
+  typeof zRowValidationIssueSchema
+>;
+
+/**
+ * ExcelPreviewResponse
+ */
+export const zExcelPreviewResponse = z.object({
+  sheet_names: z.array(z.string()),
+  selected_sheet: z.string(),
+  headers: z.array(z.string()),
+  column_mapping: z.record(z.string(), z.string()),
+  unmapped_headers: z.array(z.string()),
+  missing_field_ids: z.array(z.string()),
+  import_mode: zExcelImportMode,
+  rows: z.array(zStagedImportRowSchema),
+  issues: z.array(zRowValidationIssueSchema),
+  expected_data_rev: z.int(),
+});
+
+export type ExcelPreviewResponseZodType = z.infer<typeof zExcelPreviewResponse>;
+
+/**
  * ExceptionCategory
  */
 export const zExceptionCategory = z.enum([
@@ -2735,6 +2954,19 @@ export const zExcludedColumnSchema = z.object({
 });
 
 export type ExcludedColumnSchemaZodType = z.infer<typeof zExcludedColumnSchema>;
+
+/**
+ * ExpectedMasterFormColumnDoc
+ */
+export const zExpectedMasterFormColumnDoc = z.object({
+  name: z.string(),
+  kind: z.string(),
+  nullable: z.boolean(),
+});
+
+export type ExpectedMasterFormColumnDocZodType = z.infer<
+  typeof zExpectedMasterFormColumnDoc
+>;
 
 /**
  * ExplainStepSchema
@@ -3262,6 +3494,119 @@ export const zFieldRenameConfirmSchema = z.object({
 
 export type FieldRenameConfirmSchemaZodType = z.infer<
   typeof zFieldRenameConfirmSchema
+>;
+
+/**
+ * FormPopulateMode
+ */
+export const zFormPopulateMode = z.enum([
+  'MANUAL',
+  'AUTO_SYNC',
+  'EXTERNAL_PROVIDER',
+]);
+
+export type FormPopulateModeZodType = z.infer<typeof zFormPopulateMode>;
+
+/**
+ * FormStorageKind
+ */
+export const zFormStorageKind = z.enum(['INTERNAL_DB', 'EXTERNAL_CONNECTION']);
+
+export type FormStorageKindZodType = z.infer<typeof zFormStorageKind>;
+
+/**
+ * MasterFormReadSchema
+ */
+export const zMasterFormReadSchema = z.object({
+  id: z.string(),
+  organization_id: z.string(),
+  created_by_user_id: z.string(),
+  name: z.string(),
+  description: z.union([z.string(), z.null()]),
+  active_version_number: z.union([z.int(), z.null()]),
+  latest_version_number: z.int(),
+  populate_mode: zFormPopulateMode,
+  storage_kind: zFormStorageKind,
+  storage_connection_id: z.union([z.string(), z.null()]),
+  created_at: z.iso.datetime({
+    offset: true,
+  }),
+  updated_at: z.iso.datetime({
+    offset: true,
+  }),
+});
+
+export type MasterFormReadSchemaZodType = z.infer<typeof zMasterFormReadSchema>;
+
+/**
+ * FormVersionStatus
+ */
+export const zFormVersionStatus = z.enum(['ACTIVE', 'MIGRATING', 'LOCKED']);
+
+export type FormVersionStatusZodType = z.infer<typeof zFormVersionStatus>;
+
+/**
+ * MasterFormVersionReadSchema
+ */
+export const zMasterFormVersionReadSchema = z.object({
+  id: z.string(),
+  form_id: z.string(),
+  version_number: z.int(),
+  version_tag: z.union([z.string(), z.null()]),
+  status: zFormVersionStatus,
+  based_on_version_number: z.union([z.int(), z.null()]),
+  schema_snapshot: zMasterFormSchemaSnapshotSchema,
+  schema_rev: z.int(),
+  data_rev: z.int(),
+  created_by_user_id: z.string(),
+  created_at: z.iso.datetime({
+    offset: true,
+  }),
+  updated_at: z.iso.datetime({
+    offset: true,
+  }),
+  published_at: z.union([
+    z.iso.datetime({
+      offset: true,
+    }),
+    z.null(),
+  ]),
+});
+
+export type MasterFormVersionReadSchemaZodType = z.infer<
+  typeof zMasterFormVersionReadSchema
+>;
+
+/**
+ * MasterFormRowReadSchema
+ */
+export const zMasterFormRowReadSchema = z.object({
+  row_id: z.string(),
+  sort_key: z.number(),
+  row_rev: z.int(),
+  values_by_field_id: z.record(z.string(), z.unknown()),
+  updated_by_user_id: z.union([z.string(), z.null()]),
+  updated_at: z.iso.datetime({
+    offset: true,
+  }),
+});
+
+export type MasterFormRowReadSchemaZodType = z.infer<
+  typeof zMasterFormRowReadSchema
+>;
+
+/**
+ * FormRowsSnapshotResponse
+ */
+export const zFormRowsSnapshotResponse = z.object({
+  form: zMasterFormReadSchema,
+  version: zMasterFormVersionReadSchema,
+  rows: z.array(zMasterFormRowReadSchema),
+  issues: z.array(zRowValidationIssueSchema),
+});
+
+export type FormRowsSnapshotResponseZodType = z.infer<
+  typeof zFormRowsSnapshotResponse
 >;
 
 /**
@@ -3954,6 +4299,9 @@ export const zTransferWarningCode = z.enum([
   'connection_skipped',
   'connection_not_found',
   'connection_create_failed',
+  'master_form_inaccessible',
+  'master_form_no_compatible_candidate',
+  'master_form_skipped',
   'secrets_unavailable',
   'schedule_forbidden',
   'schedule_disable_failed',
@@ -3980,6 +4328,39 @@ export type TransferWarningSchemaZodType = z.infer<
 >;
 
 /**
+ * MasterFormCandidateSchema
+ */
+export const zMasterFormCandidateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  active_version_number: z.union([z.int(), z.null()]),
+  available_versions: z.optional(z.array(z.int())),
+  schema_compatible: z.boolean(),
+  compatibility_issues: z.optional(z.array(z.string())),
+});
+
+export type MasterFormCandidateSchemaZodType = z.infer<
+  typeof zMasterFormCandidateSchema
+>;
+
+/**
+ * MasterFormPreviewSchema
+ */
+export const zMasterFormPreviewSchema = z.object({
+  ref: z.string(),
+  name: z.string(),
+  pinned_version_number: z.optional(z.union([z.int().gte(1), z.null()])),
+  pinned_version_tag: z.optional(z.union([z.string(), z.null()])),
+  expected_columns: z.optional(z.array(zExpectedMasterFormColumnDoc)),
+  inaccessible: z.optional(z.boolean()).default(false),
+  candidates: z.optional(z.array(zMasterFormCandidateSchema)),
+});
+
+export type MasterFormPreviewSchemaZodType = z.infer<
+  typeof zMasterFormPreviewSchema
+>;
+
+/**
  * ImportPreviewSchema
  */
 export const zImportPreviewSchema = z.object({
@@ -3992,6 +4373,7 @@ export const zImportPreviewSchema = z.object({
   target_has_graph: z.boolean(),
   can_manage_schedules: z.boolean(),
   warnings: z.array(zTransferWarningSchema),
+  master_forms: z.optional(z.array(zMasterFormPreviewSchema)),
 });
 
 export type ImportPreviewSchemaZodType = z.infer<typeof zImportPreviewSchema>;
@@ -4005,6 +4387,8 @@ export const zImportResultSchema = z.object({
   connection_ids: z.optional(z.record(z.string(), z.string())),
   skipped_connection_refs: z.optional(z.array(z.string())),
   warnings: z.optional(z.array(zTransferWarningSchema)),
+  master_form_ids: z.optional(z.record(z.string(), z.string())),
+  skipped_master_form_refs: z.optional(z.array(z.string())),
 });
 
 export type ImportResultSchemaZodType = z.infer<typeof zImportResultSchema>;
@@ -4343,6 +4727,172 @@ export const zManagerAccess = z.object({
 });
 
 export type ManagerAccessZodType = z.infer<typeof zManagerAccess>;
+
+/**
+ * MasterFormCreateRequest
+ */
+export const zMasterFormCreateRequest = z.object({
+  name: z.string(),
+  description: z.optional(z.union([z.string(), z.null()])),
+  schema_snapshot: z.optional(
+    z.union([zMasterFormSchemaSnapshotSchema, z.null()])
+  ),
+  version_tag: z.optional(z.union([z.string(), z.null()])),
+  clone_from_form_id: z.optional(z.union([z.string(), z.null()])),
+  clone_from_version_number: z.optional(z.union([z.int(), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type MasterFormCreateRequestZodType = z.infer<
+  typeof zMasterFormCreateRequest
+>;
+
+/**
+ * MasterFormReaderSchema
+ */
+export const zMasterFormReaderSchema = z.object({
+  project_id: z.string(),
+  project_name: z.string(),
+  node_ui_id: z.string(),
+  node_display_name: z.string(),
+  version_number: z.union([z.int(), z.null()]),
+  dynamic_version: z.boolean(),
+});
+
+export type MasterFormReaderSchemaZodType = z.infer<
+  typeof zMasterFormReaderSchema
+>;
+
+/**
+ * MasterFormDetailsSchema
+ */
+export const zMasterFormDetailsSchema = z.object({
+  form: zMasterFormReadSchema,
+  active_version: z.union([zMasterFormVersionReadSchema, z.null()]),
+  migrating_version: z.union([zMasterFormVersionReadSchema, z.null()]),
+  row_count: z.int(),
+  reader_project_count: z.int(),
+  readers: z.optional(z.array(zMasterFormReaderSchema)),
+});
+
+export type MasterFormDetailsSchemaZodType = z.infer<
+  typeof zMasterFormDetailsSchema
+>;
+
+/**
+ * MasterFormEditorRequest
+ */
+export const zMasterFormEditorRequest = z.object({
+  session_id: z.string().min(1).max(64),
+  release: z.optional(z.boolean()).default(false),
+});
+
+export type MasterFormEditorRequestZodType = z.infer<
+  typeof zMasterFormEditorRequest
+>;
+
+/**
+ * MasterFormErrorSchema
+ */
+export const zMasterFormErrorSchema = z.object({
+  name: z.string(),
+  code: z.string(),
+  category: z.string(),
+  type: z.string(),
+  description: z.string(),
+  message: z.string(),
+  exc_data: z.string(),
+  issues: z.optional(z.union([z.array(zRowValidationIssueSchema), z.null()])),
+  usages: z.optional(
+    z.union([z.array(zDependentProjectUsageSchema), z.null()])
+  ),
+  conflicting_row_ids: z.optional(z.union([z.array(z.string()), z.null()])),
+  expected_rev: z.optional(z.union([z.int(), z.null()])),
+  actual_rev: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type MasterFormErrorSchemaZodType = z.infer<
+  typeof zMasterFormErrorSchema
+>;
+
+/**
+ * _RequestValidationIssueSchema
+ */
+export const zRequestValidationIssueSchema = z.object({
+  loc: z.array(z.union([z.string(), z.int()])),
+  msg: z.string(),
+  type: z.string(),
+});
+
+export type RequestValidationIssueSchemaZodType = z.infer<
+  typeof zRequestValidationIssueSchema
+>;
+
+/**
+ * MasterFormRequestValidationErrorSchema
+ */
+export const zMasterFormRequestValidationErrorSchema = z.object({
+  detail: z.array(zRequestValidationIssueSchema),
+});
+
+export type MasterFormRequestValidationErrorSchemaZodType = z.infer<
+  typeof zMasterFormRequestValidationErrorSchema
+>;
+
+/**
+ * ScratchRow
+ */
+export const zScratchRow = z.object({
+  row_id: z.string(),
+  sort_key: z.number(),
+  row_rev: z.int(),
+  values_by_field_id: z.record(
+    z.string(),
+    z.union([z.string(), z.int(), z.number(), z.boolean(), z.null()])
+  ),
+});
+
+export type ScratchRowZodType = z.infer<typeof zScratchRow>;
+
+/**
+ * MasterFormScratch
+ */
+export const zMasterFormScratch = z.object({
+  version_id: z.string(),
+  version_number: z.int(),
+  schema_rev: z.int(),
+  data_rev: z.int(),
+  rows: z.array(zScratchRow),
+});
+
+export type MasterFormScratchZodType = z.infer<typeof zMasterFormScratch>;
+
+/**
+ * MasterFormSummarySchema
+ */
+export const zMasterFormSummarySchema = z.object({
+  form: zMasterFormReadSchema,
+  active_version: z.union([zMasterFormVersionReadSchema, z.null()]),
+  migrating_version: z.union([zMasterFormVersionReadSchema, z.null()]),
+  row_count: z.int(),
+  reader_project_count: z.int(),
+});
+
+export type MasterFormSummarySchemaZodType = z.infer<
+  typeof zMasterFormSummarySchema
+>;
+
+/**
+ * MasterFormUpdateMetaRequest
+ */
+export const zMasterFormUpdateMetaRequest = z.object({
+  name: z.optional(z.union([z.string(), z.null()])),
+  description: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type MasterFormUpdateMetaRequestZodType = z.infer<
+  typeof zMasterFormUpdateMetaRequest
+>;
 
 /**
  * MissingColumnsMode
@@ -6111,6 +6661,18 @@ export const zProjectsDeleteSchema = z.object({
 export type ProjectsDeleteSchemaZodType = z.infer<typeof zProjectsDeleteSchema>;
 
 /**
+ * PublishFormDraftRequest
+ */
+export const zPublishFormDraftRequest = z.object({
+  start_empty: z.optional(z.boolean()).default(false),
+  version_tag: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type PublishFormDraftRequestZodType = z.infer<
+  typeof zPublishFormDraftRequest
+>;
+
+/**
  * PublishedNodeDocumentationSchema
  */
 export const zPublishedNodeDocumentationSchema = z.object({
@@ -6469,6 +7031,78 @@ export type ResolveWriteColumnsResponseZodType = z.infer<
 >;
 
 /**
+ * VersionRestoreMode
+ */
+export const zVersionRestoreMode = z.enum([
+  'keep_current_rows',
+  'restore_version_rows',
+]);
+
+export type VersionRestoreModeZodType = z.infer<typeof zVersionRestoreMode>;
+
+/**
+ * RestoreFormVersionRequest
+ */
+export const zRestoreFormVersionRequest = z.object({
+  mode: zVersionRestoreMode,
+  version_tag: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type RestoreFormVersionRequestZodType = z.infer<
+  typeof zRestoreFormVersionRequest
+>;
+
+/**
+ * RowUpsertSchema
+ */
+export const zRowUpsertSchema = z.object({
+  row_id: z.optional(z.union([z.string(), z.null()])),
+  values_by_field_id: z.record(z.string(), z.unknown()),
+  expected_row_rev: z.optional(z.union([z.int(), z.null()])),
+  sort_key: z.optional(z.union([z.number(), z.null()])),
+  after_row_id: z.optional(z.union([z.string(), z.null()])),
+  before_row_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type RowUpsertSchemaZodType = z.infer<typeof zRowUpsertSchema>;
+
+/**
+ * RowDeleteSchema
+ */
+export const zRowDeleteSchema = z.object({
+  row_id: z.string(),
+  expected_row_rev: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type RowDeleteSchemaZodType = z.infer<typeof zRowDeleteSchema>;
+
+/**
+ * RowReorderSchema
+ */
+export const zRowReorderSchema = z.object({
+  row_id: z.string(),
+  expected_row_rev: z.optional(z.union([z.int(), z.null()])),
+  after_row_id: z.optional(z.union([z.string(), z.null()])),
+  before_row_id: z.optional(z.union([z.string(), z.null()])),
+  sort_key: z.optional(z.union([z.number(), z.null()])),
+});
+
+export type RowReorderSchemaZodType = z.infer<typeof zRowReorderSchema>;
+
+/**
+ * RowBatchPatchRequest
+ */
+export const zRowBatchPatchRequest = z.object({
+  upserts: z.optional(z.array(zRowUpsertSchema)),
+  deletes: z.optional(z.array(zRowDeleteSchema)),
+  reorders: z.optional(z.array(zRowReorderSchema)),
+  expected_data_rev: z.optional(z.union([z.int(), z.null()])),
+  target_version_number: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type RowBatchPatchRequestZodType = z.infer<typeof zRowBatchPatchRequest>;
+
+/**
  * RunsBucketSchema
  */
 export const zRunsBucketSchema = z.object({
@@ -6758,6 +7392,19 @@ export const zSqlCodeMetadata = z.object({
 export type SqlCodeMetadataZodType = z.infer<typeof zSqlCodeMetadata>;
 
 /**
+ * SaveFormSchemaRequest
+ */
+export const zSaveFormSchemaRequest = z.object({
+  schema_snapshot: zMasterFormSchemaSnapshotSchema,
+  version_tag: z.optional(z.union([z.string(), z.null()])),
+  expected_schema_rev: z.optional(z.union([z.int(), z.null()])),
+});
+
+export type SaveFormSchemaRequestZodType = z.infer<
+  typeof zSaveFormSchemaRequest
+>;
+
+/**
  * ScheduleResponse
  */
 export const zScheduleResponse = z.object({
@@ -6805,6 +7452,29 @@ export const zScheduledRunsWidgetSchema = z.object({
 
 export type ScheduledRunsWidgetSchemaZodType = z.infer<
   typeof zScheduledRunsWidgetSchema
+>;
+
+/**
+ * SchemaChangeKind
+ */
+export const zSchemaChangeKind = z.enum(['none', 'in_place', 'new_version']);
+
+export type SchemaChangeKindZodType = z.infer<typeof zSchemaChangeKind>;
+
+/**
+ * SchemaSaveOutcomeResponse
+ */
+export const zSchemaSaveOutcomeResponse = z.object({
+  change_kind: zSchemaChangeKind,
+  version: zMasterFormVersionReadSchema,
+  active_version_number: z.union([z.int(), z.null()]),
+  valid_row_count: z.int(),
+  invalid_row_count: z.int(),
+  issues: z.array(zRowValidationIssueSchema),
+});
+
+export type SchemaSaveOutcomeResponseZodType = z.infer<
+  typeof zSchemaSaveOutcomeResponse
 >;
 
 /**
@@ -7298,6 +7968,17 @@ export const zUpdateStatusSchema = z.object({
 });
 
 export type UpdateStatusSchemaZodType = z.infer<typeof zUpdateStatusSchema>;
+
+/**
+ * UpdateVersionTagRequest
+ */
+export const zUpdateVersionTagRequest = z.object({
+  version_tag: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type UpdateVersionTagRequestZodType = z.infer<
+  typeof zUpdateVersionTagRequest
+>;
 
 /**
  * UserFileTreeSchema
@@ -11019,13 +11700,19 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * ProjectTransferFlowError
+ * InvalidMasterFormDecisionError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127 =
   z.object({
-    name: z.optional(z.string()).default('PROJECT_TRANSFER_FLOW_ERROR'),
-    code: z.optional(z.string()).default('PROJECT_TRANSFER_100'),
-    description: z.optional(z.string()).default('Project transfer flow error'),
+    name: z
+      .optional(z.string())
+      .default('PROJECT_TRANSFER_INVALID_MASTER_FORM_DECISION'),
+    code: z.optional(z.string()).default('PROJECT_TRANSFER_012'),
+    description: z
+      .optional(z.string())
+      .default(
+        'Master Form decision is incomplete or refers to an inaccessible form or version'
+      ),
     category: z.optional(z.string()).default('PROJECT_TRANSFER'),
     type: z.optional(z.string()).default('CUSTOM'),
   });
@@ -11036,9 +11723,26 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * ExportSelectionNotFoundError
+ * ProjectTransferFlowError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128 =
+  z.object({
+    name: z.optional(z.string()).default('PROJECT_TRANSFER_FLOW_ERROR'),
+    code: z.optional(z.string()).default('PROJECT_TRANSFER_100'),
+    description: z.optional(z.string()).default('Project transfer flow error'),
+    category: z.optional(z.string()).default('PROJECT_TRANSFER'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128
+  >;
+
+/**
+ * ExportSelectionNotFoundError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129 =
   z.object({
     name: z
       .optional(z.string())
@@ -11051,15 +11755,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129
   >;
 
 /**
  * ImportTargetNotFoundError
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130 =
   z.object({
     name: z.optional(z.string()).default('PROJECT_TRANSFER_TARGET_NOT_FOUND'),
     code: z.optional(z.string()).default('PROJECT_TRANSFER_102'),
@@ -11070,38 +11774,19 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129ZodType =
-  z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129
-  >;
-
-/**
- * TaskExecutionDomainError
- */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130 =
-  z.object({
-    name: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
-    code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_001'),
-    description: z.optional(z.string()).default('Task execution domain error'),
-    category: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
-    type: z.optional(z.string()).default('CUSTOM'),
-  });
-
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130ZodType =
   z.infer<
     typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130
   >;
 
 /**
- * TaskAdmissionClosed
+ * TaskExecutionDomainError
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131 =
   z.object({
-    name: z.optional(z.string()).default('TASK_ADMISSION_CLOSED'),
-    code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_002'),
-    description: z
-      .optional(z.string())
-      .default('Task admission is closed for DVT maintenance'),
+    name: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
+    code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_001'),
+    description: z.optional(z.string()).default('Task execution domain error'),
     category: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
     type: z.optional(z.string()).default('CUSTOM'),
   });
@@ -11112,9 +11797,28 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   >;
 
 /**
- * TaskExecutionFlowError
+ * TaskAdmissionClosed
  */
 export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132 =
+  z.object({
+    name: z.optional(z.string()).default('TASK_ADMISSION_CLOSED'),
+    code: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_002'),
+    description: z
+      .optional(z.string())
+      .default('Task admission is closed for DVT maintenance'),
+    category: z.optional(z.string()).default('TASK_EXECUTION_DOMAIN_ERROR'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132
+  >;
+
+/**
+ * TaskExecutionFlowError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133 =
   z.object({
     name: z.optional(z.string()).default('TASK_EXECUTION_FLOW_ERROR'),
     code: z.optional(z.string()).default('TASK_EXECUTION_FLOW_001'),
@@ -11125,15 +11829,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133
   >;
 
 /**
  * InvalidReconciliationTerminationReason
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134 =
   z.object({
     name: z
       .optional(z.string())
@@ -11146,15 +11850,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134
   >;
 
 /**
  * InvalidPendingExecutionFailureReason
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135 =
   z.object({
     name: z
       .optional(z.string())
@@ -11167,15 +11871,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135
   >;
 
 /**
  * QueueTopicNotFoundException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136 =
   z.object({
     name: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_NOT_FOUND'),
     code: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_404'),
@@ -11184,15 +11888,15 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136
   >;
 
 /**
  * QueueTopicAlreadyExistsException
  */
-export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136 =
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel137 =
   z.object({
     name: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_ALREADY_EXISTS'),
     code: z.optional(z.string()).default('CRUD_QUEUE_TOPIC_409'),
@@ -11201,9 +11905,325 @@ export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubc
     type: z.optional(z.string()).default('CUSTOM'),
   });
 
-export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136ZodType =
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel137ZodType =
   z.infer<
-    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel137
+  >;
+
+/**
+ * MasterFormsDomainError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel138 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORMS_DOMAIN_ERROR'),
+    code: z.optional(z.string()).default('MASTER_FORMS_001'),
+    description: z.optional(z.string()).default('Master forms domain error'),
+    category: z.optional(z.string()).default('MASTER_FORMS_DOMAIN_ERROR'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel138ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel138
+  >;
+
+/**
+ * MasterFormNotFoundError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel139 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_NOT_FOUND'),
+    code: z.optional(z.string()).default('MASTER_FORMS_002'),
+    description: z.optional(z.string()).default('Master form was not found'),
+    category: z.optional(z.string()).default('MASTER_FORM_NOT_FOUND'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel139ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel139
+  >;
+
+/**
+ * MasterFormAccessDeniedError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel140 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_ACCESS_DENIED'),
+    code: z.optional(z.string()).default('MASTER_FORMS_003'),
+    description: z
+      .optional(z.string())
+      .default('Access to master form is denied'),
+    category: z.optional(z.string()).default('MASTER_FORM_ACCESS_DENIED'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel140ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel140
+  >;
+
+/**
+ * MasterFormDuplicateNameError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel141 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_DUPLICATE_NAME'),
+    code: z.optional(z.string()).default('MASTER_FORMS_004'),
+    description: z
+      .optional(z.string())
+      .default(
+        'A master form with this name already exists in the organization'
+      ),
+    category: z.optional(z.string()).default('MASTER_FORM_DUPLICATE_NAME'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel141ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel141
+  >;
+
+/**
+ * MasterFormVersionNotFoundError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel142 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_VERSION_NOT_FOUND'),
+    code: z.optional(z.string()).default('MASTER_FORMS_005'),
+    description: z
+      .optional(z.string())
+      .default('Master form version was not found'),
+    category: z.optional(z.string()).default('MASTER_FORM_VERSION_NOT_FOUND'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel142ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel142
+  >;
+
+/**
+ * MasterFormDuplicateTagError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel143 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_DUPLICATE_TAG'),
+    code: z.optional(z.string()).default('MASTER_FORMS_006'),
+    description: z
+      .optional(z.string())
+      .default(
+        'Version tag is already used by another version of this master form'
+      ),
+    category: z.optional(z.string()).default('MASTER_FORM_DUPLICATE_TAG'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel143ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel143
+  >;
+
+/**
+ * MasterFormSchemaInvalidError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel144 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_SCHEMA_INVALID'),
+    code: z.optional(z.string()).default('MASTER_FORMS_007'),
+    description: z
+      .optional(z.string())
+      .default('Master form schema specification is invalid'),
+    category: z.optional(z.string()).default('MASTER_FORM_SCHEMA_INVALID'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel144ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel144
+  >;
+
+/**
+ * MasterFormRowValidationError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel145 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_ROW_VALIDATION_FAILED'),
+    code: z.optional(z.string()).default('MASTER_FORMS_008'),
+    description: z
+      .optional(z.string())
+      .default('One or more master form rows failed schema validation'),
+    category: z
+      .optional(z.string())
+      .default('MASTER_FORM_ROW_VALIDATION_FAILED'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel145ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel145
+  >;
+
+/**
+ * MasterFormConcurrencyConflictError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel146 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_CONCURRENCY_CONFLICT'),
+    code: z.optional(z.string()).default('MASTER_FORMS_009'),
+    description: z
+      .optional(z.string())
+      .default('Master form was modified concurrently by another user'),
+    category: z
+      .optional(z.string())
+      .default('MASTER_FORM_CONCURRENCY_CONFLICT'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel146ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel146
+  >;
+
+/**
+ * MasterFormDraftStateError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel147 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_DRAFT_STATE_CONFLICT'),
+    code: z.optional(z.string()).default('MASTER_FORMS_010'),
+    description: z
+      .optional(z.string())
+      .default(
+        'Operation is not allowed in the current master form draft/version state'
+      ),
+    category: z
+      .optional(z.string())
+      .default('MASTER_FORM_DRAFT_STATE_CONFLICT'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel147ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel147
+  >;
+
+/**
+ * MasterFormInUseError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel148 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_IN_USE'),
+    code: z.optional(z.string()).default('MASTER_FORMS_011'),
+    description: z
+      .optional(z.string())
+      .default(
+        'Master form cannot be deleted while referenced by active projects'
+      ),
+    category: z.optional(z.string()).default('MASTER_FORM_IN_USE'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel148ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel148
+  >;
+
+/**
+ * MasterFormLimitExceededError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_LIMIT_EXCEEDED'),
+    code: z.optional(z.string()).default('MASTER_FORMS_012'),
+    description: z
+      .optional(z.string())
+      .default('Master form row or upload size limit exceeded'),
+    category: z.optional(z.string()).default('MASTER_FORM_LIMIT_EXCEEDED'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149
+  >;
+
+/**
+ * MasterFormExcelInvalidError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_EXCEL_INVALID'),
+    code: z.optional(z.string()).default('MASTER_FORMS_013'),
+    description: z
+      .optional(z.string())
+      .default('Excel file could not be parsed for master form import'),
+    category: z.optional(z.string()).default('MASTER_FORM_EXCEL_INVALID'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150
+  >;
+
+/**
+ * MasterFormInvalidNameError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_INVALID_NAME'),
+    code: z.optional(z.string()).default('MASTER_FORMS_014'),
+    description: z
+      .optional(z.string())
+      .default('Master form name must not be empty'),
+    category: z.optional(z.string()).default('MASTER_FORM_INVALID_NAME'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151
+  >;
+
+/**
+ * MasterFormRowPositionError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_INVALID_ROW_POSITION'),
+    code: z.optional(z.string()).default('MASTER_FORMS_015'),
+    description: z
+      .optional(z.string())
+      .default('Master form row position is invalid'),
+    category: z
+      .optional(z.string())
+      .default('MASTER_FORM_INVALID_ROW_POSITION'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152
+  >;
+
+/**
+ * MasterFormBusyError
+ */
+export const zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153 =
+  z.object({
+    name: z.optional(z.string()).default('MASTER_FORM_BUSY'),
+    code: z.optional(z.string()).default('MASTER_FORMS_016'),
+    description: z
+      .optional(z.string())
+      .default('Another editor is working on this master form'),
+    category: z.optional(z.string()).default('MASTER_FORM_BUSY'),
+    type: z.optional(z.string()).default('CUSTOM'),
+  });
+
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153ZodType =
+  z.infer<
+    typeof zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153
   >;
 
 export const zRegisteredException = z.union([
@@ -11343,6 +12363,23 @@ export const zRegisteredException = z.union([
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134,
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135,
   zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel137,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel138,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel139,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel140,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel141,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel142,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel143,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel144,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel145,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel146,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel147,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel148,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152,
+  zSrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153,
 ]);
 
 export type RegisteredExceptionZodType = z.infer<typeof zRegisteredException>;
@@ -11496,6 +12533,28 @@ export type ScheduleDecisionSchemaZodType = z.infer<
 >;
 
 /**
+ * MasterFormDecisionAction
+ */
+export const zMasterFormDecisionAction = z.enum(['bind', 'skip']);
+
+export type MasterFormDecisionActionZodType = z.infer<
+  typeof zMasterFormDecisionAction
+>;
+
+/**
+ * MasterFormDecisionSchema
+ */
+export const zMasterFormDecisionSchema = z.object({
+  action: zMasterFormDecisionAction,
+  form_id: z.optional(z.union([z.string(), z.null()])),
+  version_number: z.optional(z.union([z.int().gte(1), z.null()])),
+});
+
+export type MasterFormDecisionSchemaZodType = z.infer<
+  typeof zMasterFormDecisionSchema
+>;
+
+/**
  * ImportRequestSchema
  */
 export const zImportRequestSchema = z.object({
@@ -11509,6 +12568,7 @@ export const zImportRequestSchema = z.object({
     z.record(z.string(), z.record(z.string(), zVariableDecisionSchema))
   ),
   schedule: z.optional(zScheduleDecisionSchema),
+  master_forms: z.optional(z.record(z.string(), zMasterFormDecisionSchema)),
 });
 
 export type ImportRequestSchemaZodType = z.infer<typeof zImportRequestSchema>;
@@ -14422,6 +15482,509 @@ export const zExplainFieldProjectsProjectIdLineageExplainGetResponse =
 
 export type ExplainFieldProjectsProjectIdLineageExplainGetResponseZodType =
   z.infer<typeof zExplainFieldProjectsProjectIdLineageExplainGetResponse>;
+
+export const zListMasterFormsMasterFormsGetData = z.object({
+  body: z.optional(z.never()),
+  path: z.optional(z.never()),
+  query: z.optional(
+    z.object({
+      search: z.optional(z.union([z.string(), z.null()])),
+      organization_id: z.optional(z.union([z.string(), z.null()])),
+      limit: z.optional(z.int().gte(1).lte(500)).default(100),
+    })
+  ),
+});
+
+export type ListMasterFormsMasterFormsGetDataZodType = z.infer<
+  typeof zListMasterFormsMasterFormsGetData
+>;
+
+/**
+ * Response List Master Forms Master Forms Get
+ *
+ * Successful Response
+ */
+export const zListMasterFormsMasterFormsGetResponse = z.array(
+  zMasterFormSummarySchema
+);
+
+export type ListMasterFormsMasterFormsGetResponseZodType = z.infer<
+  typeof zListMasterFormsMasterFormsGetResponse
+>;
+
+export const zCreateMasterFormMasterFormsPostData = z.object({
+  body: zMasterFormCreateRequest,
+  path: z.optional(z.never()),
+  query: z.optional(z.never()),
+});
+
+export type CreateMasterFormMasterFormsPostDataZodType = z.infer<
+  typeof zCreateMasterFormMasterFormsPostData
+>;
+
+/**
+ * Successful Response
+ */
+export const zCreateMasterFormMasterFormsPostResponse =
+  zMasterFormDetailsSchema;
+
+export type CreateMasterFormMasterFormsPostResponseZodType = z.infer<
+  typeof zCreateMasterFormMasterFormsPostResponse
+>;
+
+export const zInferMasterFormExcelMasterFormsExcelInferPostData = z.object({
+  body: zBodyInferMasterFormExcelMasterFormsExcelInferPost,
+  path: z.optional(z.never()),
+  query: z.optional(z.never()),
+});
+
+export type InferMasterFormExcelMasterFormsExcelInferPostDataZodType = z.infer<
+  typeof zInferMasterFormExcelMasterFormsExcelInferPostData
+>;
+
+/**
+ * Successful Response
+ */
+export const zInferMasterFormExcelMasterFormsExcelInferPostResponse =
+  zExcelInferenceResponse;
+
+export type InferMasterFormExcelMasterFormsExcelInferPostResponseZodType =
+  z.infer<typeof zInferMasterFormExcelMasterFormsExcelInferPostResponse>;
+
+export const zCreateMasterFormFromExcelMasterFormsExcelCreatePostData =
+  z.object({
+    body: zBodyCreateMasterFormFromExcelMasterFormsExcelCreatePost,
+    path: z.optional(z.never()),
+    query: z.optional(z.never()),
+  });
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostDataZodType =
+  z.infer<typeof zCreateMasterFormFromExcelMasterFormsExcelCreatePostData>;
+
+/**
+ * Successful Response
+ */
+export const zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse =
+  zMasterFormDetailsSchema;
+
+export type CreateMasterFormFromExcelMasterFormsExcelCreatePostResponseZodType =
+  z.infer<typeof zCreateMasterFormFromExcelMasterFormsExcelCreatePostResponse>;
+
+export const zDeleteMasterFormMasterFormsFormIdDeleteData = z.object({
+  body: z.optional(z.never()),
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type DeleteMasterFormMasterFormsFormIdDeleteDataZodType = z.infer<
+  typeof zDeleteMasterFormMasterFormsFormIdDeleteData
+>;
+
+/**
+ * Successful Response
+ */
+export const zDeleteMasterFormMasterFormsFormIdDeleteResponse = z.void();
+
+export type DeleteMasterFormMasterFormsFormIdDeleteResponseZodType = z.infer<
+  typeof zDeleteMasterFormMasterFormsFormIdDeleteResponse
+>;
+
+export const zGetMasterFormMasterFormsFormIdGetData = z.object({
+  body: z.optional(z.never()),
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type GetMasterFormMasterFormsFormIdGetDataZodType = z.infer<
+  typeof zGetMasterFormMasterFormsFormIdGetData
+>;
+
+/**
+ * Successful Response
+ */
+export const zGetMasterFormMasterFormsFormIdGetResponse =
+  zMasterFormDetailsSchema;
+
+export type GetMasterFormMasterFormsFormIdGetResponseZodType = z.infer<
+  typeof zGetMasterFormMasterFormsFormIdGetResponse
+>;
+
+export const zUpdateMasterFormMetaMasterFormsFormIdPatchData = z.object({
+  body: zMasterFormUpdateMetaRequest,
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type UpdateMasterFormMetaMasterFormsFormIdPatchDataZodType = z.infer<
+  typeof zUpdateMasterFormMetaMasterFormsFormIdPatchData
+>;
+
+/**
+ * Successful Response
+ */
+export const zUpdateMasterFormMetaMasterFormsFormIdPatchResponse =
+  zMasterFormDetailsSchema;
+
+export type UpdateMasterFormMetaMasterFormsFormIdPatchResponseZodType = z.infer<
+  typeof zUpdateMasterFormMetaMasterFormsFormIdPatchResponse
+>;
+
+export const zListMasterFormVersionsMasterFormsFormIdVersionsGetData = z.object(
+  {
+    body: z.optional(z.never()),
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  }
+);
+
+export type ListMasterFormVersionsMasterFormsFormIdVersionsGetDataZodType =
+  z.infer<typeof zListMasterFormVersionsMasterFormsFormIdVersionsGetData>;
+
+/**
+ * Response List Master Form Versions Master Forms  Form Id  Versions Get
+ *
+ * Successful Response
+ */
+export const zListMasterFormVersionsMasterFormsFormIdVersionsGetResponse =
+  z.array(zMasterFormVersionReadSchema);
+
+export type ListMasterFormVersionsMasterFormsFormIdVersionsGetResponseZodType =
+  z.infer<typeof zListMasterFormVersionsMasterFormsFormIdVersionsGetResponse>;
+
+export const zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData = z.object({
+  body: zSaveFormSchemaRequest,
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type SaveMasterFormSchemaMasterFormsFormIdSchemaPostDataZodType =
+  z.infer<typeof zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData>;
+
+/**
+ * Successful Response
+ */
+export const zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse =
+  zSchemaSaveOutcomeResponse;
+
+export type SaveMasterFormSchemaMasterFormsFormIdSchemaPostResponseZodType =
+  z.infer<typeof zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse>;
+
+export const zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData =
+  z.object({
+    body: zUpdateVersionTagRequest,
+    path: z.object({
+      form_id: z.string(),
+      version_number: z.int(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchDataZodType =
+  z.infer<
+    typeof zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchData
+  >;
+
+/**
+ * Successful Response
+ */
+export const zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponse =
+  zMasterFormVersionReadSchema;
+
+export type UpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponseZodType =
+  z.infer<
+    typeof zUpdateMasterFormVersionTagMasterFormsFormIdVersionsVersionNumberTagPatchResponse
+  >;
+
+export const zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData =
+  z.object({
+    body: zRestoreFormVersionRequest,
+    path: z.object({
+      form_id: z.string(),
+      version_number: z.int(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostDataZodType =
+  z.infer<
+    typeof zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData
+  >;
+
+/**
+ * Successful Response
+ */
+export const zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponse =
+  zSchemaSaveOutcomeResponse;
+
+export type RestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponseZodType =
+  z.infer<
+    typeof zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostResponse
+  >;
+
+export const zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData =
+  z.object({
+    body: zPublishFormDraftRequest,
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type PublishMasterFormDraftMasterFormsFormIdDraftPublishPostDataZodType =
+  z.infer<typeof zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData>;
+
+/**
+ * Successful Response
+ */
+export const zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponse =
+  zMasterFormVersionReadSchema;
+
+export type PublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponseZodType =
+  z.infer<
+    typeof zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostResponse
+  >;
+
+export const zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData = z.object(
+  {
+    body: z.optional(z.never()),
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  }
+);
+
+export type DiscardMasterFormDraftMasterFormsFormIdDraftDeleteDataZodType =
+  z.infer<typeof zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteData>;
+
+/**
+ * Successful Response
+ */
+export const zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponse =
+  z.void();
+
+export type DiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponseZodType =
+  z.infer<typeof zDiscardMasterFormDraftMasterFormsFormIdDraftDeleteResponse>;
+
+export const zGetMasterFormRowsMasterFormsFormIdRowsGetData = z.object({
+  body: z.optional(z.never()),
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(
+    z.object({
+      version_number: z.optional(z.union([z.int(), z.null()])),
+      include_migrating: z.optional(z.boolean()).default(false),
+      limit: z.optional(z.union([z.int().gte(1).lte(100), z.null()])),
+    })
+  ),
+});
+
+export type GetMasterFormRowsMasterFormsFormIdRowsGetDataZodType = z.infer<
+  typeof zGetMasterFormRowsMasterFormsFormIdRowsGetData
+>;
+
+/**
+ * Successful Response
+ */
+export const zGetMasterFormRowsMasterFormsFormIdRowsGetResponse =
+  zFormRowsSnapshotResponse;
+
+export type GetMasterFormRowsMasterFormsFormIdRowsGetResponseZodType = z.infer<
+  typeof zGetMasterFormRowsMasterFormsFormIdRowsGetResponse
+>;
+
+export const zPatchMasterFormRowsMasterFormsFormIdRowsPatchData = z.object({
+  body: zRowBatchPatchRequest,
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type PatchMasterFormRowsMasterFormsFormIdRowsPatchDataZodType = z.infer<
+  typeof zPatchMasterFormRowsMasterFormsFormIdRowsPatchData
+>;
+
+/**
+ * Successful Response
+ */
+export const zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse =
+  zFormRowsSnapshotResponse;
+
+export type PatchMasterFormRowsMasterFormsFormIdRowsPatchResponseZodType =
+  z.infer<typeof zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse>;
+
+export const zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData =
+  z.object({
+    body: zBodyPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPost,
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostDataZodType =
+  z.infer<typeof zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData>;
+
+/**
+ * Successful Response
+ */
+export const zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse =
+  zExcelPreviewResponse;
+
+export type PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponseZodType =
+  z.infer<
+    typeof zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse
+  >;
+
+export const zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostData =
+  z.object({
+    body: zExcelCommitRequest,
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type CommitMasterFormExcelMasterFormsFormIdExcelCommitPostDataZodType =
+  z.infer<typeof zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostData>;
+
+/**
+ * Successful Response
+ */
+export const zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponse =
+  zFormRowsSnapshotResponse;
+
+export type CommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponseZodType =
+  z.infer<
+    typeof zCommitMasterFormExcelMasterFormsFormIdExcelCommitPostResponse
+  >;
+
+export const zExportMasterFormExcelMasterFormsFormIdExcelExportGetData =
+  z.object({
+    body: z.optional(z.never()),
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(
+      z.object({
+        version_number: z.optional(z.union([z.int(), z.null()])),
+        template_only: z.optional(z.boolean()).default(false),
+      })
+    ),
+  });
+
+export type ExportMasterFormExcelMasterFormsFormIdExcelExportGetDataZodType =
+  z.infer<typeof zExportMasterFormExcelMasterFormsFormIdExcelExportGetData>;
+
+/**
+ * Successful Response
+ */
+export const zExportMasterFormExcelMasterFormsFormIdExcelExportGetResponse =
+  z.string();
+
+export type ExportMasterFormExcelMasterFormsFormIdExcelExportGetResponseZodType =
+  z.infer<typeof zExportMasterFormExcelMasterFormsFormIdExcelExportGetResponse>;
+
+export const zEditMasterFormMasterFormsFormIdEditorPostData = z.object({
+  body: zMasterFormEditorRequest,
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type EditMasterFormMasterFormsFormIdEditorPostDataZodType = z.infer<
+  typeof zEditMasterFormMasterFormsFormIdEditorPostData
+>;
+
+/**
+ * Response Edit Master Form Master Forms  Form Id  Editor Post
+ *
+ * Successful Response
+ */
+export const zEditMasterFormMasterFormsFormIdEditorPostResponse = z.boolean();
+
+export type EditMasterFormMasterFormsFormIdEditorPostResponseZodType = z.infer<
+  typeof zEditMasterFormMasterFormsFormIdEditorPostResponse
+>;
+
+export const zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData =
+  z.object({
+    body: z.optional(z.never()),
+    path: z.object({
+      form_id: z.string(),
+    }),
+    query: z.optional(z.never()),
+  });
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteDataZodType =
+  z.infer<typeof zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteData>;
+
+/**
+ * Successful Response
+ */
+export const zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponse =
+  z.void();
+
+export type DiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponseZodType =
+  z.infer<
+    typeof zDiscardMasterFormScratchMasterFormsFormIdScratchDeleteResponse
+  >;
+
+export const zGetMasterFormScratchMasterFormsFormIdScratchGetData = z.object({
+  body: z.optional(z.never()),
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetDataZodType =
+  z.infer<typeof zGetMasterFormScratchMasterFormsFormIdScratchGetData>;
+
+/**
+ * Response Get Master Form Scratch Master Forms  Form Id  Scratch Get
+ *
+ * Successful Response
+ */
+export const zGetMasterFormScratchMasterFormsFormIdScratchGetResponse = z.union(
+  [zMasterFormScratch, z.null()]
+);
+
+export type GetMasterFormScratchMasterFormsFormIdScratchGetResponseZodType =
+  z.infer<typeof zGetMasterFormScratchMasterFormsFormIdScratchGetResponse>;
+
+export const zSaveMasterFormScratchMasterFormsFormIdScratchPutData = z.object({
+  body: zMasterFormScratch,
+  path: z.object({
+    form_id: z.string(),
+  }),
+  query: z.optional(z.never()),
+});
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutDataZodType =
+  z.infer<typeof zSaveMasterFormScratchMasterFormsFormIdScratchPutData>;
+
+/**
+ * Successful Response
+ */
+export const zSaveMasterFormScratchMasterFormsFormIdScratchPutResponse =
+  z.void();
+
+export type SaveMasterFormScratchMasterFormsFormIdScratchPutResponseZodType =
+  z.infer<typeof zSaveMasterFormScratchMasterFormsFormIdScratchPutResponse>;
 
 export const zGetRunsLast24hWidgetWidgetsRuns24hGetData = z.object({
   body: z.optional(z.never()),

@@ -5,6 +5,7 @@ import LoadCSVExtension from '@/node-extensions/extract/load-csv';
 import LoadExcelExtension from '@/node-extensions/extract/load-excel';
 import LoadJSONExtension from '@/node-extensions/extract/load-json';
 import LoadParquetExtension from '@/node-extensions/extract/load-parquet';
+import { ReadMasterFormExtension } from '@/node-extensions/extract/read-master-form';
 import ReadQueryFromDBV3Extension from '@/node-extensions/extract/read-query-from-db-v3';
 import ReadQueueTopicExtension from '@/node-extensions/extract/read-queue-topic';
 import ReadTableFromDBV3Extension from '@/node-extensions/extract/read-table-from-db-v3';
@@ -59,6 +60,7 @@ nodeExtensionsRegistry.register(
   LoadExcelExtension,
   LoadJSONExtension,
   LoadParquetExtension,
+  ReadMasterFormExtension,
   ReadQueryFromDBV3Extension,
   ReadVariablesFromDBExtension,
   ReadQueueTopicExtension,

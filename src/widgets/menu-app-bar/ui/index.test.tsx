@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import { MenuAppBar } from './index.tsx';
+import { MenuAppBar } from './index';
 
 const mockState = {
   projects: {
@@ -64,6 +64,9 @@ describe('app/ui/common/Header', () => {
       'href',
       '/'
     );
+    expect(
+      screen.queryByRole('link', { name: 'Мастер-формы' })
+    ).not.toBeInTheDocument();
     expect(screen.getByText('v1.19.0rc5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Профиль' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /проекты/i })).toHaveAttribute(

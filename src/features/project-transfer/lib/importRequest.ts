@@ -5,6 +5,8 @@ import type {
   ConnectionPreviewSchema,
   ImportPreviewSchema,
   ImportRequestSchema,
+  MasterFormDecisionSchema,
+  MasterFormPreviewSchema,
   MergeStrategy,
   ProjectVariableBase,
   VariableDecisionSchema,
@@ -29,6 +31,8 @@ export type VariableDecisionState = {
   conflict: ConflictDecision | null;
 };
 
+export type MasterFormDecisionState = Required<MasterFormDecisionSchema>;
+
 export type ScheduleDecisionState = {
   importSchedule: boolean;
   enable: boolean;
@@ -39,6 +43,7 @@ export type ImportDecisionsState = {
   passphrase: string;
   mergeStrategy: MergeStrategy | null;
   connections: Record<string, ConnectionDecisionState>;
+  master_forms: Record<string, MasterFormDecisionState>;
   /** project_ref -> key -> состояние */
   variables: Record<string, Record<string, VariableDecisionState>>;
   schedule: ScheduleDecisionState;
@@ -58,6 +63,12 @@ export const DEFAULT_CONNECTION_DECISION: ConnectionDecisionState = {
   action: 'skip',
   connectionId: null,
   secretsText: '',
+};
+
+export const SKIP_MASTER_FORM: MasterFormDecisionState = {
+  action: 'skip',
+  form_id: null,
+  version_number: null,
 };
 
 export const DEFAULT_SCHEDULE_DECISION: ScheduleDecisionState = {
@@ -147,6 +158,17 @@ export const getDefaultConnectionDecision = (
     : { ...DEFAULT_CONNECTION_DECISION };
 };
 
+export const getDefaultMasterFormDecision = (
+  preview: MasterFormPreviewSchema
+): MasterFormDecisionState => {
+  const compatible = preview.candidates?.find(
+    candidate => candidate.schema_compatible
+  );
+  return compatible
+    ? { action: 'bind', form_id: compatible.id, version_number: null }
+    : { ...SKIP_MASTER_FORM };
+};
+
 /**
  * Начальное состояние решений по preview: подключения создаются заново
  * (см. `getDefaultConnectionDecision`), граф добавляется рядом с текущим,
@@ -176,6 +198,12 @@ export const createInitialDecisions = (
     passphrase: '',
     mergeStrategy: 'append',
     connections,
+    master_forms: Object.fromEntries(
+      (preview.master_forms ?? []).map(form => [
+        form.ref,
+        getDefaultMasterFormDecision(form),
+      ])
+    ),
     variables,
     schedule: { ...DEFAULT_SCHEDULE_DECISION },
   };
@@ -339,6 +367,43 @@ export const buildImportRequest = (
     if (Object.keys(projectVariables).length > 0) {
       variables[project.ref] = projectVariables;
     }
+  }
+
+  if (preview.master_forms?.length) {
+    const masterForms = new Map<string, MasterFormDecisionSchema>();
+    for (const form of preview.master_forms) {
+      const decision = decisions.master_forms[form.ref] ?? SKIP_MASTER_FORM;
+      if (decision.action === 'skip') {
+        masterForms.set(form.ref, SKIP_MASTER_FORM);
+        continue;
+      }
+
+      const candidate = form.candidates?.find(
+        candidate => candidate.id === decision.form_id
+      );
+      const field = `master_forms.${form.ref}`;
+      const name = form.name || form.ref;
+      if (!candidate) {
+        issues.push({
+          field,
+          message: `Мастер-форма «${name}» — выберите мастер-форму для привязки`,
+        });
+        continue;
+      }
+      if (
+        decision.version_number !== null &&
+        !candidate.available_versions?.includes(decision.version_number)
+      ) {
+        issues.push({
+          field,
+          message: `Мастер-форма «${name}» — выберите опубликованную версию`,
+        });
+        continue;
+      }
+
+      masterForms.set(form.ref, decision);
+    }
+    request.master_forms = Object.fromEntries(masterForms);
   }
 
   const bundleHasSchedule = preview.projects.some(

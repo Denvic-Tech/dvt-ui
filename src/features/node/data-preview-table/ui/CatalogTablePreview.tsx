@@ -3,13 +3,13 @@ import type { DbCatalogTablePreview } from '@/entities/data/db-connection/model/
 import { DataPreviewFrame, DataPreviewTable } from './DataPreviewTable.styles';
 
 type CatalogTablePreviewProps = {
-  preview: DbCatalogTablePreview;
+  preview: Pick<DbCatalogTablePreview, 'columns' | 'rows'>;
 };
 
 /** NULL в предпросмотре показываем тире, а в подсказке — как есть. */
 const NULL_LABEL = '—';
 
-/** Первые строки таблицы БД из каталога: тип колонки — в подсказке шапки. */
+/** Первые строки таблицы, тип колонки — в подсказке шапки. */
 export const CatalogTablePreview = ({ preview }: CatalogTablePreviewProps) => (
   <DataPreviewFrame>
     <DataPreviewTable aria-label='Предпросмотр данных таблицы'>

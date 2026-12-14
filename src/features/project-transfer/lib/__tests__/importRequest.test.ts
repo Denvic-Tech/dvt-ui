@@ -355,4 +355,116 @@ describe('features/project-transfer/lib/importRequest', () => {
       expect(request.variables).toEqual({});
     });
   });
+
+  describe('master form decisions', () => {
+    const target = { mode: 'create', folderId: null } as const;
+    const compatible = {
+      id: 'form-compatible',
+      name: 'Каталог',
+      schema_compatible: true,
+      active_version_number: 2,
+      available_versions: [1, 2],
+    };
+    const incompatible = {
+      ...compatible,
+      id: 'form-incompatible',
+      name: 'Архив',
+      schema_compatible: false,
+    };
+
+    it('binds to the first compatible candidate and explicitly skips other forms', () => {
+      const preview = createPreview({
+        master_forms: [
+          {
+            ref: 'catalog',
+            name: 'Каталог',
+            pinned_version_number: 1,
+            candidates: [incompatible, compatible],
+          },
+          { ref: 'archive', name: 'Архив', candidates: [incompatible] },
+          { ref: 'deleted', name: '', inaccessible: true },
+        ],
+      });
+      const decisions = createInitialDecisions(preview);
+      expect(decisions.master_forms).toEqual({
+        catalog: {
+          action: 'bind',
+          form_id: 'form-compatible',
+          version_number: null,
+        },
+        archive: { action: 'skip', form_id: null, version_number: null },
+        deleted: { action: 'skip', form_id: null, version_number: null },
+      });
+      const { request, issues } = buildImportRequest(
+        target,
+        preview,
+        decisions
+      );
+      expect(issues).toEqual([]);
+      expect(request.master_forms).toEqual(decisions.master_forms);
+    });
+
+    it('allows an explicit incompatible binding with a published version override', () => {
+      const preview = createPreview({
+        master_forms: [
+          {
+            ref: 'catalog',
+            name: 'Каталог',
+            candidates: [incompatible, compatible],
+          },
+        ],
+      });
+      const decisions = createInitialDecisions(preview);
+      decisions.master_forms['catalog'] = {
+        action: 'bind',
+        form_id: incompatible.id,
+        version_number: 1,
+      };
+
+      const { request, issues } = buildImportRequest(
+        target,
+        preview,
+        decisions
+      );
+      expect(issues).toEqual([]);
+      expect(request.master_forms).toEqual({
+        catalog: {
+          action: 'bind',
+          form_id: incompatible.id,
+          version_number: 1,
+        },
+      });
+    });
+
+    it('rejects a stale target or a version outside the published choices', () => {
+      const preview = createPreview({
+        master_forms: [
+          { ref: 'catalog', name: 'Каталог', candidates: [compatible] },
+          { ref: 'archive', name: 'Архив', candidates: [compatible] },
+        ],
+      });
+      const decisions = createInitialDecisions(preview);
+      decisions.master_forms['catalog'] = {
+        action: 'bind',
+        form_id: 'missing',
+        version_number: null,
+      };
+      decisions.master_forms['archive'] = {
+        action: 'bind',
+        form_id: compatible.id,
+        version_number: 4,
+      };
+
+      const { request, issues } = buildImportRequest(
+        target,
+        preview,
+        decisions
+      );
+      expect(issues.map(issue => issue.field)).toEqual([
+        'master_forms.catalog',
+        'master_forms.archive',
+      ]);
+      expect(request.master_forms).toEqual({});
+    });
+  });
 });

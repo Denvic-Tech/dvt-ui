@@ -32,6 +32,7 @@ import { lineageApi } from '@/entities/data/lineage';
 import { storageReducer } from '@/entities/data/storage';
 import { homeWidgetsApi } from '@/entities/home-widget';
 import { logsReducer } from '@/entities/log';
+import { masterFormsApi } from '@/entities/master-form';
 import { fileStorageManagerViewerReducer } from '@/entities/node/file-storage-manager-viewer';
 import { nodeDataFrameViewerReducer } from '@/entities/node/node-dataframe-viewer';
 import { nodeDefinitionReducer } from '@/entities/node/node-definition';
@@ -85,6 +86,7 @@ export const rootReducer = combineReducers({
   [dataCatalogApi.reducerPath]: dataCatalogApi.reducer,
   [lineageApi.reducerPath]: lineageApi.reducer,
   [homeWidgetsApi.reducerPath]: homeWidgetsApi.reducer,
+  [masterFormsApi.reducerPath]: masterFormsApi.reducer,
   logs: logsReducer,
   graph: graphReducer,
   syncGraph: syncGraphReducer,
