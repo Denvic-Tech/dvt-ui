@@ -1,26 +1,25 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Stack, Typography } from '@mui/material';
-import { Download, FileSpreadsheet, Plus, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Save, Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
-  applyTsvPasteToRows,
   buildRowBatchPatch,
   createDirtyRowsState,
-  deleteRow,
+  createTableValidator,
+  type DirtyRowsState,
   downloadMasterFormExcel,
-  editRowCell,
-  insertDraftRow,
-  reorderRow,
+  privateDraft,
   replaceDirtyRows,
+  type RowValidationIssue,
   useDiscardMasterFormDraftMutation,
   usePatchMasterFormRowsMutation,
   usePublishMasterFormDraftMutation,
-  validateTableRows,
 } from '@/entities/master-form';
 
 import type {
   FormRowsSnapshotResponse,
+  MasterFormScratch,
   MasterFormVersionReadSchema,
 } from '@/shared/gatewayClient';
 import {
@@ -33,12 +32,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  IconButton,
+  Tooltip,
 } from '@/shared/ui/primitives';
 
 import type { MasterFormDataTabProps } from '../../types';
 import {
   bindGridIssues,
-  clearEditedIssues,
   clearPastedIssues,
   indexIssues,
   readApiError,
@@ -46,7 +46,7 @@ import {
 import { readSchema } from '../model/schema';
 
 import { ExcelImportModal } from './ExcelImportModal';
-import { RowErrorFilter, RowsTable } from './RowsTable';
+import { SheetWorkspace } from './SheetWorkspace';
 
 type VersionSelection = MasterFormDataTabProps['selectedVersionNumber'];
 type Confirmation =
@@ -54,6 +54,8 @@ type Confirmation =
   | { type: 'refresh' | 'publishEmpty' | 'discardDraft' };
 
 interface DataGridProps {
+  readOnly: boolean;
+  onDirtyChange: MasterFormDataTabProps['onDirtyChange'];
   snapshot: FormRowsSnapshotResponse;
   draft: MasterFormVersionReadSchema | null;
   onSelectVersionNumber: MasterFormDataTabProps['onSelectVersionNumber'];
@@ -64,17 +66,26 @@ interface DataGridProps {
   loadLatest: () => Promise<FormRowsSnapshotResponse>;
 }
 
+interface EditFrame {
+  dirty: DirtyRowsState;
+  issues: RowValidationIssue[];
+}
+
 function loadSnapshot(snapshot: FormRowsSnapshotResponse) {
   const dirty = createDirtyRowsState(snapshot.rows, snapshot.version.data_rev);
   return {
     snapshot,
     dirty,
+    past: [] as EditFrame[],
+    future: [] as EditFrame[],
     issues: bindGridIssues(snapshot.issues, dirty.rows),
   };
 }
 
 export function DataGrid({
   snapshot,
+  readOnly,
+  onDirtyChange,
   draft,
   onSelectVersionNumber,
   renderSelector,
@@ -85,7 +96,10 @@ export function DataGrid({
   const [importing, setImporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [onlyErrors, setOnlyErrors] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [scratch, setScratch] = useState<MasterFormScratch | null>(null);
+  const [savedCopy, setSavedCopy] = useState<DirtyRowsState | null>(null);
+  const [scratchBusy, setScratchBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflictingIds, setConflictingIds] = useState<string[] | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -100,8 +114,8 @@ export function DataGrid({
   const migrating = version.status === 'MIGRATING';
   const locked = version.status === 'LOCKED';
   const paused = version.status === 'ACTIVE' && Boolean(draft);
-  const editable = !locked && !paused;
-  const busy = saving || publishing || discarding || refreshing;
+  const editable = !locked && !paused && !readOnly;
+  const busy = scratchBusy || saving || publishing || discarding || refreshing;
   const newerSnapshot =
     snapshot.version.data_rev > editor.snapshot.version.data_rev ||
     snapshot.version.schema_rev > editor.snapshot.version.schema_rev;
@@ -109,12 +123,19 @@ export function DataGrid({
     () => readSchema(editor.snapshot.version.schema_snapshot),
     [editor.snapshot.version.schema_snapshot]
   );
-  const validation = useMemo(() => {
-    const live = schema
-      ? validateTableRows(schema, dirty.rows, { applyDefaults: true }).issues
-      : [];
-    return indexIssues(dirty.rows, editor.issues, live);
-  }, [dirty.rows, editor.issues, schema]);
+  const validate = useMemo(
+    () => schema && createTableValidator(schema, { applyDefaults: true }),
+    [schema]
+  );
+  const validation = useMemo(
+    () =>
+      indexIssues(
+        dirty.rows,
+        editor.issues,
+        validate?.(dirty.rows).issues ?? []
+      ),
+    [dirty.rows, editor.issues, validate]
+  );
   const tableIssues = useMemo(() => {
     if (!conflictingIds?.length) return validation.byRow;
     const conflicts = new Set(conflictingIds);
@@ -134,26 +155,83 @@ export function DataGrid({
     return byRow;
   }, [conflictingIds, dirty.rows, validation.byRow]);
 
-  const insertValues = useMemo(
-    () =>
-      Object.fromEntries(
-        (schema?.fields ?? [])
-          .filter(field => field.has_default)
-          .map(field => [field.field_id, field.default_value])
-      ),
-    [schema]
-  );
+  useEffect(() => {
+    onDirtyChange?.(editing || (dirty.hasChanges && dirty !== savedCopy));
+  }, [dirty, editing, onDirtyChange, savedCopy]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  useEffect(() => {
+    if (!editable) return;
+    const controller = new AbortController();
+    void privateDraft
+      .get(form.id, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setScratch(data ?? null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError('Не удалось загрузить личный черновик.');
+      });
+    return () => controller.abort();
+  }, [form.id, editable]);
+
+  const apply = (next: DirtyRowsState) => {
+    if (next === dirty || !schema || !editable || busy) return;
+    setError(null);
+    setEditor(current => ({
+      ...current,
+      dirty: next,
+      issues: current.issues.length
+        ? clearPastedIssues(
+            current.issues,
+            schema,
+            current.dirty.rows,
+            next.rows
+          )
+        : [],
+      past: [
+        ...current.past.slice(-49),
+        { dirty: current.dirty, issues: current.issues },
+      ],
+      future: [],
+    }));
+  };
+  const travel = (back: boolean) => {
+    setError(null);
+    setEditor(current => {
+      const from = back ? 'past' : 'future';
+      const to = back ? 'future' : 'past';
+      const frame = current[from][current[from].length - 1];
+      if (!frame) return current;
+      return {
+        ...current,
+        ...frame,
+        [from]: current[from].slice(0, -1),
+        [to]: [
+          ...current[to],
+          { dirty: current.dirty, issues: current.issues },
+        ],
+      };
+    });
+  };
 
   useEffect(() => {
     if (
       newerSnapshot &&
+      !editing &&
       !dirty.hasChanges &&
       !busy &&
       conflictingIds === null
     ) {
       setEditor(loadSnapshot(snapshot));
     }
-  }, [busy, conflictingIds, dirty.hasChanges, newerSnapshot, snapshot]);
+  }, [
+    busy,
+    conflictingIds,
+    dirty.hasChanges,
+    editing,
+    newerSnapshot,
+    snapshot,
+  ]);
 
   const adoptSnapshot = (next: FormRowsSnapshotResponse) => {
     setEditor(loadSnapshot(next));
@@ -182,9 +260,68 @@ export function DataGrid({
     setError(parsed.message);
   };
 
+  const sameVersion = scratch?.version_id === version.id;
+  const resumable =
+    sameVersion &&
+    scratch.schema_rev === version.schema_rev &&
+    scratch.data_rev === version.data_rev;
+
+  const savePrivate = async () => {
+    if (!editable || !dirty.hasChanges || busy) return;
+    setScratchBusy(true);
+    setError(null);
+    try {
+      const copy: MasterFormScratch = {
+        version_id: version.id,
+        version_number: version.version_number,
+        data_rev: dirty.baseDataRev,
+        schema_rev: editor.snapshot.version.schema_rev,
+        rows: dirty.rows.map(
+          ({ row_id, row_rev, sort_key, values_by_field_id }) => ({
+            row_id,
+            row_rev,
+            sort_key,
+            values_by_field_id: Object.fromEntries(
+              Object.entries(values_by_field_id).map(
+                ([key, value]) =>
+                  [
+                    key,
+                    typeof value === 'string' ||
+                    typeof value === 'number' ||
+                    typeof value === 'boolean'
+                      ? value
+                      : null,
+                  ] as const
+              )
+            ),
+          })
+        ),
+      };
+      await privateDraft.save(form.id, copy);
+      setScratch(copy);
+      setSavedCopy(dirty);
+    } catch (err) {
+      handleError(err, 'Не удалось сохранить личный черновик.');
+    } finally {
+      setScratchBusy(false);
+    }
+  };
+  const removePrivate = async () => {
+    setScratchBusy(true);
+    try {
+      await privateDraft.discard(form.id);
+      setScratch(null);
+      setSavedCopy(null);
+    } catch {
+      setError('Не удалось удалить личный черновик.');
+    } finally {
+      setScratchBusy(false);
+    }
+  };
   const save = async () => {
     if (
       !schema ||
+      validation.count > 0 ||
       !editable ||
       !dirty.hasChanges ||
       busy ||
@@ -202,6 +339,7 @@ export function DataGrid({
         },
       }).unwrap();
       adoptSnapshot(result);
+      if (sameVersion && savedCopy) await removePrivate();
     } catch (err) {
       handleError(err, 'Не удалось сохранить изменения строк.');
     }
@@ -226,14 +364,15 @@ export function DataGrid({
         ? draft?.version_number
         : (next ?? form.active_version_number);
     if (number === version.version_number) return;
-    if (dirty.hasChanges) setConfirmation({ type: 'switch', version: next });
+    if (dirty.hasChanges && dirty !== savedCopy)
+      setConfirmation({ type: 'switch', version: next });
     else onSelectVersionNumber(next);
   };
 
   const finishDraft = async (
     operation: 'publish' | 'publishEmpty' | 'discardDraft'
   ) => {
-    if (!migrating || busy) return;
+    if (!migrating || !editable || busy) return;
     setError(null);
     try {
       if (operation === 'discardDraft') {
@@ -275,14 +414,6 @@ export function DataGrid({
     } finally {
       setExporting(false);
     }
-  };
-
-  const insert = (index?: number) => {
-    setOnlyErrors(false);
-    setEditor(current => ({
-      ...current,
-      dirty: insertDraftRow(current.dirty, index, insertValues),
-    }));
   };
 
   const discardEdits = () => {
@@ -344,9 +475,8 @@ export function DataGrid({
     </Button>
   );
 
-  return (
+  const alerts = (
     <>
-      {renderSelector(changeVersion, busy)}
       {locked && (
         <Alert>
           Версия v{version.version_number} заблокирована и доступна только для
@@ -384,6 +514,7 @@ export function DataGrid({
               <Button
                 size='sm'
                 disabled={
+                  !editable ||
                   !schema ||
                   busy ||
                   dirty.hasChanges ||
@@ -398,7 +529,7 @@ export function DataGrid({
               <Button
                 size='sm'
                 variant='outline'
-                disabled={busy}
+                disabled={busy || !editable}
                 onClick={() => setConfirmation({ type: 'publishEmpty' })}
               >
                 Начать v{version.version_number} с пустой таблицей
@@ -406,7 +537,7 @@ export function DataGrid({
               <Button
                 size='sm'
                 variant='ghost'
-                disabled={busy}
+                disabled={busy || !editable}
                 onClick={() => setConfirmation({ type: 'discardDraft' })}
               >
                 Отменить черновик
@@ -451,192 +582,186 @@ export function DataGrid({
         </Alert>
       )}
       {error && <Alert variant='destructive'>{error}</Alert>}
-      {!schema ? (
-        <Alert variant='destructive'>
-          Схема содержит поля, которые таблица не поддерживает.
-        </Alert>
-      ) : (
-        <>
-          <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
-            {editable && (
-              <Button
-                size='sm'
-                variant='outline'
-                startIcon={<Plus size={16} />}
-                disabled={busy}
-                onClick={() => insert()}
-              >
-                Добавить строку
-              </Button>
-            )}
-            <RowErrorFilter
-              count={tableIssues.size}
-              enabled={onlyErrors}
-              onToggle={() => setOnlyErrors(value => !value)}
-            />
-            <Stack
-              direction='row'
-              gap={1}
-              flexWrap='wrap'
-              sx={{ ml: { sm: 'auto' } }}
-            >
-              {editable && (
+      {editable && scratch && !dirty.hasChanges && (
+        <Alert
+          variant='warning'
+          action={
+            <Stack direction='row' gap={1}>
+              {resumable && (
                 <Button
-                  size='sm'
-                  variant='outline'
-                  startIcon={<Upload size={16} />}
-                  disabled={
-                    busy ||
-                    dirty.hasChanges ||
-                    conflictingIds !== null ||
-                    newerSnapshot
-                  }
-                  onClick={() => setImporting(true)}
+                  size='xs'
+                  disabled={busy}
+                  onClick={() => {
+                    const restored = replaceDirtyRows(dirty, scratch.rows);
+                    apply(restored);
+                    setSavedCopy(restored);
+                  }}
                 >
-                  Импорт .xlsx
+                  Продолжить
                 </Button>
               )}
               <Button
-                size='sm'
-                variant='outline'
-                startIcon={<Download size={16} />}
-                disabled={exporting || busy}
-                onClick={() => void exportExcel(false)}
+                variant='ghost'
+                size='xs'
+                disabled={busy}
+                onClick={() => void removePrivate()}
               >
-                Экспорт .xlsx
-              </Button>
-              <Button
-                size='sm'
-                variant='outline'
-                startIcon={<FileSpreadsheet size={16} />}
-                disabled={exporting || busy}
-                onClick={() => void exportExcel(true)}
-              >
-                Шаблон .xlsx
+                Удалить копию
               </Button>
             </Stack>
-          </Stack>
-          {editable && dirty.rows.length > 0 && (
-            <Typography color='text.secondary' variant='caption'>
-              Можно вставить диапазон ячеек из Excel через Ctrl+V
-            </Typography>
-          )}
-          <RowsTable
-            schema={schema}
-            rows={dirty.rows}
-            issues={tableIssues}
-            onlyErrors={onlyErrors}
-            disabled={busy}
-            {...(editable
-              ? {
-                  onEdit: (rowId, fieldId, value) =>
-                    setEditor(current => ({
-                      ...current,
-                      dirty: editRowCell(current.dirty, rowId, fieldId, value),
-                      issues: clearEditedIssues(
-                        current.issues,
-                        schema,
-                        rowId,
-                        fieldId
-                      ),
-                    })),
-                  actions: {
-                    insert,
-                    move: (rowId, index) =>
-                      setEditor(current => ({
-                        ...current,
-                        dirty: reorderRow(current.dirty, rowId, index),
-                      })),
-                    remove: rowId =>
-                      setEditor(current => ({
-                        ...current,
-                        dirty: deleteRow(current.dirty, rowId),
-                        issues: current.issues.filter(
-                          issue =>
-                            issue.row_id !== rowId &&
-                            issue.code !== 'DUPLICATE_UNIQUE_KEY'
-                        ),
-                      })),
-                  },
-                  onPasteRange: (cells, rowIndex, fieldId) => {
-                    setOnlyErrors(false);
-                    setEditor(current => {
-                      const pasted = applyTsvPasteToRows({
-                        cells,
-                        fields: schema.fields,
-                        rows: current.dirty.rows,
-                        startRowIndex: rowIndex,
-                        startFieldId: fieldId ?? null,
-                      });
-                      const rows =
-                        pasted.length > current.dirty.rows.length &&
-                        Object.keys(insertValues).length > 0
-                          ? pasted.map((row, index) =>
-                              index < current.dirty.rows.length
-                                ? row
-                                : {
-                                    ...row,
-                                    values_by_field_id: {
-                                      ...insertValues,
-                                      ...row.values_by_field_id,
-                                    },
-                                  }
-                            )
-                          : pasted;
-                      return {
-                        ...current,
-                        dirty: replaceDirtyRows(current.dirty, rows),
-                        issues: clearPastedIssues(
-                          current.issues,
-                          schema,
-                          current.dirty.rows,
-                          rows
-                        ),
-                      };
-                    });
-                  },
-                }
-              : {})}
-          />
-          {importing && editable && (
-            <ExcelImportModal
-              formId={form.id}
-              versionNumber={version.version_number}
-              schema={schema}
-              existingRows={editor.dirty.baseRows}
-              onClose={() => setImporting(false)}
-              onCommitted={result => {
-                adoptSnapshot(result);
-                setOnlyErrors(false);
-                setImporting(false);
-              }}
-            />
-          )}
-        </>
-      )}
-      {dirty.hasChanges && (
-        <Stack
-          direction='row'
-          gap={1}
-          justifyContent='flex-end'
-          flexWrap='wrap'
+          }
         >
-          <Button variant='ghost' disabled={busy} onClick={discardEdits}>
-            Отменить правки
-          </Button>
-          <Button
-            disabled={
-              !editable ||
-              busy ||
-              conflictingIds !== null ||
-              newerSnapshot ||
-              (!migrating && validation.count > 0)
-            }
-            onClick={() => void save()}
-          >
-            Сохранить изменения ({dirty.dirtyCount})
-          </Button>
-        </Stack>
+          {resumable
+            ? 'У вас есть личный черновик. Пайплайны его не видят.'
+            : sameVersion
+              ? 'Данные изменились. Автоматическое восстановление черновика недоступно.'
+              : 'Личный черновик относится к версии v' +
+                scratch.version_number +
+                '.'}
+        </Alert>
+      )}
+    </>
+  );
+  const blocked = busy || conflictingIds !== null || newerSnapshot;
+  const status = !editable
+    ? 'Только просмотр'
+    : editing
+      ? 'Ввод значения'
+      : savedCopy === dirty
+        ? 'Личный черновик сохранён'
+        : dirty.hasChanges
+          ? 'Изменено строк · ' + dirty.dirtyCount
+          : migrating
+            ? 'Черновик версии'
+            : 'Изменения сохранены';
+  return (
+    <>
+      {!schema ? (
+        <>
+          {renderSelector(changeVersion, busy)}
+          {alerts}
+          <Alert variant='destructive'>
+            Схема содержит поля, которые таблица не поддерживает.
+          </Alert>
+        </>
+      ) : (
+        <SheetWorkspace
+          dirty={dirty}
+          schema={schema}
+          issues={tableIssues}
+          editable={editable}
+          busy={busy}
+          onChange={apply}
+          onEditing={setEditing}
+          undo={editor.past.length ? () => travel(true) : null}
+          redo={editor.future.length ? () => travel(false) : null}
+          onSave={() => {
+            if (!blocked) void (validation.count ? savePrivate() : save());
+          }}
+          selector={renderSelector(changeVersion, busy)}
+          alerts={alerts}
+          status={status}
+          fileActions={
+            <>
+              {editable && (
+                <Tooltip title='Импорт .xlsx'>
+                  <span>
+                    <IconButton
+                      aria-label='Импорт .xlsx'
+                      disabled={blocked || dirty.hasChanges || editing}
+                      onClick={() => setImporting(true)}
+                    >
+                      <Upload size={16} />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              )}
+              <Tooltip title='Экспорт .xlsx'>
+                <span>
+                  <IconButton
+                    aria-label='Экспорт .xlsx'
+                    disabled={exporting || busy}
+                    onClick={() => void exportExcel(false)}
+                  >
+                    <Download size={16} />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <Tooltip title='Шаблон .xlsx'>
+                <span>
+                  <IconButton
+                    aria-label='Шаблон .xlsx'
+                    disabled={exporting || busy}
+                    onClick={() => void exportExcel(true)}
+                  >
+                    <FileSpreadsheet size={16} />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </>
+          }
+          saveActions={
+            editable && (
+              <>
+                {dirty.hasChanges && (
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    disabled={busy}
+                    onClick={discardEdits}
+                  >
+                    Отменить правки
+                  </Button>
+                )}
+                {validation.count > 0 && dirty.hasChanges && (
+                  <Tooltip title='Сохранить только для себя. Пайплайны продолжат читать прежние данные.'>
+                    <span>
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        disabled={blocked || savedCopy === dirty}
+                        onClick={() => void savePrivate()}
+                      >
+                        В личный черновик
+                      </Button>
+                    </span>
+                  </Tooltip>
+                )}
+                <Button
+                  size='sm'
+                  startIcon={<Save size={15} />}
+                  disabled={
+                    blocked ||
+                    (!dirty.hasChanges && !editing) ||
+                    (!editing && validation.count > 0)
+                  }
+                  onClick={() => void save()}
+                  aria-label={
+                    dirty.hasChanges
+                      ? 'Сохранить изменения (' + dirty.dirtyCount + ')'
+                      : 'Сохранить изменения'
+                  }
+                >
+                  Сохранить
+                  {dirty.hasChanges ? ' (' + dirty.dirtyCount + ')' : ''}
+                </Button>
+              </>
+            )
+          }
+        />
+      )}
+      {importing && editable && schema && (
+        <ExcelImportModal
+          formId={form.id}
+          versionNumber={version.version_number}
+          schema={schema}
+          existingRows={dirty.baseRows}
+          onClose={() => setImporting(false)}
+          onCommitted={result => {
+            adoptSnapshot(result);
+            setImporting(false);
+          }}
+        />
       )}
       {confirm && (
         <Dialog

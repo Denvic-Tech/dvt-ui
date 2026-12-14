@@ -35,6 +35,7 @@ import {
   TableRow,
 } from '@/shared/ui/primitives';
 
+import { cellText } from '../model/cellText';
 import { bindCommitIssues, stageExcelRows } from '../model/excelRows';
 import {
   clearEditedIssues,
@@ -43,6 +44,8 @@ import {
   readApiError,
 } from '../model/issues';
 
+import { ExcelFileDrop } from './ExcelFileDrop';
+import { ExcelImportSummary } from './ExcelImportSummary';
 import { RowErrorFilter, RowsTable } from './RowsTable';
 
 interface ExcelImportModalProps {
@@ -76,6 +79,12 @@ const modes = [
   { value: 'upsert_by_key', label: 'Обновить совпадения по уникальному ключу' },
 ] as const;
 
+function rowWord(count: number) {
+  if (count % 100 >= 11 && count % 100 <= 14) return 'строк';
+  if (count % 10 === 1) return 'строку';
+  return count % 10 >= 2 && count % 10 <= 4 ? 'строки' : 'строк';
+}
+
 export function ExcelImportModal({
   formId,
   versionNumber,
@@ -90,6 +99,14 @@ export function ExcelImportModal({
   const [stage, setStage] = useState<ReturnType<typeof stageExcelRows> | null>(
     null
   );
+  const [jump, setJump] = useState<{
+    rowId: string;
+    fieldId: string | null;
+  } | null>(null);
+  const [modified, setModified] = useState(false);
+  const [confirmation, setConfirmation] = useState<
+    'empty' | 'discard' | 'settings' | null
+  >(null);
   const [review, setReview] = useState(false);
   const [onlyErrors, setOnlyErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +126,24 @@ export function ExcelImportModal({
     [stage, validation]
   );
 
+  const firstIssue = issues?.byRow.values().next().value?.[0];
+  const firstRow = firstIssue
+    ? (stage?.rows.findIndex(row => row.row_id === firstIssue.row_id) ?? -1)
+    : -1;
+  const firstField = schema.fields.find(
+    field => field.field_id === firstIssue?.field_id
+  );
+  const close = () => {
+    if (committing) return;
+    if (modified) setConfirmation('discard');
+    else onClose();
+  };
+  const back = () => {
+    setReview(false);
+    setError(null);
+    setJump(null);
+  };
+
   useEffect(
     () => () => {
       previewRequest.current?.abort();
@@ -118,6 +153,8 @@ export function ExcelImportModal({
   );
 
   const requestPreview = async (next: ImportSettings) => {
+    setJump(null);
+    setModified(false);
     setSettings(next);
     setStage(null);
     setOnlyErrors(false);
@@ -192,6 +229,7 @@ export function ExcelImportModal({
   };
 
   const editCell = (rowId: string, fieldId: string, value: unknown) => {
+    setModified(true);
     setStage(
       current =>
         current && {
@@ -217,6 +255,7 @@ export function ExcelImportModal({
     rowIndex: number,
     fieldId?: string
   ) => {
+    setModified(true);
     setOnlyErrors(false);
     setStage(current => {
       if (!current) return current;
@@ -282,41 +321,80 @@ export function ExcelImportModal({
   return (
     <Dialog
       open
-      maxWidth='lg'
+      maxWidth={review ? 'lg' : 'md'}
       aria-labelledby={`${id}-title`}
-      onClose={() => {
-        if (!committing) onClose();
-      }}
+      onClose={close}
       slotProps={{
         paper: {
           sx: {
             '& > .MuiBox-root': {
               minHeight: 0,
+              gridTemplateColumns: 'minmax(0,1fr)',
               gridTemplateRows: 'auto minmax(0, 1fr) auto',
             },
           },
         },
       }}
     >
-      <DialogHeader>
+      <DialogHeader sx={{ py: 1.5 }}>
         <DialogTitle id={`${id}-title`}>Импорт .xlsx</DialogTitle>
         <Typography variant='body2' color='text.secondary'>
-          {review ? 'Проверка строк' : 'Файл и сопоставление столбцов'}
+          {review
+            ? 'Шаг 2 из 2 · Проверка строк'
+            : 'Шаг 1 из 2 · Файл и сопоставление столбцов'}
         </Typography>
       </DialogHeader>
-      <DialogContent sx={{ overflow: 'auto', minHeight: 0 }}>
+      <DialogContent
+        sx={{
+          overflow: 'auto',
+          minHeight: 0,
+          py: 2,
+          gap: 1.5,
+          gridTemplateColumns: 'minmax(0,1fr)',
+        }}
+      >
         {error && <Alert variant='destructive'>{error}</Alert>}
         {review && stage && issues ? (
           <>
-            {!stage.rows.length && workbook?.import_mode === 'replace' && (
-              <Alert variant='warning'>
-                В файле нет строк. Сохранение очистит таблицу.
-              </Alert>
+            <Typography variant='body2' color='text.secondary' noWrap>
+              {settings.file?.name} · {workbook?.selected_sheet} ·{' '}
+              {modes.find(mode => mode.value === workbook?.import_mode)?.label}
+            </Typography>
+            {workbook && validation && (
+              <ExcelImportSummary
+                workbook={workbook}
+                schema={schema}
+                existingRows={existingRows}
+                incoming={validation.canonicalRows}
+              />
             )}
             <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
-              <Typography variant='body2'>
-                Строк в предпросмотре: {stage.rows.length}
-              </Typography>
+              {firstIssue && firstRow >= 0 && (
+                <>
+                  <Typography variant='body2' color='error.main' role='status'>
+                    Ошибок {issues.count} · Строка {firstRow + 1}
+                    {firstField ? ' · ' + firstField.name : ''} ·{' '}
+                    {firstIssue.message}
+                  </Typography>
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={() =>
+                      setJump({
+                        rowId: stage.rows[firstRow].row_id,
+                        fieldId: firstField?.field_id ?? null,
+                      })
+                    }
+                  >
+                    К первой ошибке
+                  </Button>
+                </>
+              )}
+              {!issues.count && (
+                <Typography variant='body2' color='text.secondary'>
+                  Ошибок нет. Проверьте значения перед сохранением.
+                </Typography>
+              )}
               <RowErrorFilter
                 count={issues.byRow.size}
                 enabled={onlyErrors}
@@ -329,44 +407,34 @@ export function ExcelImportModal({
               issues={issues.byRow}
               onlyErrors={onlyErrors}
               disabled={committing}
+              jumpTo={jump}
               onEdit={editCell}
               {...(stage.rows.length > 0 ? { onPasteRange: pasteRange } : {})}
             />
           </>
         ) : (
           <>
+            <ExcelFileDrop
+              file={settings.file}
+              onFile={file => {
+                setWorkbook(null);
+                void requestPreview({
+                  ...initialSettings,
+                  mode: settings.mode,
+                  file,
+                });
+              }}
+            />
             <Box
               sx={{
                 display: 'grid',
-                gap: 2,
+                gap: 1.5,
                 gridTemplateColumns: {
                   xs: '1fr',
-                  sm: 'repeat(2, minmax(0, 1fr))',
+                  sm: 'minmax(0,2fr) minmax(0,1fr) 165px',
                 },
               }}
             >
-              <Field label='Файл Excel' htmlFor={`${id}-file`}>
-                <Input
-                  id={`${id}-file`}
-                  type='file'
-                  inputProps={{ accept: '.xlsx' }}
-                  onClick={event => {
-                    if (event.target instanceof HTMLInputElement) {
-                      event.target.value = '';
-                    }
-                  }}
-                  onChange={event => {
-                    const file = (event.target as HTMLInputElement).files?.[0];
-                    if (!file) return;
-                    setWorkbook(null);
-                    void requestPreview({
-                      ...initialSettings,
-                      mode: settings.mode,
-                      file,
-                    });
-                  }}
-                />
-              </Field>
               <Field label='Режим импорта'>
                 <Select
                   inputProps={{ 'aria-label': 'Режим импорта' }}
@@ -387,6 +455,7 @@ export function ExcelImportModal({
               <Field label='Лист Excel'>
                 <Select
                   inputProps={{ 'aria-label': 'Лист Excel' }}
+                  placeholder='Выберите файл'
                   disabled={!workbook}
                   value={settings.sheetName ?? ''}
                   options={
@@ -420,79 +489,147 @@ export function ExcelImportModal({
                 />
               </Field>
             </Box>
+            {!workbook &&
+              existingRows.length > 0 &&
+              settings.mode === 'replace' && (
+                <Alert variant='warning'>
+                  При замене данные из файла займут место всех текущих строк. Вы
+                  сможете проверить изменения перед сохранением.
+                </Alert>
+              )}
             {previewing && (
               <Stack direction='row' alignItems='center' gap={1} role='status'>
                 <Spinner /> Загрузка предпросмотра…
               </Stack>
             )}
-            {workbook && (
-              <Table aria-label='Сопоставление столбцов Excel'>
-                <TableHeader>
-                  <TableRow hover={false}>
-                    <TableHead>Поле формы</TableHead>
-                    <TableHead>Столбец Excel</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {schema.fields.map(field => (
-                    <TableRow key={field.field_id}>
-                      <TableCell>{field.name}</TableCell>
-                      <TableCell>
-                        <Select
-                          inputProps={{
-                            'aria-label': `Столбец Excel для ${field.name}`,
-                          }}
-                          disabled={!stage}
-                          options={workbook.headers.map(header => ({
-                            value: header,
-                            label: header,
-                          }))}
-                          placeholder='Столбец не сопоставлен'
-                          value={
-                            Object.keys(settings.mapping ?? {}).find(
-                              header =>
-                                settings.mapping?.[header] === field.field_id
-                            ) ?? ''
-                          }
-                          onChange={header =>
-                            changeMapping(field.field_id, header)
-                          }
-                        />
-                      </TableCell>
+            {workbook && stage && validation && (
+              <>
+                <ExcelImportSummary
+                  workbook={workbook}
+                  schema={schema}
+                  existingRows={existingRows}
+                  incoming={validation.canonicalRows}
+                />
+                <Typography variant='body2' color='text.secondary'>
+                  Сопоставлено полей{' '}
+                  {Object.keys(workbook.column_mapping).length} из{' '}
+                  {schema.fields.length}.
+                  {workbook.unmapped_headers.length > 0 &&
+                    ' Эти столбцы не попадут в форму — ' +
+                      workbook.unmapped_headers.join(', ') +
+                      '.'}
+                  {workbook.missing_field_ids.length > 0 &&
+                    ' Для полей без столбца можно ввести значения при проверке строк.'}
+                </Typography>
+                <Table aria-label='Сопоставление столбцов Excel'>
+                  <TableHeader>
+                    <TableRow hover={false}>
+                      <TableHead>Поле формы</TableHead>
+                      <TableHead>Столбец Excel</TableHead>
+                      <TableHead>Пример из файла</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {schema.fields.map(field => (
+                      <TableRow key={field.field_id}>
+                        <TableCell sx={{ py: 0.75 }}>
+                          {field.name}
+                          {!field.nullable && (
+                            <Box
+                              component='span'
+                              color='error.main'
+                              aria-label='Обязательное поле'
+                            >
+                              {' '}
+                              *
+                            </Box>
+                          )}
+                          {schema.unique_key_field_ids.includes(
+                            field.field_id
+                          ) && (
+                            <Typography
+                              variant='caption'
+                              display='block'
+                              color='text.secondary'
+                            >
+                              Уникальный ключ
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell sx={{ py: 0.75, minWidth: 200 }}>
+                          <Select
+                            inputProps={{
+                              'aria-label': `Столбец Excel для ${field.name}`,
+                            }}
+                            disabled={!stage}
+                            options={workbook.headers.map(header => ({
+                              value: header,
+                              label: header,
+                            }))}
+                            placeholder='Столбец не сопоставлен'
+                            value={
+                              Object.keys(settings.mapping ?? {}).find(
+                                header =>
+                                  settings.mapping?.[header] === field.field_id
+                              ) ?? ''
+                            }
+                            onChange={header =>
+                              changeMapping(field.field_id, header)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 210, py: 0.75 }}>
+                          <Typography
+                            variant='body2'
+                            color='text.secondary'
+                            noWrap
+                          >
+                            {cellText(
+                              workbook.rows[0]?.raw_values_by_field_id[
+                                field.field_id
+                              ]
+                            ) || '—'}
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
             )}
           </>
         )}
       </DialogContent>
-      <DialogFooter>
-        <Button variant='ghost' disabled={committing} onClick={onClose}>
+      <DialogFooter sx={{ py: 1.5, flexWrap: 'wrap' }}>
+        <Button variant='ghost' disabled={committing} onClick={close}>
           Закрыть
         </Button>
         {review ? (
           <>
             {issues && issues.count > 0 && (
               <Typography variant='body2' color='error.main' role='status'>
-                Исправьте все ошибки перед сохранением пачки
+                Исправьте ошибки перед сохранением
               </Typography>
             )}
             <Button
               variant='outline'
               disabled={committing}
-              onClick={() => {
-                setReview(false);
-                setError(null);
-              }}
+              onClick={() => (modified ? setConfirmation('settings') : back())}
             >
               К настройкам
             </Button>
             <Button
               disabled={!stage || Boolean(issues?.count) || committing}
-              onClick={() => void commit()}
+              onClick={() =>
+                !stage?.rows.length &&
+                existingRows.length > 0 &&
+                workbook?.import_mode === 'replace'
+                  ? setConfirmation('empty')
+                  : void commit()
+              }
             >
-              Сохранить {stage?.rows.length ?? 0} строк
+              Сохранить {stage?.rows.length ?? 0}{' '}
+              {rowWord(stage?.rows.length ?? 0)}
             </Button>
           </>
         ) : (
@@ -514,6 +651,51 @@ export function ExcelImportModal({
           </>
         )}
       </DialogFooter>
+      {confirmation && (
+        <Dialog
+          open
+          aria-labelledby={id + '-confirm'}
+          onClose={() => setConfirmation(null)}
+        >
+          <DialogHeader>
+            <DialogTitle id={id + '-confirm'}>
+              {confirmation === 'empty'
+                ? 'Очистить таблицу?'
+                : 'Отменить исправления?'}
+            </DialogTitle>
+          </DialogHeader>
+          <DialogContent>
+            <Typography variant='body2'>
+              {confirmation === 'empty'
+                ? 'Будут удалены все строки текущей версии. В файле нет данных для замены.'
+                : 'Исправления в предпросмотре будут потеряны. Данные в форме останутся без изменений.'}
+            </Typography>
+          </DialogContent>
+          <DialogFooter>
+            <Button variant='ghost' onClick={() => setConfirmation(null)}>
+              Назад
+            </Button>
+            <Button
+              variant='destructive'
+              onClick={() => {
+                setConfirmation(null);
+                if (confirmation === 'empty') void commit();
+                else if (confirmation === 'discard') onClose();
+                else {
+                  if (workbook) setStage(stageExcelRows(workbook));
+                  setModified(false);
+                  setOnlyErrors(false);
+                  back();
+                }
+              }}
+            >
+              {confirmation === 'empty'
+                ? 'Очистить таблицу'
+                : 'Отменить исправления'}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

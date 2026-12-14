@@ -7,7 +7,7 @@ import {
 } from '@/entities/master-form';
 
 import type { MasterFormVersionReadSchema } from '@/shared/gatewayClient';
-import { Alert, Button, Field, Select, Spinner } from '@/shared/ui/primitives';
+import { Alert, Button, Select, Spinner } from '@/shared/ui/primitives';
 
 import type { MasterFormDataTabProps } from '../types';
 
@@ -28,6 +28,8 @@ function versionLabel(version: MasterFormVersionReadSchema) {
 
 export const MasterFormDataTab: React.FC<MasterFormDataTabProps> = ({
   details,
+  readOnly = false,
+  onDirtyChange,
   selectedVersionNumber,
   onSelectVersionNumber,
 }) => {
@@ -95,30 +97,27 @@ export const MasterFormDataTab: React.FC<MasterFormDataTabProps> = ({
     onSelect: (version: VersionSelection) => void,
     disabled = false
   ) => (
-    <Field label='Версия' sx={{ width: { xs: '100%', sm: 310 } }}>
-      <Select
-        inputProps={{ 'aria-label': 'Версия' }}
-        disabled={disabled || !options.length}
-        options={options}
-        placeholder='Выберите версию'
-        value={
-          options.some(option => option.value === selected) ? selected : ''
-        }
-        onChange={value =>
-          onSelect(
-            value === 'active'
-              ? null
-              : value === 'migrating'
-                ? value
-                : Number(value)
-          )
-        }
-      />
-    </Field>
+    <Select
+      sx={{ width: 215, maxWidth: '24vw', height: 32 }}
+      inputProps={{ 'aria-label': 'Версия' }}
+      disabled={disabled || !options.length}
+      options={options}
+      placeholder='Выберите версию'
+      value={options.some(option => option.value === selected) ? selected : ''}
+      onChange={value =>
+        onSelect(
+          value === 'active'
+            ? null
+            : value === 'migrating'
+              ? value
+              : Number(value)
+        )
+      }
+    />
   );
 
   return (
-    <Stack gap={2} sx={{ minWidth: 0 }}>
+    <Stack gap={1} sx={{ minWidth: 0, flex: 1, minHeight: 0 }}>
       {versions.isError && (
         <Alert
           variant='warning'
@@ -142,6 +141,8 @@ export const MasterFormDataTab: React.FC<MasterFormDataTabProps> = ({
       (!includeMigrating || snapshot.version.status === 'MIGRATING') ? (
         <DataGrid
           key={`${formId}:${snapshot.version.id}`}
+          readOnly={readOnly}
+          onDirtyChange={onDirtyChange}
           snapshot={snapshot}
           draft={draft}
           renderSelector={renderSelector}

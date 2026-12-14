@@ -255,6 +255,23 @@ describe('MasterFormsPage', () => {
     return dialog;
   }
 
+  it('объясняет, в какой ячейке нужно заменить формулу значением', async () => {
+    gateway.excel.mockRejectedValueOnce(
+      new ApiError({
+        status: 422,
+        code: 'MASTER_FORMS_013',
+        name: 'MASTER_FORM_EXCEL_INVALID',
+        message: 'Paste formulas as values before uploading Excel (cell F12)',
+      })
+    );
+    const dialog = openExcel();
+    expect(
+      await dialog.findByText(
+        /В ячейке F12 есть формула.*вставьте их как значения/
+      )
+    ).toBeVisible();
+  });
+
   it('определяет поля Excel, сохраняет связь после редактирования и повторяет импорт после ошибки', async () => {
     gateway.excel
       .mockResolvedValueOnce({ data: inferred })

@@ -36,6 +36,19 @@ export function creationError(error: unknown, fallback: string, headerRow = 0) {
   }
   const message = raw?.message || payload?.message;
   if (message && /[а-яё]/i.test(message)) return message;
+  if (code === 'MASTER_FORMS_013' && message) {
+    const cell = /cell ([A-Z]+[0-9]+)/i.exec(message)?.[1];
+    if (cell && /formula/i.test(message))
+      return (
+        'В ячейке ' +
+        cell +
+        ' есть формула. Скопируйте данные в Excel, вставьте их как значения и загрузите файл снова.'
+      );
+    if (cell)
+      return 'Исправьте ошибку в ячейке ' + cell + ' и загрузите файл снова.';
+    if (message.includes('header row is empty'))
+      return 'Строка заголовков пуста. Выберите строку с названиями столбцов.';
+  }
   if (code === 'MASTER_FORMS_013')
     return 'Не удалось прочитать лист Excel. Проверьте формат .xlsx и строку заголовков.';
   if (code === 'MASTER_FORMS_007')

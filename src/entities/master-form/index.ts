@@ -24,6 +24,7 @@ export {
   useUpdateMasterFormMetaMutation,
   useUpdateMasterFormVersionTagMutation,
 } from './api/masterFormsApi';
+export { compareDecimals, parseDecimal } from './lib/decimal';
 export * from './model/dirtyRows';
 export * from './model/schemaDiff';
 export * from './model/tsvPaste';

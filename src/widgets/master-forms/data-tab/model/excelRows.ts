@@ -57,6 +57,44 @@ export function stageExcelRows(preview: ExcelPreviewResponse): {
   return { rows, issues };
 }
 
+// As in the import plan, ambiguous and entirely empty keys do not match.
+export function excelMatchCount(
+  schema: MasterFormSchemaSnapshot,
+  canonicalRows: readonly Record<string, unknown>[],
+  existingRows: readonly MasterFormRowItem[]
+) {
+  const keyFields = schema.unique_key_field_ids.map(id =>
+    schema.fields.find(field => field.field_id === id)
+  );
+  const key = (values: Record<string, unknown>, canonical: boolean) => {
+    const parts: unknown[] = [];
+    for (const field of keyFields) {
+      if (!field) return null;
+      if (canonical) {
+        parts.push(values[field.field_id]);
+      } else {
+        const result = validateCell(field, values[field.field_id], {
+          applyDefault: true,
+        });
+        if (result.issue) return null;
+        parts.push(result.canonicalValue);
+      }
+    }
+    return parts.some(value => value != null) ? JSON.stringify(parts) : null;
+  };
+  const counts = new Map<string, number>();
+  for (const row of existingRows) {
+    const value = key(row.values_by_field_id, false);
+    if (value !== null) counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  const matched = new Set(canonicalRows.map(values => key(values, true)));
+  let count = 0;
+  for (const value of matched) {
+    if (value !== null && counts.get(value) === 1) count++;
+  }
+  return count;
+}
+
 // Commit validates retained rows followed by staged rows. Upsert first
 // validates the staged rows alone, then removes matched rows from the prefix.
 export function bindCommitIssues(
@@ -72,35 +110,9 @@ export function bindCommitIssues(
     mode === 'upsert_by_key' &&
     issues.some(issue => issue.row_id || issue.row_index >= rows.length)
   ) {
-    const keyFields = schema.unique_key_field_ids.map(id =>
-      schema.fields.find(field => field.field_id === id)
-    );
-    const key = (values: Record<string, unknown>, canonical: boolean) => {
-      const parts: unknown[] = [];
-      for (const field of keyFields) {
-        if (!field) return null;
-        if (canonical) {
-          parts.push(values[field.field_id]);
-        } else {
-          const result = validateCell(field, values[field.field_id], {
-            applyDefault: true,
-          });
-          if (result.issue) return null;
-          parts.push(result.canonicalValue);
-        }
-      }
-      return parts.some(value => value != null) ? JSON.stringify(parts) : null;
-    };
-    const counts = new Map<string, number>();
-    for (const row of existingRows) {
-      const value = key(row.values_by_field_id, false);
-      if (value !== null) counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-    const matched = new Set(canonicalRows.map(values => key(values, true)));
-    offset = existingRows.length;
-    for (const value of matched) {
-      if (value !== null && counts.get(value) === 1) offset--;
-    }
+    offset =
+      existingRows.length -
+      excelMatchCount(schema, canonicalRows, existingRows);
   }
 
   return issues.flatMap(issue => {

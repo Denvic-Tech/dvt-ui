@@ -135,32 +135,55 @@ export function validateTableRows(
   rows: readonly RowValidationInput[],
   options?: { applyDefaults?: boolean }
 ): { canonicalRows: Record<string, unknown>[]; issues: RowValidationIssue[] } {
-  const issues: RowValidationIssue[] = [];
-  const keyIds = new Set(schema.unique_key_field_ids);
-  const firstOccurrences = new Map<string, number>();
-  const duplicates = new Set<number>();
-  const cellOptions = { applyDefault: options?.applyDefaults ?? false };
+  return createTableValidator(schema, options)(rows);
+}
 
-  const canonicalRows = rows.map((row, rowIndex) => {
+/** Reuse cell validation for immutable rows between edits. Key collisions and
+ * issue positions depend on the current ordering and are always recomputed. */
+export function createTableValidator(
+  schema: MasterFormSchemaSnapshot,
+  options?: { applyDefaults?: boolean }
+) {
+  const keyIds = new Set(schema.unique_key_field_ids);
+  const cellOptions = { applyDefault: options?.applyDefaults ?? false };
+  const validateRow = (row: RowValidationInput) => {
+    const problems: RowValidationIssue[] = [];
     let keyIsValid = true;
     const values = Object.fromEntries(
       schema.fields.map(field => {
         const raw = readCell(row, field.field_id);
         const { canonicalValue, issue } = validateCell(field, raw, cellOptions);
         if (issue) {
-          issues.push(makeRowIssue(row, rowIndex, field, issue));
+          problems.push(makeRowIssue(row, 0, field, issue));
           if (keyIds.has(field.field_id)) keyIsValid = false;
         }
         return [field.field_id, canonicalValue] as const;
       })
     );
-
-    if (keyIds.size && keyIsValid) {
-      const keyParts = schema.unique_key_field_ids.map(
-        fieldId => values[fieldId]
-      );
-      if (keyParts.some(part => part !== null && part !== undefined)) {
-        const key = JSON.stringify(keyParts);
+    const parts = keyIsValid
+      ? schema.unique_key_field_ids.map(fieldId => values[fieldId])
+      : [];
+    const key = parts.some(part => part != null) ? JSON.stringify(parts) : null;
+    return { values, problems, key };
+  };
+  const cache = new WeakMap<
+    RowValidationInput,
+    ReturnType<typeof validateRow>
+  >();
+  return (rows: readonly RowValidationInput[]) => {
+    const issues: RowValidationIssue[] = [];
+    const firstOccurrences = new Map<string, number>();
+    const duplicates = new Set<number>();
+    const canonicalRows = rows.map((row, rowIndex) => {
+      let result = cache.get(row);
+      if (!result) {
+        result = validateRow(row);
+        cache.set(row, result);
+      }
+      for (const problem of result.problems)
+        issues.push({ ...problem, row_index: rowIndex });
+      const { key, values } = result;
+      if (key !== null) {
         const firstIndex = firstOccurrences.get(key);
         if (firstIndex === undefined) {
           firstOccurrences.set(key, rowIndex);
@@ -169,25 +192,24 @@ export function validateTableRows(
           duplicates.add(rowIndex);
         }
       }
+      return values;
+    });
+    const firstKeyField = schema.fields.find(
+      field => field.field_id === schema.unique_key_field_ids[0]
+    );
+    if (firstKeyField) {
+      for (const index of [...duplicates].sort((left, right) => left - right)) {
+        issues.push(
+          makeRowIssue(rows[index], index, firstKeyField, {
+            code: 'DUPLICATE_UNIQUE_KEY',
+            message:
+              'Значения уникального ключа повторяются в нескольких строках',
+          })
+        );
+      }
     }
-    return values;
-  });
-
-  const firstKeyField = schema.fields.find(
-    field => field.field_id === schema.unique_key_field_ids[0]
-  );
-  if (firstKeyField) {
-    for (const index of [...duplicates].sort((left, right) => left - right)) {
-      issues.push(
-        makeRowIssue(rows[index], index, firstKeyField, {
-          code: 'DUPLICATE_UNIQUE_KEY',
-          message:
-            'Значения уникального ключа повторяются в нескольких строках',
-        })
-      );
-    }
-  }
-  return { canonicalRows, issues };
+    return { canonicalRows, issues };
+  };
 }
 
 function normalizeInput(field: MasterFormFieldSpec, value: unknown): unknown {

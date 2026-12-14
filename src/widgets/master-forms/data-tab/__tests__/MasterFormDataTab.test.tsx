@@ -8,6 +8,8 @@ import {
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { privateDraft } from '@/entities/master-form';
+
 import type {
   ExcelPreviewResponse,
   FormRowsSnapshotResponse,
@@ -42,6 +44,11 @@ const {
 
 vi.mock('@/entities/master-form', async importOriginal => ({
   ...(await importOriginal<typeof import('@/entities/master-form')>()),
+  privateDraft: {
+    get: vi.fn(async () => null),
+    save: vi.fn(async () => undefined),
+    discard: vi.fn(async () => undefined),
+  },
   downloadMasterFormExcel: downloadExcel,
   useGetMasterFormRowsQuery: getRows,
   useListMasterFormVersionsQuery: getVersions,
@@ -167,6 +174,15 @@ const preview: ExcelPreviewResponse = {
 const cell = (name: string, row = 1) =>
   screen.getByRole('textbox', { name: `${name}, строка ${row}` });
 
+const gridCell = (name: string, row = 1) =>
+  screen.getByRole('gridcell', { name: name + ', строка ' + row });
+function editCell(name: string, value: string, row = 1) {
+  fireEvent.doubleClick(gridCell(name, row));
+  const input = cell(name, row);
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+}
+
 const button = (name: string) => screen.getByRole('button', { name });
 
 function renderTab(
@@ -225,12 +241,12 @@ describe('MasterFormDataTab', () => {
     });
     renderTab();
 
-    fireEvent.change(cell('Количество'), { target: { value: '21abc' } });
-    expect(cell('Количество')).toHaveValue('21abc');
-    expect(cell('Количество')).toHaveAttribute('aria-invalid', 'true');
+    editCell('Количество', '21abc');
+    expect(gridCell('Количество')).toHaveTextContent('21abc');
+    expect(gridCell('Количество')).toHaveAttribute('aria-invalid', 'true');
     expect(button('Сохранить изменения (1)')).toBeDisabled();
 
-    fireEvent.change(cell('Количество'), { target: { value: '21' } });
+    editCell('Количество', '21');
     fireEvent.click(button('Сохранить изменения (1)'));
     expect(patchRows).toHaveBeenCalledWith({
       formId: form.id,
@@ -253,21 +269,21 @@ describe('MasterFormDataTab', () => {
         screen.queryByRole('button', { name: 'Отменить правки' })
       ).toBeNull()
     );
-    expect(cell('Количество')).toHaveValue('21');
+    expect(gridCell('Количество')).toHaveTextContent('21');
   });
 
   it('pastes a rectangular Excel range at the focused cell and appends draft rows', () => {
     renderTab();
-    const first = cell('Товар');
+    const first = screen.getByRole('grid');
     fireEvent.focus(first);
     fireEvent.paste(first, {
       clipboardData: { getData: () => 'Кофе\t41\r\nМолоко\t8\r\n' },
     });
 
-    expect(cell('Товар')).toHaveValue('Кофе');
-    expect(cell('Количество')).toHaveValue('41');
-    expect(cell('Товар', 2)).toHaveValue('Молоко');
-    expect(cell('Количество', 2)).toHaveValue('8');
+    expect(gridCell('Товар')).toHaveTextContent('Кофе');
+    expect(gridCell('Количество')).toHaveTextContent('41');
+    expect(gridCell('Товар', 2)).toHaveTextContent('Молоко');
+    expect(gridCell('Количество', 2)).toHaveTextContent('8');
     expect(button('Сохранить изменения (2)')).toBeEnabled();
   });
 
@@ -313,7 +329,7 @@ describe('MasterFormDataTab', () => {
     });
     expect(screen.getByText('Осталось ошибок валидации: 1')).toBeVisible();
     expect(button('Опубликовать v3')).toBeDisabled();
-    fireEvent.change(cell('Количество'), { target: { value: '12' } });
+    editCell('Количество', '12');
     expect(screen.getByText('Осталось ошибок валидации: 0')).toBeVisible();
     expect(button('Опубликовать v3')).toBeDisabled();
 
@@ -362,7 +378,7 @@ describe('MasterFormDataTab', () => {
       />
     );
     expect(screen.getByText(/Версия v1 заблокирована/)).toBeVisible();
-    expect(screen.getByText('Чай')).toBeVisible();
+    expect(gridCell('Товар')).toHaveTextContent('Чай');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Импорт .xlsx' })).toBeNull();
     expect(button('Экспорт .xlsx')).toBeEnabled();
@@ -393,15 +409,15 @@ describe('MasterFormDataTab', () => {
       </VirtuosoMockContext.Provider>
     );
     expect(
-      await screen.findByRole('textbox', { name: 'Товар, строка 1' })
-    ).toHaveValue('Товар 1');
+      await screen.findByRole('gridcell', { name: 'Товар, строка 1' })
+    ).toHaveTextContent('Товар 1');
     expect(
-      screen.queryByRole('textbox', { name: 'Товар, строка 180' })
+      screen.queryByRole('gridcell', { name: 'Товар, строка 180' })
     ).toBeNull();
     fireEvent.click(button('Только строки с ошибками (1)'));
     expect(
-      await screen.findByRole('textbox', { name: 'Количество, строка 180' })
-    ).toHaveValue('ошибка');
+      await screen.findByRole('gridcell', { name: 'Количество, строка 180' })
+    ).toHaveTextContent('ошибка');
   });
 
   it('retains local edits through a conflict and refreshes only after confirmation', async () => {
@@ -416,11 +432,11 @@ describe('MasterFormDataTab', () => {
     });
     refetch.mockReturnValue({ unwrap: async () => snapshot });
     renderTab();
-    fireEvent.change(cell('Товар'), { target: { value: 'Новый чай' } });
+    editCell('Товар', 'Новый чай');
     fireEvent.click(button('Сохранить изменения (1)'));
 
     expect(await screen.findByText(/Конфликтующие строки: №1/)).toBeVisible();
-    expect(cell('Товар')).toHaveValue('Новый чай');
+    expect(gridCell('Товар')).toHaveTextContent('Новый чай');
     fireEvent.click(button('Обновить данные с сервера'));
     const dialog = screen.getByRole('dialog');
     expect(refetch).not.toHaveBeenCalled();
@@ -428,7 +444,7 @@ describe('MasterFormDataTab', () => {
       within(dialog).getByRole('button', { name: 'Обновить данные с сервера' })
     );
 
-    await waitFor(() => expect(cell('Товар')).toHaveValue('Чай'));
+    await waitFor(() => expect(gridCell('Товар')).toHaveTextContent('Чай'));
     expect(refetch).toHaveBeenCalledOnce();
   });
 
@@ -451,15 +467,15 @@ describe('MasterFormDataTab', () => {
 
     expect(cell('Количество')).toHaveValue('12abc');
     expect(cell('Количество', 2)).toHaveValue('4');
-    expect(button('Сохранить 2 строк')).toBeDisabled();
+    expect(button('Сохранить 2 строки')).toBeDisabled();
     fireEvent.click(button('Только строки с ошибками (1)'));
     expect(
       screen.queryByRole('textbox', { name: 'Количество, строка 2' })
     ).toBeNull();
 
     fireEvent.change(cell('Количество'), { target: { value: '13' } });
-    expect(button('Сохранить 2 строк')).toBeEnabled();
-    fireEvent.click(button('Сохранить 2 строк'));
+    expect(button('Сохранить 2 строки')).toBeEnabled();
+    fireEvent.click(button('Сохранить 2 строки'));
     expect(commitExcel).toHaveBeenCalledWith({
       formId: form.id,
       body: {
@@ -561,11 +577,11 @@ describe('MasterFormDataTab', () => {
       })
       .mockReturnValueOnce({ unwrap: async () => snapshot });
 
-    fireEvent.click(button('Сохранить 1 строк'));
-    await waitFor(() => expect(button('Сохранить 1 строк')).toBeDisabled());
+    fireEvent.click(button('Сохранить 1 строку'));
+    await waitFor(() => expect(button('Сохранить 1 строку')).toBeDisabled());
     expect(cell('Товар')).toHaveAttribute('aria-invalid', 'true');
     fireEvent.change(cell('Товар'), { target: { value: 'Новый товар' } });
-    fireEvent.click(button('Сохранить 1 строк'));
+    fireEvent.click(button('Сохранить 1 строку'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(commitExcel).toHaveBeenCalledTimes(2);
     expect(previewExcel).toHaveBeenCalledOnce();
@@ -681,7 +697,7 @@ describe('MasterFormDataTab', () => {
     refetch.mockReturnValue({ unwrap: async () => snapshot });
 
     renderTab();
-    fireEvent.change(cell('Товар'), { target: { value: 'Улун' } });
+    editCell('Товар', 'Улун');
     fireEvent.click(button('Сохранить изменения (1)'));
     expect(await screen.findByText(/Конфликтующие строки: №1/)).toBeVisible();
 
@@ -707,7 +723,7 @@ describe('MasterFormDataTab', () => {
     fireEvent.click(button('Импорт .xlsx'));
     await upload();
     fireEvent.click(button('Проверить строки'));
-    expect(button('Сохранить 2 строк')).toBeDisabled();
+    expect(button('Сохранить 2 строки')).toBeDisabled();
 
     const firstQty = cell('Количество', 1);
     fireEvent.paste(firstQty, {
@@ -715,6 +731,84 @@ describe('MasterFormDataTab', () => {
     });
     expect(cell('Количество', 1)).toHaveValue('15');
     expect(cell('Количество', 2)).toHaveValue('25');
-    expect(button('Сохранить 2 строк')).toBeEnabled();
+    expect(button('Сохранить 2 строки')).toBeEnabled();
+  });
+
+  it('saves invalid data privately and restores it only for the same revision', async () => {
+    const rendered = renderTab();
+    editCell('Количество', 'ошибка');
+    fireEvent.click(button('В личный черновик'));
+    await screen.findByText('Личный черновик сохранён');
+    expect(patchRows).not.toHaveBeenCalled();
+    const copy = vi.mocked(privateDraft.save).mock.calls[0][1];
+    expect(copy.rows[0].values_by_field_id).toEqual({
+      name: 'Чай',
+      quantity: 'ошибка',
+    });
+    rendered.unmount();
+    vi.mocked(privateDraft.get).mockResolvedValueOnce(copy);
+    const second = renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Продолжить' }));
+    expect(gridCell('Количество')).toHaveTextContent('ошибка');
+    expect(button('Сохранить изменения (1)')).toBeDisabled();
+    second.unmount();
+    vi.mocked(privateDraft.get).mockResolvedValueOnce({
+      ...copy,
+      data_rev: copy.data_rev - 1,
+    });
+    renderTab();
+    await screen.findByText(/Автоматическое восстановление/);
+    expect(screen.queryByRole('button', { name: 'Продолжить' })).toBeNull();
+  });
+
+  it('reverts pasted ranges, repeats them, and replaces visible matches in one action', () => {
+    renderTab();
+    const grid = screen.getByRole('grid');
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => 'Кофе\t41\nМолоко\t8' },
+    });
+    expect(gridCell('Товар', 2)).toHaveTextContent('Молоко');
+    fireEvent.keyDown(grid, { ctrlKey: true, key: 'z' });
+    expect(gridCell('Товар')).toHaveTextContent('Чай');
+    fireEvent.keyDown(grid, { ctrlKey: true, key: 'y' });
+    expect(gridCell('Товар')).toHaveTextContent('Кофе');
+    fireEvent.keyDown(grid, { ctrlKey: true, key: 'f' });
+    fireEvent.change(screen.getByLabelText('Найти'), {
+      target: { value: 'о' },
+    });
+    fireEvent.change(screen.getByLabelText('Заменить на'), {
+      target: { value: '*' },
+    });
+    fireEvent.click(button('Заменить все'));
+    expect(gridCell('Товар')).toHaveTextContent('К*фе');
+    expect(gridCell('Товар', 2)).toHaveTextContent('М*л*к*');
+    fireEvent.click(button('Отменить (Ctrl+Z)'));
+    expect(gridCell('Товар', 2)).toHaveTextContent('Молоко');
+    fireEvent.click(button('Итоги по видимым строкам'));
+    expect(screen.getByText('Σ 49')).toBeVisible();
+  });
+
+  it('commits the cell before Ctrl+S and prevents edits after the lease is lost', async () => {
+    patchRows.mockReturnValue({ unwrap: async () => snapshot });
+    const rendered = renderTab();
+    fireEvent.doubleClick(gridCell('Количество'));
+    const input = cell('Количество');
+    fireEvent.change(input, { target: { value: '230' } });
+    fireEvent.keyDown(input, { ctrlKey: true, key: 's' });
+    await waitFor(() => expect(patchRows).toHaveBeenCalledTimes(1));
+    expect(
+      patchRows.mock.calls[0][0].body.upserts[0].values_by_field_id
+    ).toEqual({ quantity: 230 });
+    rendered.rerender(
+      <MasterFormDataTab
+        details={details}
+        readOnly
+        selectedVersionNumber={null}
+        onSelectVersionNumber={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-readonly', 'true');
+    fireEvent.doubleClick(gridCell('Количество'));
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

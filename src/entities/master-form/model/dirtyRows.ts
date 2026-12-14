@@ -274,3 +274,37 @@ function changedValues(
   }
   return Object.fromEntries(changed);
 }
+
+/** Allocate a whole gap once, including for multi-row insertions near the top. */
+export function insertDraftRows(
+  state: DirtyRowsState,
+  index: number,
+  count: number,
+  values: Record<string, unknown>
+): DirtyRowsState {
+  if (count <= 0) return state;
+  if (count === 1) return insertDraftRow(state, index, values);
+  const at = clampIndex(index, state.rows.length);
+  const next = state.rows[at]?.sort_key;
+  const prev =
+    state.rows[at - 1]?.sort_key ?? (next ?? 0) - (count + 1) * SORT_KEY_STEP;
+  const step = next === undefined ? SORT_KEY_STEP : (next - prev) / (count + 1);
+  const inserted = Array.from({ length: count }, (_, i) => ({
+    ...createDraftRow(values),
+    sort_key: prev + step * (i + 1),
+  }));
+  let rows = [...state.rows.slice(0, at), ...inserted, ...state.rows.slice(at)];
+  if (
+    rows.some(
+      (row, i) =>
+        !Number.isFinite(row.sort_key) ||
+        (i > 0 && row.sort_key <= rows[i - 1].sort_key)
+    )
+  ) {
+    rows = rows.map((row, i) => ({
+      ...row,
+      sort_key: (i + 1) * SORT_KEY_STEP,
+    }));
+  }
+  return replaceDirtyRows(state, rows);
+}
