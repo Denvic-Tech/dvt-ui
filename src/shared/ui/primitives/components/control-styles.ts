@@ -142,5 +142,8 @@ export const mergeSx = (
     return base;
   }
 
-  return Array.isArray(sx) ? [base, ...sx] : [base, sx];
+  // Single-line inputs already combine two base styles. MUI accepts a flat
+  // list when the caller adds field-specific styling, such as a draft highlight.
+  const defaults = Array.isArray(base) ? base : [base];
+  return Array.isArray(sx) ? [...defaults, ...sx] : [...defaults, sx];
 };
