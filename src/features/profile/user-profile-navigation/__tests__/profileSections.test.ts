@@ -26,7 +26,7 @@ describe('features/user-profile-navigation', () => {
     );
     expect(
       resolveProfileEntryPath('superadmin', '/profile/app-settings/runtime')
-    ).toBe('/profile/app-settings/runtime');
+    ).toBe(PROFILE_SECTION_PATHS.preferences);
   });
 
   it('allows public sections for regular users', () => {

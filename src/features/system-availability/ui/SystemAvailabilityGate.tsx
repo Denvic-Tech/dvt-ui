@@ -43,7 +43,7 @@ export const SystemAvailabilityGate = ({
   const { pathname } = useLocation();
   const monitoringProtectedOperation =
     isAuthenticated &&
-    pathname === '/profile/update' &&
+    (pathname === '/profile/update' || pathname === '/settings/maintenance') &&
     window.sessionStorage.getItem(OPERATOR_UPDATE_SESSION_KEY) !== null;
   const reloadTriggeredRef = React.useRef(false);
 

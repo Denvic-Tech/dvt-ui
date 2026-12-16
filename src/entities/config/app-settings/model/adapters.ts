@@ -21,13 +21,6 @@ const OOM_GUARD_NAMESPACE = 'runtime';
 const OOM_GUARD_KEY = 'oom_guard';
 const OOM_GUARD_FULL_KEY = `${OOM_GUARD_NAMESPACE}.${OOM_GUARD_KEY}`;
 
-export const AI_MCP_NAMESPACE = 'ai_mcp';
-// Namespaces without a page of their own: their settings are shown, and saved,
-// on the page of another namespace.
-const HOSTED_NAMESPACES: Readonly<Record<string, string>> = {
-  [AI_MCP_NAMESPACE]: 'runtime',
-};
-
 const OOM_GUARD_MODES = new Set<OomGuardMode>([
   'DISABLED',
   'HOST_PRESSURE',
@@ -550,22 +543,6 @@ export const buildAppSettingsNamespaces = (
     namespaces.set(field.namespace, namespaceEntry);
   });
 
-  Object.entries(HOSTED_NAMESPACES).forEach(([guestId, hostId]) => {
-    const guest = namespaces.get(guestId);
-    const host = namespaces.get(hostId);
-
-    // Without its host the namespace keeps its own page.
-    if (!guest || !host) {
-      return;
-    }
-
-    guest.groups.forEach(group => {
-      const id = `${guestId}:${group.id}`;
-      host.groups.set(id, { ...group, id });
-    });
-    namespaces.delete(guestId);
-  });
-
   return Array.from(namespaces.entries()).map(([id, namespace]) => ({
     id,
     label: namespace.label,
@@ -770,7 +747,7 @@ const buildOomGuardSettingsPayload = (
   };
 };
 
-const normalizeFieldValue = (
+export const normalizeFieldValue = (
   value: unknown,
   field: AppSettingsFieldDescriptor
 ): AppSettingsFormValue => {
@@ -855,7 +832,7 @@ export const validateAppSettingsFormValues = ({
     if (field.kind === 'number') {
       const isEmpty = value === '' || value === undefined;
 
-      if (field.required && isEmpty) {
+      if ((field.required || !field.nullable) && isEmpty) {
         acc[field.key] = `${field.label} обязательно для заполнения.`;
         return acc;
       }
@@ -863,7 +840,15 @@ export const validateAppSettingsFormValues = ({
       if (!isEmpty) {
         const numberValue = Number(value);
 
-        if (Number.isNaN(numberValue)) {
+        if (
+          field.valueType['type'] === 'integer' &&
+          (!Number.isSafeInteger(numberValue) || !/^-?\d+$/.test(String(value)))
+        ) {
+          acc[field.key] = 'Укажите целое число.';
+          return acc;
+        }
+
+        if (!Number.isFinite(numberValue) || String(value).trim() === '') {
           acc[field.key] = `${field.label} должно быть числом.`;
           return acc;
         }

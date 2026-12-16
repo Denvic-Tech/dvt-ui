@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Alert, Box, CircularProgress } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
 import {
   Navigate,
   Route,
@@ -16,21 +16,17 @@ import { McpPanel } from '@/widgets/profile/mcp-panel';
 import { PreferencesPanel } from '@/widgets/profile/preferences-panel';
 import { SchedulePanel } from '@/widgets/profile/schedule-panel';
 import { ServicesStatusPanel } from '@/widgets/profile/services-status-panel';
-import { OperatorUpdatePanel } from '@/widgets/profile/system-update-panel';
 import { ProfileSidebar } from '@/widgets/profile/user-pofile-sidebar';
 
 import {
   canAccessProfilePath,
   DEFAULT_PROFILE_SECTION_PATH,
+  getProfileSectionByPath,
   PROFILE_SECTION_PATHS,
   type ProfileNavigationRole,
   resolveProfileEntryPath,
 } from '@/features/profile/user-profile-navigation';
 
-import {
-  AppSettingsNamespacePanel,
-  useAppSettings,
-} from '@/entities/config/app-settings';
 import { useProfileLastSectionPreference } from '@/entities/ui-preferences';
 import { useCurrentUser } from '@/entities/user';
 
@@ -104,54 +100,35 @@ const ProfileEntryRoute: React.FC<{
   );
 };
 
-const AppSettingsRoute: React.FC = () => {
+const AppSettingsRoute = () => {
   const { namespaceId } = useParams();
-  const { namespaces, definitionsStatus, definitionsError, loadDefinitions } =
-    useAppSettings();
-
-  React.useEffect(() => {
-    if (!namespaceId && definitionsStatus === 'idle') {
-      void loadDefinitions();
-    }
-  }, [definitionsStatus, loadDefinitions, namespaceId]);
-
-  if (!namespaceId) {
-    if (definitionsStatus === 'idle' || definitionsStatus === 'loading') {
-      return <RouteLoadingState />;
-    }
-
-    if (definitionsError) {
-      return (
-        <PageLayout width='narrow'>
-          <Alert severity='error'>{definitionsError.message}</Alert>
-        </PageLayout>
-      );
-    }
-
-    const firstNamespace = namespaces[0];
-
-    if (firstNamespace) {
-      return (
-        <Navigate
-          to={`/profile/app-settings/${encodeURIComponent(firstNamespace.id)}`}
-          replace
-        />
-      );
-    }
-  }
-
-  return <AppSettingsNamespacePanel namespaceId={namespaceId ?? null} />;
+  const { search, hash } = useLocation();
+  const path =
+    namespaceId === 'dcc'
+      ? 'integrations'
+      : namespaceId === 'ai_mcp'
+        ? 'ai'
+        : namespaceId === 'runtime' || namespaceId === 'master_forms'
+          ? 'general'
+          : 'network';
+  return (
+    <Navigate to={{ pathname: '/settings/' + path, search, hash }} replace />
+  );
 };
 
 export default function ProfilePage() {
   const { user: currentUser, loading: currentUserLoading } = useCurrentUser();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const { setLastSectionPath } = useProfileLastSectionPreference();
 
   // Without a loaded user access is unknown, and the redirect to the default
   // tab must not replace the saved one.
   React.useEffect(() => {
-    if (currentUser && canAccessProfilePath(currentUser.role, pathname)) {
+    if (
+      currentUser &&
+      getProfileSectionByPath(pathname) &&
+      canAccessProfilePath(currentUser.role, pathname)
+    ) {
       setLastSectionPath(pathname);
     }
   }, [currentUser, pathname, setLastSectionPath]);
@@ -254,10 +231,7 @@ export default function ProfilePage() {
               </AdminOnlyRoute>
             }
           />
-          <Route
-            path='app-config'
-            element={<Navigate to='/profile/app-settings' replace />}
-          />
+          <Route path='app-config' element={<AppSettingsRoute />} />
           <Route
             path='app-settings'
             element={
@@ -298,7 +272,10 @@ export default function ProfilePage() {
                 allowed={canAccessUpdatePanel}
                 loading={currentUserLoading}
               >
-                <OperatorUpdatePanel currentUser={currentUser} />
+                <Navigate
+                  to={{ pathname: '/settings/maintenance', search, hash }}
+                  replace
+                />
               </AdminOnlyRoute>
             }
           />

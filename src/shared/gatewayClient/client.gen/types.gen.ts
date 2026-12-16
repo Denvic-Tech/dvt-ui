@@ -651,6 +651,18 @@ export type AppSettingDefinitionSchema = {
    * Superadmin Only
    */
   superadmin_only: boolean;
+  /**
+   * Section
+   */
+  section?: string;
+  /**
+   * Unit
+   */
+  unit?: string | null;
+  /**
+   * Keywords
+   */
+  keywords?: Array<string>;
 };
 
 /**
@@ -842,6 +854,12 @@ export type AppSettingsReadSchema = {
  */
 export type AppSettingsRuntimeReadSchema = {
   /**
+   * Max Task Duration Sec
+   *
+   * Maximum task duration in seconds, excluding queue time. Leave empty for no limit. Changes apply to tasks starting after save.
+   */
+  max_task_duration_sec?: number | null;
+  /**
    * DateTime precision in Dask
    */
   datetime_precision?: DateTimePrecision;
@@ -855,6 +873,12 @@ export type AppSettingsRuntimeReadSchema = {
  * AppSettingsRuntimeUpdateSchema
  */
 export type AppSettingsRuntimeUpdateSchema = {
+  /**
+   * Max Task Duration Sec
+   *
+   * Maximum task duration in seconds, excluding queue time. Leave empty for no limit. Changes apply to tasks starting after save.
+   */
+  max_task_duration_sec?: number | null;
   /**
    * DateTime precision in Dask
    */
@@ -4022,6 +4046,43 @@ export type DependentProjectUsageSchema = {
 };
 
 /**
+ * DeploymentConfig
+ */
+export type DeploymentConfig = {
+  network: NetworkSettings;
+  workers: WorkerSettings;
+};
+
+/**
+ * DeploymentState
+ */
+export type DeploymentState = {
+  /**
+   * Revision
+   */
+  revision: string;
+  config: DeploymentConfig;
+  /**
+   * Interfaces
+   */
+  interfaces: Array<HostInterface>;
+  /**
+   * Manager Url
+   */
+  manager_url?: string | null;
+  active?: SettingsOperation | null;
+  /**
+   * History
+   */
+  history?: Array<SettingsOperation>;
+  /**
+   * Blocked Reason
+   */
+  blocked_reason?: string | null;
+  observed?: DeploymentConfig | null;
+};
+
+/**
  * DescriptionTargetSchema
  *
  * Куда пишется описание строки: `project` через PATCH колонок ноды, `global` через PATCH сущности.
@@ -6251,6 +6312,20 @@ export type HttpValidationError = {
    * Detail
    */
   detail?: Array<ValidationError>;
+};
+
+/**
+ * HostInterface
+ */
+export type HostInterface = {
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Address
+   */
+  address: string;
 };
 
 /**
@@ -9301,6 +9376,20 @@ export type MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest = {
 };
 
 /**
+ * NetworkSettings
+ */
+export type NetworkSettings = {
+  /**
+   * Bindings
+   */
+  bindings: Array<ProxyBinding>;
+  /**
+   * Public Urls
+   */
+  public_urls: Array<string>;
+};
+
+/**
  * NoDriverOptions
  */
 export type NoDriverOptions = {
@@ -12347,6 +12436,20 @@ export type ProjectsDeleteSchema = {
 };
 
 /**
+ * ProxyBinding
+ */
+export type ProxyBinding = {
+  /**
+   * Address
+   */
+  address: string;
+  /**
+   * Port
+   */
+  port: number;
+};
+
+/**
  * PublishFormDraftRequest
  */
 export type PublishFormDraftRequest = {
@@ -13942,6 +14045,86 @@ export type ServicesWidgetSchema = {
 };
 
 /**
+ * SettingsChange
+ */
+export type SettingsChange = {
+  /**
+   * Revision
+   */
+  revision: string;
+  network?: NetworkSettings | null;
+  workers?: WorkerSettings | null;
+  /**
+   * Reconcile
+   */
+  reconcile?: boolean;
+};
+
+/**
+ * SettingsOperation
+ */
+export type SettingsOperation = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Group
+   */
+  group: 'workers' | 'network';
+  /**
+   * Stage
+   */
+  stage:
+    | 'waiting'
+    | 'applying'
+    | 'confirming'
+    | 'succeeded'
+    | 'cancelled'
+    | 'rolled_back'
+    | 'failed'
+    | 'recovery_required';
+  /**
+   * Actor
+   */
+  actor: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Deadline
+   */
+  deadline?: string | null;
+  /**
+   * Detail
+   */
+  detail?: string | null;
+  before: DeploymentConfig;
+  after: DeploymentConfig;
+};
+
+/**
+ * SettingsPreview
+ */
+export type SettingsPreview = {
+  before: DeploymentConfig;
+  after: DeploymentConfig;
+  /**
+   * Services
+   */
+  services: Array<string>;
+  /**
+   * Wait For Tasks
+   */
+  wait_for_tasks: boolean;
+  /**
+   * Warnings
+   */
+  warnings?: Array<string>;
+};
+
+/**
  * SetupPairing
  */
 export type SetupPairing = {
@@ -15370,6 +15553,31 @@ export type VersionInfo = {
  * VersionRestoreMode
  */
 export type VersionRestoreMode = 'keep_current_rows' | 'restore_version_rows';
+
+/**
+ * WireModel
+ */
+export type WireModel = {
+  [key: string]: never;
+};
+
+/**
+ * WorkerSettings
+ */
+export type WorkerSettings = {
+  /**
+   * Count
+   */
+  count: number;
+  /**
+   * Cpu Limit
+   */
+  cpu_limit?: number | null;
+  /**
+   * Memory Mib
+   */
+  memory_mib?: number | null;
+};
 
 /**
  * WorkerStatus
@@ -18090,7 +18298,8 @@ export type RegisteredException =
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151
   | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152
-  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153;
+  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153
+  | SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel154;
 
 /**
  * BadPipelineException
@@ -19092,7 +19301,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * TaskExecutionFlowError
+ * WorkerDrainInProgress
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133 =
   {
@@ -19119,7 +19328,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidReconciliationTerminationReason
+ * TaskExecutionFlowError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134 =
   {
@@ -19146,7 +19355,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidPendingExecutionFailureReason
+ * InvalidReconciliationTerminationReason
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135 =
   {
@@ -19173,7 +19382,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * QueueTopicNotFoundException
+ * InvalidPendingExecutionFailureReason
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136 =
   {
@@ -19200,7 +19409,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * QueueTopicAlreadyExistsException
+ * QueueTopicNotFoundException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel137 =
   {
@@ -19227,7 +19436,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormsDomainError
+ * QueueTopicAlreadyExistsException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel138 =
   {
@@ -19254,7 +19463,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormNotFoundError
+ * MasterFormsDomainError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel139 =
   {
@@ -19308,7 +19517,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormAccessDeniedError
+ * MasterFormNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel140 =
   {
@@ -19335,7 +19544,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormDuplicateNameError
+ * MasterFormAccessDeniedError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel141 =
   {
@@ -19362,7 +19571,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormVersionNotFoundError
+ * MasterFormDuplicateNameError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel142 =
   {
@@ -19389,7 +19598,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormDuplicateTagError
+ * MasterFormVersionNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel143 =
   {
@@ -19416,7 +19625,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormSchemaInvalidError
+ * MasterFormDuplicateTagError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel144 =
   {
@@ -19443,7 +19652,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormRowValidationError
+ * MasterFormSchemaInvalidError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel145 =
   {
@@ -19470,7 +19679,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormConcurrencyConflictError
+ * MasterFormRowValidationError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel146 =
   {
@@ -19497,7 +19706,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormDraftStateError
+ * MasterFormConcurrencyConflictError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel147 =
   {
@@ -19524,7 +19733,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormInUseError
+ * MasterFormDraftStateError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel148 =
   {
@@ -19551,7 +19760,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormLimitExceededError
+ * MasterFormInUseError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel149 =
   {
@@ -19605,7 +19814,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormExcelInvalidError
+ * MasterFormLimitExceededError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel150 =
   {
@@ -19632,7 +19841,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormInvalidNameError
+ * MasterFormExcelInvalidError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel151 =
   {
@@ -19659,7 +19868,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormRowPositionError
+ * MasterFormInvalidNameError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel152 =
   {
@@ -19686,9 +19895,36 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * MasterFormBusyError
+ * MasterFormRowPositionError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel153 =
+  {
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Code
+     */
+    code?: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Category
+     */
+    category?: string;
+    /**
+     * Type
+     */
+    type?: string;
+  };
+
+/**
+ * MasterFormBusyError
+ */
+export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel154 =
   {
     /**
      * Name
@@ -22482,6 +22718,13 @@ export type SetupPairingWritable = {
 };
 
 /**
+ * WireModel
+ */
+export type WireModelWritable = {
+  [key: string]: never;
+};
+
+/**
  * ApiTokenEmptyData
  */
 export type ApiTokenEmptyDataWritable = {
@@ -23132,6 +23375,123 @@ export type GetUpdateDiagnosticsUpdateOperationsOperationIdDiagnosticsGetRespons
 
 export type GetUpdateDiagnosticsUpdateOperationsOperationIdDiagnosticsGetResponse =
   GetUpdateDiagnosticsUpdateOperationsOperationIdDiagnosticsGetResponses[keyof GetUpdateDiagnosticsUpdateOperationsOperationIdDiagnosticsGetResponses];
+
+export type GetDeploymentSettingsInstallationSettingsGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/installation/settings';
+};
+
+export type GetDeploymentSettingsInstallationSettingsGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: DeploymentState;
+};
+
+export type GetDeploymentSettingsInstallationSettingsGetResponse =
+  GetDeploymentSettingsInstallationSettingsGetResponses[keyof GetDeploymentSettingsInstallationSettingsGetResponses];
+
+export type PreviewDeploymentSettingsInstallationSettingsPreviewPostData = {
+  body: SettingsChange;
+  path?: never;
+  query?: never;
+  url: '/installation/settings/preview';
+};
+
+export type PreviewDeploymentSettingsInstallationSettingsPreviewPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewDeploymentSettingsInstallationSettingsPreviewPostError =
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostErrors[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostErrors];
+
+export type PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: SettingsPreview;
+  };
+
+export type PreviewDeploymentSettingsInstallationSettingsPreviewPostResponse =
+  PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses[keyof PreviewDeploymentSettingsInstallationSettingsPreviewPostResponses];
+
+export type ApplyDeploymentSettingsInstallationSettingsApplyPostData = {
+  body: SettingsChange;
+  headers: {
+    /**
+     * Idempotency-Key
+     */
+    'Idempotency-Key': string;
+  };
+  path?: never;
+  query?: never;
+  url: '/installation/settings/apply';
+};
+
+export type ApplyDeploymentSettingsInstallationSettingsApplyPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApplyDeploymentSettingsInstallationSettingsApplyPostError =
+  ApplyDeploymentSettingsInstallationSettingsApplyPostErrors[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostErrors];
+
+export type ApplyDeploymentSettingsInstallationSettingsApplyPostResponses = {
+  /**
+   * Successful Response
+   */
+  202: SettingsOperation;
+};
+
+export type ApplyDeploymentSettingsInstallationSettingsApplyPostResponse =
+  ApplyDeploymentSettingsInstallationSettingsApplyPostResponses[keyof ApplyDeploymentSettingsInstallationSettingsApplyPostResponses];
+
+export type DeploymentSettingsActionInstallationSettingsOperationIdActionPostData =
+  {
+    body: WireModelWritable;
+    path: {
+      /**
+       * Operation Id
+       */
+      operation_id: string;
+      /**
+       * Action
+       */
+      action: 'confirm' | 'cancel' | 'rollback';
+    };
+    query?: never;
+    url: '/installation/settings/{operation_id}/{action}';
+  };
+
+export type DeploymentSettingsActionInstallationSettingsOperationIdActionPostErrors =
+  {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type DeploymentSettingsActionInstallationSettingsOperationIdActionPostError =
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostErrors[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostErrors];
+
+export type DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: SettingsOperation;
+  };
+
+export type DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponse =
+  DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses[keyof DeploymentSettingsActionInstallationSettingsOperationIdActionPostResponses];
 
 export type GetNodeDefinitionsNodesGetData = {
   body?: never;
@@ -29749,6 +30109,25 @@ export type UpsertAppSettingsAppSettingsPostResponses = {
 
 export type UpsertAppSettingsAppSettingsPostResponse =
   UpsertAppSettingsAppSettingsPostResponses[keyof UpsertAppSettingsAppSettingsPostResponses];
+
+export type GetAppSettingsHistoryAppSettingsHistoryGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/app-settings/history';
+};
+
+export type GetAppSettingsHistoryAppSettingsHistoryGetResponses = {
+  /**
+   * Response Get App Settings History App Settings History Get
+   *
+   * Successful Response
+   */
+  200: Array<AppSettingHistoryItemSchema>;
+};
+
+export type GetAppSettingsHistoryAppSettingsHistoryGetResponse =
+  GetAppSettingsHistoryAppSettingsHistoryGetResponses[keyof GetAppSettingsHistoryAppSettingsHistoryGetResponses];
 
 export type GetAppSettingHistoryAppSettingsKeyHistoryGetData = {
   body?: never;

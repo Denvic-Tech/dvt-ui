@@ -2,6 +2,7 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { Badge as MuiBadge, Box, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation, useMatch } from 'react-router-dom';
 
@@ -12,6 +13,7 @@ import { useBuildVersion } from '@/features/profile/build-version-info';
 import { UserMenu } from '@/features/profile/user-menu';
 
 import { useTaskExecutionStatus } from '@/entities/project/task-execution-status';
+import { normalizeRole, useCurrentUser } from '@/entities/user';
 
 import { TaskExecutionStatus } from '@/shared/gatewayClient';
 import { Button, IconButton, Panel, Tooltip } from '@/shared/ui/primitives';
@@ -42,6 +44,23 @@ import {
   projectStatusContentSx,
   projectStatusLabelSx,
 } from './styles';
+
+function SettingsLink() {
+  const { user } = useCurrentUser();
+  if (normalizeRole(user?.role) !== 'superadmin') return null;
+  return (
+    <Button
+      component={RouterLink as React.ElementType}
+      {...({ to: '/settings' } as { to: string })}
+      variant='outline'
+      size='xs'
+      startIcon={<SettingsOutlinedIcon />}
+      sx={breadcrumbButtonSx}
+    >
+      Настройки
+    </Button>
+  );
+}
 
 export const MenuAppBar = () => {
   const location = useLocation();
@@ -258,6 +277,7 @@ export const MenuAppBar = () => {
         </Box>
 
         <Box sx={headerActionsSx}>
+          <SettingsLink />
           <IconButton
             size='sm'
             onClick={() => setIsNotificationOpen(true)}

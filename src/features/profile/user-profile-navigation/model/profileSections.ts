@@ -2,7 +2,6 @@ import {
   IconActivity,
   IconAdjustmentsHorizontal,
   IconCalendarTime,
-  IconCircleArrowUp,
   IconKey,
   IconLayoutSidebar,
   IconPlugConnected,
@@ -13,7 +12,7 @@ import {
 import {
   type ProfileSectionConfig,
   type ProfileSectionGroupConfig,
-} from './types.ts';
+} from './types';
 
 export const PROFILE_SECTION_PATHS = {
   schedule: '/profile/schedule',
@@ -39,10 +38,6 @@ export const profileSectionGroups = [
   {
     id: 'admin',
     label: 'Администрирование',
-  },
-  {
-    id: 'settings',
-    label: 'Настройки',
   },
   {
     id: 'system',
@@ -101,13 +96,6 @@ export const profileSections = [
     to: PROFILE_SECTION_PATHS.extensions,
     label: 'Extensions',
     icon: IconPuzzle,
-    group: 'system',
-    require_roles: ['superadmin'],
-  },
-  {
-    to: PROFILE_SECTION_PATHS.update,
-    label: 'Update',
-    icon: IconCircleArrowUp,
     group: 'system',
     require_roles: ['superadmin'],
   },

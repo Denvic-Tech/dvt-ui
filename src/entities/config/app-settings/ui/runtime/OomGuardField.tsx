@@ -1,28 +1,14 @@
-import * as React from 'react';
-import type { SxProps, Theme } from '@mui/material/styles';
-
-import { SingleOptionDropdownSelect } from '@/shared/ui/select';
-
-import {
-  normalizeOomGuardSettingsFormValue,
-  validateOomGuardSettingsFormValue,
-} from '../../model/adapters';
+import { validateOomGuardSettingsFormValue } from '../../model/adapters';
 import type {
-  AppSettingsFieldDescriptor,
-  AppSettingsFormValues,
   AppSettingsNumericFormValue,
   OomGuardSettingsFormValue,
 } from '../../model/types';
-import { SettingsSaveRow } from '../settings-form/SettingsSaveRow';
 import {
   SettingsFieldError,
-  SettingsForm,
   SettingsInput,
   SettingsInputBox,
 } from '../settings-form/styles';
 
-import { hasAiMcpSection, isAiMcpField } from './aiMcpFields';
-import { AiMcpSection } from './AiMcpSection';
 import {
   applyOomGuardMode,
   applyOomGuardWorkerThresholdType,
@@ -38,10 +24,6 @@ import {
   RuntimeRadioName,
   RuntimeRadioOption,
   RuntimeRadioText,
-  RuntimeSectionControl,
-  RuntimeSectionDescription,
-  RuntimeSectionDivider,
-  RuntimeSectionTitle,
   RuntimeThreshold,
   RuntimeThresholdHint,
   RuntimeThresholdInputBoxSx,
@@ -51,36 +33,9 @@ import {
   RuntimeUnitSegments,
 } from './styles';
 
-// Titles of the known runtime fields; others keep the definitions' copy.
-const RUNTIME_FIELD_COPY: Record<
-  string,
-  { label: string; description: string }
-> = {
-  'runtime.datetime_precision': {
-    label: 'Точность даты и времени',
-    description:
-      'Точность представления даты и времени при обработке данных в Dask.',
-  },
-  'runtime.oom_guard': {
-    label: 'Защита от нехватки памяти',
-    description: 'Управление защитой задач и воркеров при нехватке памяти.',
-  },
-};
-
-// The same select as on the «Интерфейс» tab.
-const SELECT_WIDTH = 240;
-const selectFieldSx = { width: SELECT_WIDTH, minWidth: 0 };
-const selectTextFieldSx = { minHeight: 38, borderRadius: '9px' };
-const selectOptionTextSx: SxProps<Theme> = theme => ({
-  fontFamily: theme.typography.fontFamily,
-  fontSize: 13,
-  fontWeight: 400,
-  color: 'text.primary',
-});
-
 const THRESHOLD_HINTS = {
-  host: 'Порог общей памяти — % от memory limit host/container.',
-  workerPercent: 'Порог памяти воркера — % от его memory limit.',
+  host: 'Порог общей памяти — % от лимита хоста или контейнера.',
+  workerPercent: 'Порог памяти воркера — % от лимита памяти.',
   workerMb: 'Абсолютный лимит памяти воркера в мегабайтах.',
 };
 
@@ -133,7 +88,7 @@ type OomGuardFieldProps = {
   onChange: (value: OomGuardSettingsFormValue) => void;
 };
 
-const OomGuardField = ({
+export const OomGuardField = ({
   value,
   error,
   disabled,
@@ -281,145 +236,5 @@ const OomGuardField = ({
       </RuntimeRadioList>
       {error ? <SettingsFieldError>{error}</SettingsFieldError> : null}
     </>
-  );
-};
-
-type SelectFieldProps = {
-  field: AppSettingsFieldDescriptor;
-  value: AppSettingsFormValues[string];
-  error?: string | undefined;
-  label: string;
-  onChange: (value: string) => void;
-};
-
-const SelectField = ({
-  field,
-  value,
-  error,
-  label,
-  onChange,
-}: SelectFieldProps) => {
-  const options = React.useMemo(
-    () => [
-      ...(field.nullable || !field.required
-        ? [{ value: '', label: 'Не задано' }]
-        : []),
-      ...field.enumOptions.map(option => ({
-        value: option.value,
-        label: option.label,
-      })),
-    ],
-    [field]
-  );
-  const textValue =
-    typeof value === 'string' || typeof value === 'number' ? value : '';
-
-  return (
-    <>
-      <SingleOptionDropdownSelect
-        ariaLabel={label}
-        value={String(textValue)}
-        options={options}
-        disabled={!field.runtimeEditable}
-        error={Boolean(error)}
-        placeholder='Выберите значение'
-        popperMinWidth={SELECT_WIDTH}
-        sx={selectFieldSx}
-        textFieldSx={selectTextFieldSx}
-        optionTextSx={selectOptionTextSx}
-        onChange={onChange}
-      />
-      {error ? <SettingsFieldError>{error}</SettingsFieldError> : null}
-    </>
-  );
-};
-
-type RuntimeSettingsFormProps = {
-  fields: AppSettingsFieldDescriptor[];
-  values: AppSettingsFormValues;
-  errors: Partial<Record<string, string>>;
-  onChange: (
-    field: AppSettingsFieldDescriptor,
-    value: AppSettingsFormValues[string]
-  ) => void;
-  // The values differ from the loaded ones.
-  isDirty: boolean;
-  isSaving: boolean;
-  showSaved: boolean;
-};
-
-// Settings one under another with a divider between them, save below.
-export const RuntimeSettingsForm = ({
-  fields,
-  values,
-  errors,
-  onChange,
-  isDirty,
-  isSaving,
-  showSaved,
-}: RuntimeSettingsFormProps) => {
-  // The MCP settings come from their own namespace and have their own section.
-  const runtimeFields = fields.filter(field => !isAiMcpField(field));
-
-  return (
-    <SettingsForm spacing={28}>
-      {runtimeFields.map((field, index) => {
-        const copy = RUNTIME_FIELD_COPY[field.key];
-        const label = copy?.label ?? field.label;
-        const description = copy?.description ?? field.description;
-
-        return (
-          <React.Fragment key={field.key}>
-            {index > 0 ? <RuntimeSectionDivider /> : null}
-            <section aria-label={label}>
-              <RuntimeSectionTitle>{label}</RuntimeSectionTitle>
-              {description ? (
-                <RuntimeSectionDescription>
-                  {description}
-                </RuntimeSectionDescription>
-              ) : null}
-              <RuntimeSectionControl>
-                {field.kind === 'oom_guard' ? (
-                  <OomGuardField
-                    value={normalizeOomGuardSettingsFormValue(
-                      values[field.key]
-                    )}
-                    error={errors[field.key]}
-                    disabled={!field.runtimeEditable}
-                    onChange={value => onChange(field, value)}
-                  />
-                ) : field.kind === 'select' ? (
-                  <SelectField
-                    field={field}
-                    value={values[field.key]}
-                    error={errors[field.key]}
-                    label={label}
-                    onChange={value => onChange(field, value)}
-                  />
-                ) : null}
-              </RuntimeSectionControl>
-            </section>
-          </React.Fragment>
-        );
-      })}
-
-      {hasAiMcpSection(fields) ? (
-        <>
-          {runtimeFields.length > 0 ? <RuntimeSectionDivider /> : null}
-          <AiMcpSection
-            fields={fields}
-            values={values}
-            errors={errors}
-            onChange={onChange}
-          />
-        </>
-      ) : null}
-
-      <SettingsSaveRow
-        isDirty={isDirty}
-        isSaving={isSaving}
-        showSaved={showSaved}
-      />
-    </SettingsForm>
   );
 };

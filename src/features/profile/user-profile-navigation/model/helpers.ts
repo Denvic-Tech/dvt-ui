@@ -61,6 +61,7 @@ export const canAccessProfilePath = (
   path: string
 ): boolean => {
   if (
+    path === PROFILE_SECTION_PATHS.update ||
     path === PROFILE_SECTION_PATHS.appSettings ||
     path.startsWith(`${PROFILE_SECTION_PATHS.appSettings}/`) ||
     path === '/profile/app-config'
@@ -76,6 +77,8 @@ export const resolveProfileEntryPath = (
   role: ProfileNavigationRole,
   lastSectionPath: string | null
 ): string =>
-  lastSectionPath != null && canAccessProfilePath(role, lastSectionPath)
+  lastSectionPath != null &&
+  getProfileSectionByPath(lastSectionPath) &&
+  canAccessProfilePath(role, lastSectionPath)
     ? lastSectionPath
     : DEFAULT_PROFILE_SECTION_PATH;

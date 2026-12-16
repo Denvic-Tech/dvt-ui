@@ -50,19 +50,22 @@ describe('SystemAvailabilityGate protected operation', () => {
     sessionStorage.clear();
   });
 
-  it('keeps the authorized update route mounted for the pinned ID', () => {
-    sessionStorage.setItem(
-      OPERATOR_UPDATE_SESSION_KEY,
-      '97f89dfa-1a89-4783-86a6-6d173dc4b5d4'
-    );
+  it.each(['/profile/update', '/settings/maintenance'])(
+    'keeps %s mounted for the pinned ID',
+    path => {
+      sessionStorage.setItem(
+        OPERATOR_UPDATE_SESSION_KEY,
+        '97f89dfa-1a89-4783-86a6-6d173dc4b5d4'
+      );
 
-    renderGate('/profile/update');
+      renderGate(path);
 
-    expect(
-      screen.getByText('Защищённый журнал обновления')
-    ).toBeInTheDocument();
-    expect(screen.queryByText('Окно обслуживания')).not.toBeInTheDocument();
-  });
+      expect(
+        screen.getByText('Защищённый журнал обновления')
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Окно обслуживания')).not.toBeInTheDocument();
+    }
+  );
 
   it.each([
     ['/profile/update', false, true],

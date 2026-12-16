@@ -11,6 +11,7 @@ import {
   IconKey,
   IconLayoutSidebar,
   IconPuzzle,
+  IconSettings,
   IconTable,
   IconUsers,
 } from '@tabler/icons-react';
@@ -107,6 +108,14 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     roles: SUPERADMINS,
   },
   {
+    id: 'settings',
+    label: 'Настройки',
+    group: 'Система',
+    icon: IconSettings,
+    to: '/settings',
+    roles: SUPERADMINS,
+  },
+  {
     id: 'extensions',
     label: 'Расширения',
     group: 'Система',
@@ -119,7 +128,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     label: 'Обновление',
     group: 'Система',
     icon: IconCircleArrowUp,
-    to: PROFILE_SECTION_PATHS.update,
+    to: '/settings/maintenance',
     roles: SUPERADMINS,
   },
   {
