@@ -5,14 +5,24 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
 import { useAlert } from '@/app/notifications/hooks/useAlert';
 
-import { useCurrentProject } from '@/entities/project/projects';
+import {
+  type ProjectShuffleMethod,
+  useCurrentProject,
+} from '@/entities/project/projects';
+
+import {
+  type SingleOptionDropdownOption,
+  SingleOptionDropdownSelect,
+} from '@/shared/ui/select';
 
 import {
   DisabledOverlay,
   EmptyState,
   FieldError,
+  FieldGroup,
   FieldHint,
   FieldLabel,
+  FieldWarning,
   HeaderTitle,
   SaveButton,
   SaveSpinner,
@@ -31,21 +41,53 @@ import {
   ValidationBanner,
 } from './styles';
 
+/** '' в форме соответствует null в API — значение установки по умолчанию. */
+type ShuffleMethodValue = ProjectShuffleMethod | '';
+
+const SHUFFLE_METHOD_OPTIONS: SingleOptionDropdownOption[] = [
+  { value: '', label: 'По умолчанию' },
+  { value: 'disk', label: 'disk' },
+  { value: 'tasks', label: 'tasks' },
+];
+
+const shuffleTriggerSx = {
+  minHeight: 34,
+  borderRadius: '8px',
+  bgcolor: '#ffffff',
+};
+
+const shuffleOptionTextSx = { fontFamily: 'inherit' };
+
+const toShuffleMethodValue = (
+  value: ProjectShuffleMethod | null | undefined
+): ShuffleMethodValue => value ?? '';
+
+const isShuffleMethodValue = (value: string): value is ShuffleMethodValue =>
+  value === '' || value === 'disk' || value === 'tasks';
+
 export const ProjectSettings: React.FC = () => {
   const { currentProject, updateProjectSettings } = useCurrentProject();
   const { showNotification } = useAlert();
 
-  const [formState, setFormState] = useState({
+  const [formState, setFormState] = useState<{
+    name: string;
+    store_enabled: boolean;
+    ttl_time: number;
+    /** null — поле пустое, используется значение по умолчанию. */
+    workers_count: number | null;
+    shuffle_method: ShuffleMethodValue;
+  }>({
     name: '',
     store_enabled: false,
     ttl_time: 0,
-    workers_count: 0,
+    workers_count: null,
+    shuffle_method: '',
   });
 
   const [hasChanges, setHasChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [ttlInput, setTtlInput] = useState('0');
-  const [workersInput, setWorkersInput] = useState('0');
+  const [workersInput, setWorkersInput] = useState('');
   const [errors, setErrors] = useState<{
     name?: string;
     ttl_time?: string;
@@ -58,11 +100,16 @@ export const ProjectSettings: React.FC = () => {
         name: currentProject.name ?? '',
         store_enabled: currentProject.store_enabled ?? false,
         ttl_time: currentProject.ttl_time ?? 0,
-        workers_count: currentProject.workers_count ?? 0,
+        workers_count: currentProject.workers_count ?? null,
+        shuffle_method: toShuffleMethodValue(currentProject.shuffle_method),
       });
       setHasChanges(false);
       setTtlInput(String(currentProject.ttl_time ?? 0));
-      setWorkersInput(String(currentProject.workers_count ?? 0));
+      setWorkersInput(
+        currentProject.workers_count == null
+          ? ''
+          : String(currentProject.workers_count)
+      );
       setErrors({});
     }
   }, [currentProject]);
@@ -87,7 +134,7 @@ export const ProjectSettings: React.FC = () => {
 
   const validateField = (
     field: string,
-    value: number,
+    value: number | null,
     rawValue?: string
   ): boolean => {
     const inputValue = rawValue?.trim() ?? '';
@@ -101,7 +148,7 @@ export const ProjectSettings: React.FC = () => {
         setErrors(prev => ({ ...prev, ttl_time: 'Pole obyazatelno' }));
         return false;
       }
-      if (value < 0) {
+      if (value !== null && value < 0) {
         setErrors(prev => ({
           ...prev,
           ttl_time: 'Значение должно быть 0 или больше',
@@ -115,12 +162,10 @@ export const ProjectSettings: React.FC = () => {
     if (field === 'workers_count') {
       const workersValue =
         inputValue.length > 0 ? inputValue : workersInput.trim();
-      if (workersValue.length === 0) {
-        setErrors(prev => ({
-          ...prev,
-          workers_count: 'Значение должно быть 1 или больше',
-        }));
-        return false;
+      // Пустое поле допустимо: отправляем null и берём значение по умолчанию.
+      if (value === null || workersValue.length === 0) {
+        clearError('workers_count');
+        return true;
       }
       if (value < 1) {
         setErrors(prev => ({
@@ -153,10 +198,8 @@ export const ProjectSettings: React.FC = () => {
       if (field === 'workers_count') {
         if (value === '') {
           setWorkersInput('');
-          setErrors(prev => ({
-            ...prev,
-            workers_count: 'Поле обязательно',
-          }));
+          setFormState(prev => ({ ...prev, workers_count: null }));
+          clearError('workers_count');
           setHasChanges(true);
           return;
         }
@@ -215,10 +258,7 @@ export const ProjectSettings: React.FC = () => {
     }
 
     if (field === 'workers_count' && value === '') {
-      setErrors(prev => ({
-        ...prev,
-        workers_count: 'Поле обязательно',
-      }));
+      clearError('workers_count');
       return;
     }
 
@@ -253,13 +293,13 @@ export const ProjectSettings: React.FC = () => {
     setIsSaving(true);
 
     try {
-      const result = await updateProjectSettings(
-        currentProject.id,
-        formState.name,
-        formState.store_enabled,
-        formState.store_enabled ? formState.ttl_time : 0,
-        formState.workers_count
-      );
+      const result = await updateProjectSettings(currentProject.id, {
+        name: formState.name,
+        store_enabled: formState.store_enabled,
+        ttl_time: formState.store_enabled ? formState.ttl_time : 0,
+        workers_count: formState.workers_count,
+        shuffle_method: formState.shuffle_method || null,
+      });
 
       if (result.meta.requestStatus === 'fulfilled') {
         setHasChanges(false);
@@ -301,7 +341,9 @@ export const ProjectSettings: React.FC = () => {
       ((currentProject.store_enabled ?? false)
         ? (currentProject.ttl_time ?? 0)
         : 0) &&
-    formState.workers_count === (currentProject.workers_count ?? 0);
+    formState.workers_count === (currentProject.workers_count ?? null) &&
+    formState.shuffle_method ===
+      toShuffleMethodValue(currentProject.shuffle_method);
 
   const isSaveDisabled =
     !hasChanges ||
@@ -406,7 +448,7 @@ export const ProjectSettings: React.FC = () => {
             <SectionTitle>Производительность</SectionTitle>
           </SectionHeader>
 
-          <div>
+          <FieldGroup>
             <FieldLabel>Количество потоков</FieldLabel>
             <StyledInput
               type='number'
@@ -414,6 +456,7 @@ export const ProjectSettings: React.FC = () => {
               value={workersInput}
               onChange={e => handleChange('workers_count', e.target.value)}
               onBlur={e => handleInputBlur('workers_count', e.target.value)}
+              placeholder='По умолчанию'
               min={1}
               step={1}
               pattern='\\d*'
@@ -422,9 +465,41 @@ export const ProjectSettings: React.FC = () => {
             {errors.workers_count ? (
               <FieldError>{errors.workers_count}</FieldError>
             ) : (
-              <FieldHint>1 или больше потоков</FieldHint>
+              <FieldHint>
+                1 или больше. Оставьте пустым, чтобы использовать значение по
+                умолчанию.
+              </FieldHint>
             )}
-          </div>
+          </FieldGroup>
+
+          <FieldGroup>
+            <FieldLabel>Метод shuffle</FieldLabel>
+            <SingleOptionDropdownSelect
+              ariaLabel='Метод shuffle'
+              value={formState.shuffle_method}
+              options={SHUFFLE_METHOD_OPTIONS}
+              popperMinWidth={0}
+              textFieldSx={shuffleTriggerSx}
+              optionTextSx={shuffleOptionTextSx}
+              onChange={value => {
+                if (isShuffleMethodValue(value)) {
+                  handleChange('shuffle_method', value);
+                }
+              }}
+            />
+            <FieldHint>
+              Как перераспределяются данные при join, сортировке и set_index.
+              tasks работает в несколько раз быстрее disk, но расходует память
+              воркера. «По умолчанию» — значение установки (обычно disk).
+            </FieldHint>
+            {formState.shuffle_method === 'tasks' && (
+              <FieldWarning role='note'>
+                Выбирайте tasks, если данные одной такой операции занимают не
+                больше ~половины памяти воркера. Если памяти не хватит,
+                выполнение прервётся без сообщения об ошибке.
+              </FieldWarning>
+            )}
+          </FieldGroup>
         </Section>
 
         {(errors.ttl_time || errors.workers_count) && (
