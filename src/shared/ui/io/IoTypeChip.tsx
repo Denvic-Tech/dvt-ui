@@ -60,7 +60,9 @@ const getIoIcon = (io: Io): React.ReactElement => {
     case 'KAFKA_CONNECTION':
     case 'KAFKA_CONNECTION_ID':
     case 'ICEBERG_CONNECTION':
+    case 'ONE_C_CONNECTION':
     case 'ICEBERG_CONNECTION_ID':
+    case 'ONE_C_CONNECTION_ID':
       return <BsBox />;
     case 'UNKNOWN':
     case '*':

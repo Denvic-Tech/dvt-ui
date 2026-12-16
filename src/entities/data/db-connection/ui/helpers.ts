@@ -46,12 +46,14 @@ const CONNECTION_TYPE_LABELS: Record<string, string> = {
   oracle: 'OracleDB',
   custom: 'Custom SQL',
   kafka: 'Kafka',
+  one_c_odata: '1С OData',
   s3: 'S3',
   ftp: 'FTP',
   sftp: 'SFTP',
 };
 
 const CONNECTION_KIND_LABELS: Record<string, string> = {
+  one_c: '1С',
   sql: 'Базы данных',
   database: 'Базы данных',
   databases: 'Базы данных',

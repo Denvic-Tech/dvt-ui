@@ -968,6 +968,8 @@ export const zIo = z.enum([
   'KAFKA_CONNECTION_ID',
   'ICEBERG_CONNECTION',
   'ICEBERG_CONNECTION_ID',
+  'ONE_C_CONNECTION',
+  'ONE_C_CONNECTION_ID',
   'DATETIME',
   'TIMEDELTA',
   'OBJECT',
@@ -3229,6 +3231,7 @@ export const zExtensionManifestBackendSchema = z.object({
   nodes_dir: z.optional(z.union([z.string(), z.null()])),
   gateway_entrypoint: z.optional(z.union([z.string(), z.null()])),
   migrations_dir: z.optional(z.union([z.string(), z.null()])),
+  connection_types: z.optional(z.array(z.string())),
 });
 
 export type ExtensionManifestBackendSchemaZodType = z.infer<
@@ -5634,6 +5637,100 @@ export const zNodeFileInputResponse = z.object({
 
 export type NodeFileInputResponseZodType = z.infer<
   typeof zNodeFileInputResponse
+>;
+
+/**
+ * OneCProperties
+ */
+export const zOneCProperties = z.object({
+  url: z.string().max(2048),
+});
+
+export type OneCPropertiesZodType = z.infer<typeof zOneCProperties>;
+
+/**
+ * OneCSecrets
+ */
+export const zOneCSecrets = z.object({
+  login: z.string().min(1),
+  password: z.string().min(1),
+});
+
+export type OneCSecretsZodType = z.infer<typeof zOneCSecrets>;
+
+/**
+ * One_c_odataOne_cNoDriverConnectionCreateRequest
+ */
+export const zOneCOdataOneCNoDriverConnectionCreateRequest = z.object({
+  name: z.string(),
+  kind: z.literal('one_c'),
+  type: z.literal('one_c_odata'),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: zOneCProperties,
+  secrets: z.optional(zOneCSecrets),
+  labels: z.optional(z.record(z.string(), z.string())),
+  metadata: z.optional(z.record(z.string(), z.unknown())),
+  user_id: z.optional(z.union([z.string(), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type OneCOdataOneCNoDriverConnectionCreateRequestZodType = z.infer<
+  typeof zOneCOdataOneCNoDriverConnectionCreateRequest
+>;
+
+/**
+ * One_c_odataOne_cNoDriverConnectionReadResponse
+ */
+export const zOneCOdataOneCNoDriverConnectionReadResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.literal('one_c'),
+  type: z.literal('one_c_odata'),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: zOneCProperties,
+  labels: z.optional(z.record(z.string(), z.string())),
+  metadata: z.optional(z.record(z.string(), z.unknown())),
+  created_at: z.iso.datetime({
+    offset: true,
+  }),
+  updated_at: z.iso.datetime({
+    offset: true,
+  }),
+  deleted_at: z.optional(
+    z.union([
+      z.iso.datetime({
+        offset: true,
+      }),
+      z.null(),
+    ])
+  ),
+  user_id: z.union([z.string(), z.null()]),
+  organization_id: z.union([z.string(), z.null()]),
+});
+
+export type OneCOdataOneCNoDriverConnectionReadResponseZodType = z.infer<
+  typeof zOneCOdataOneCNoDriverConnectionReadResponse
+>;
+
+/**
+ * One_c_odataOne_cNoDriverConnectionUpdateRequest
+ */
+export const zOneCOdataOneCNoDriverConnectionUpdateRequest = z.object({
+  name: z.optional(z.union([z.string(), z.null()])),
+  driver: z.optional(z.null()),
+  driver_options: z.optional(z.null()),
+  properties: z.optional(z.union([zOneCProperties, z.null()])),
+  secrets: z.optional(z.union([zOneCSecrets, z.null()])),
+  labels: z.optional(z.union([z.record(z.string(), z.string()), z.null()])),
+  metadata: z.optional(z.union([z.record(z.string(), z.unknown()), z.null()])),
+  user_id: z.optional(z.union([z.string(), z.null()])),
+  organization_id: z.optional(z.union([z.string(), z.null()])),
+});
+
+export type OneCOdataOneCNoDriverConnectionUpdateRequestZodType = z.infer<
+  typeof zOneCOdataOneCNoDriverConnectionUpdateRequest
 >;
 
 /**
@@ -8758,6 +8855,19 @@ export const zKafkaMetadata = z.object({
 export type KafkaMetadataZodType = z.infer<typeof zKafkaMetadata>;
 
 /**
+ * OneCMetadata
+ */
+export const zOneCMetadata = z.object({
+  type: z.optional(z.literal('ONE_C')).default('ONE_C'),
+  connection_id: z.string(),
+  connection_revision: z.string(),
+  connection_type: z.literal('one_c_odata'),
+  name: z.string(),
+});
+
+export type OneCMetadataZodType = z.infer<typeof zOneCMetadata>;
+
+/**
  * SeriesMetadata
  */
 export const zSeriesMetadata = z.object({
@@ -9169,6 +9279,11 @@ export const zNodeMetadataEvent = z.object({
           .and(zKafkaMetadata),
         z
           .object({
+            type: z.literal('ONE_C'),
+          })
+          .and(zOneCMetadata),
+        z
+          .object({
             type: z.literal('SERIES'),
           })
           .and(zSeriesMetadata),
@@ -9342,6 +9457,11 @@ export const zMetadata = z.union([
     .and(zKafkaMetadata),
   z
     .object({
+      type: z.literal('ONE_C'),
+    })
+    .and(zOneCMetadata),
+  z
+    .object({
       type: z.literal('SERIES'),
     })
     .and(zSeriesMetadata),
@@ -9390,6 +9510,11 @@ export const zNodeOutputMetadata = z.union([
       type: z.literal('KAFKA'),
     })
     .and(zKafkaMetadata),
+  z
+    .object({
+      type: z.literal('ONE_C'),
+    })
+    .and(zOneCMetadata),
   z
     .object({
       type: z.literal('SERIES'),
@@ -9448,6 +9573,11 @@ export const zNodeMetadata = z.record(
           type: z.literal('KAFKA'),
         })
         .and(zKafkaMetadata),
+      z
+        .object({
+          type: z.literal('ONE_C'),
+        })
+        .and(zOneCMetadata),
       z
         .object({
           type: z.literal('SERIES'),
@@ -9511,6 +9641,11 @@ export const zPipelineMetadata = z.record(
             type: z.literal('KAFKA'),
           })
           .and(zKafkaMetadata),
+        z
+          .object({
+            type: z.literal('ONE_C'),
+          })
+          .and(zOneCMetadata),
         z
           .object({
             type: z.literal('SERIES'),
@@ -12744,6 +12879,7 @@ export const zDbConnectionCreateV1 = z.union([
   zMssqlSqlAioodbcConnectionCreateRequest,
   zMysqlSqlPymysqlDefaultDriverConnectionCreateRequest,
   zMysqlSqlAiomysqlConnectionCreateRequest,
+  zOneCOdataOneCNoDriverConnectionCreateRequest,
   zOracleSqlOracledbDefaultDriverConnectionCreateRequest,
   zPostgresSqlPsycopgDefaultDriverConnectionCreateRequest,
   zPostgresSqlPsycopg2ConnectionCreateRequest,
@@ -12776,6 +12912,7 @@ export const zDbConnectionReadV1 = z.union([
   zMssqlSqlAioodbcConnectionReadResponse,
   zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
   zMysqlSqlAiomysqlConnectionReadResponse,
+  zOneCOdataOneCNoDriverConnectionReadResponse,
   zOracleSqlOracledbDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -12799,6 +12936,7 @@ export const zDbConnectionUpdateV1 = z.union([
   zMssqlSqlAioodbcConnectionUpdateRequest,
   zMysqlSqlPymysqlDefaultDriverConnectionUpdateRequest,
   zMysqlSqlAiomysqlConnectionUpdateRequest,
+  zOneCOdataOneCNoDriverConnectionUpdateRequest,
   zOracleSqlOracledbDefaultDriverConnectionUpdateRequest,
   zPostgresSqlPsycopgDefaultDriverConnectionUpdateRequest,
   zPostgresSqlPsycopg2ConnectionUpdateRequest,
@@ -12811,7 +12949,7 @@ export const zDbConnectionUpdateV1 = z.union([
 export type DbConnectionUpdateV1ZodType = z.infer<typeof zDbConnectionUpdateV1>;
 
 export const zConnectionKindV1 = z.union([
-  z.enum(['file', 'lakehouse', 'queue', 'sql']),
+  z.enum(['file', 'lakehouse', 'one_c', 'queue', 'sql']),
   z.string(),
 ]);
 
@@ -12827,6 +12965,7 @@ export const zConnectionTypeV1 = z.union([
     'mongodb',
     'mssql',
     'mysql',
+    'one_c_odata',
     'oracle',
     'postgres',
     's3',
@@ -14877,7 +15016,7 @@ export const zListConnectionsDbConnectionsGetData = z.object({
     z.object({
       kind: z.optional(
         z.union([
-          z.enum(['file', 'lakehouse', 'queue', 'sql']),
+          z.enum(['file', 'lakehouse', 'one_c', 'queue', 'sql']),
           z.string(),
           z.null(),
         ])
@@ -14893,6 +15032,7 @@ export const zListConnectionsDbConnectionsGetData = z.object({
             'mongodb',
             'mssql',
             'mysql',
+            'one_c_odata',
             'oracle',
             'postgres',
             's3',
@@ -14933,6 +15073,7 @@ export const zListConnectionsDbConnectionsGetResponse = z.array(
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -14961,6 +15102,7 @@ export const zCreateConnectionDbConnectionsPostData = z.object({
     zMssqlSqlAioodbcConnectionCreateRequest,
     zMysqlSqlPymysqlDefaultDriverConnectionCreateRequest,
     zMysqlSqlAiomysqlConnectionCreateRequest,
+    zOneCOdataOneCNoDriverConnectionCreateRequest,
     zOracleSqlOracledbDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopgDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopg2ConnectionCreateRequest,
@@ -14994,6 +15136,7 @@ export const zCreateConnectionDbConnectionsPostResponse = z.union([
   zMssqlSqlAioodbcConnectionReadResponse,
   zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
   zMysqlSqlAiomysqlConnectionReadResponse,
+  zOneCOdataOneCNoDriverConnectionReadResponse,
   zOracleSqlOracledbDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -15036,6 +15179,7 @@ export const zDeleteConnectionDbConnectionsConnectionIdDeleteResponse = z.union(
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -15079,6 +15223,7 @@ export const zGetConnectionDbConnectionsConnectionIdGetResponse = z.union([
   zMssqlSqlAioodbcConnectionReadResponse,
   zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
   zMysqlSqlAiomysqlConnectionReadResponse,
+  zOneCOdataOneCNoDriverConnectionReadResponse,
   zOracleSqlOracledbDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -15106,6 +15251,7 @@ export const zUpdateConnectionDbConnectionsConnectionIdPatchData = z.object({
     zMssqlSqlAioodbcConnectionUpdateRequest,
     zMysqlSqlPymysqlDefaultDriverConnectionUpdateRequest,
     zMysqlSqlAiomysqlConnectionUpdateRequest,
+    zOneCOdataOneCNoDriverConnectionUpdateRequest,
     zOracleSqlOracledbDefaultDriverConnectionUpdateRequest,
     zPostgresSqlPsycopgDefaultDriverConnectionUpdateRequest,
     zPostgresSqlPsycopg2ConnectionUpdateRequest,
@@ -15141,6 +15287,7 @@ export const zUpdateConnectionDbConnectionsConnectionIdPatchResponse = z.union([
   zMssqlSqlAioodbcConnectionReadResponse,
   zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
   zMysqlSqlAiomysqlConnectionReadResponse,
+  zOneCOdataOneCNoDriverConnectionReadResponse,
   zOracleSqlOracledbDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -15167,6 +15314,7 @@ export const zCheckConnectionDbConnectionsCheckPostData = z.object({
     zMssqlSqlAioodbcConnectionCreateRequest,
     zMysqlSqlPymysqlDefaultDriverConnectionCreateRequest,
     zMysqlSqlAiomysqlConnectionCreateRequest,
+    zOneCOdataOneCNoDriverConnectionCreateRequest,
     zOracleSqlOracledbDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopgDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopg2ConnectionCreateRequest,
@@ -15208,6 +15356,7 @@ export const zCheckStoredConnectionDbConnectionsConnectionIdCheckPostData =
         zMssqlSqlAioodbcConnectionUpdateRequest,
         zMysqlSqlPymysqlDefaultDriverConnectionUpdateRequest,
         zMysqlSqlAiomysqlConnectionUpdateRequest,
+        zOneCOdataOneCNoDriverConnectionUpdateRequest,
         zOracleSqlOracledbDefaultDriverConnectionUpdateRequest,
         zPostgresSqlPsycopgDefaultDriverConnectionUpdateRequest,
         zPostgresSqlPsycopg2ConnectionUpdateRequest,
@@ -17118,7 +17267,7 @@ export const zListConnectionsPublicDbConnectionsGetData = z.object({
     z.object({
       kind: z.optional(
         z.union([
-          z.enum(['file', 'lakehouse', 'queue', 'sql']),
+          z.enum(['file', 'lakehouse', 'one_c', 'queue', 'sql']),
           z.string(),
           z.null(),
         ])
@@ -17134,6 +17283,7 @@ export const zListConnectionsPublicDbConnectionsGetData = z.object({
             'mongodb',
             'mssql',
             'mysql',
+            'one_c_odata',
             'oracle',
             'postgres',
             's3',
@@ -17174,6 +17324,7 @@ export const zListConnectionsPublicDbConnectionsGetResponse = z.array(
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -17202,6 +17353,7 @@ export const zCreateConnectionPublicDbConnectionsPostData = z.object({
     zMssqlSqlAioodbcConnectionCreateRequest,
     zMysqlSqlPymysqlDefaultDriverConnectionCreateRequest,
     zMysqlSqlAiomysqlConnectionCreateRequest,
+    zOneCOdataOneCNoDriverConnectionCreateRequest,
     zOracleSqlOracledbDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopgDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopg2ConnectionCreateRequest,
@@ -17235,6 +17387,7 @@ export const zCreateConnectionPublicDbConnectionsPostResponse = z.union([
   zMssqlSqlAioodbcConnectionReadResponse,
   zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
   zMysqlSqlAiomysqlConnectionReadResponse,
+  zOneCOdataOneCNoDriverConnectionReadResponse,
   zOracleSqlOracledbDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
   zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -17278,6 +17431,7 @@ export const zDeleteConnectionPublicDbConnectionsConnectionIdDeleteResponse =
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -17322,6 +17476,7 @@ export const zGetConnectionPublicDbConnectionsConnectionIdGetResponse = z.union(
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -17350,6 +17505,7 @@ export const zUpdateConnectionPublicDbConnectionsConnectionIdPatchData =
       zMssqlSqlAioodbcConnectionUpdateRequest,
       zMysqlSqlPymysqlDefaultDriverConnectionUpdateRequest,
       zMysqlSqlAiomysqlConnectionUpdateRequest,
+      zOneCOdataOneCNoDriverConnectionUpdateRequest,
       zOracleSqlOracledbDefaultDriverConnectionUpdateRequest,
       zPostgresSqlPsycopgDefaultDriverConnectionUpdateRequest,
       zPostgresSqlPsycopg2ConnectionUpdateRequest,
@@ -17385,6 +17541,7 @@ export const zUpdateConnectionPublicDbConnectionsConnectionIdPatchResponse =
     zMssqlSqlAioodbcConnectionReadResponse,
     zMysqlSqlPymysqlDefaultDriverConnectionReadResponse,
     zMysqlSqlAiomysqlConnectionReadResponse,
+    zOneCOdataOneCNoDriverConnectionReadResponse,
     zOracleSqlOracledbDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopgDefaultDriverConnectionReadResponse,
     zPostgresSqlPsycopg2ConnectionReadResponse,
@@ -17411,6 +17568,7 @@ export const zCheckConnectionPublicDbConnectionsCheckPostData = z.object({
     zMssqlSqlAioodbcConnectionCreateRequest,
     zMysqlSqlPymysqlDefaultDriverConnectionCreateRequest,
     zMysqlSqlAiomysqlConnectionCreateRequest,
+    zOneCOdataOneCNoDriverConnectionCreateRequest,
     zOracleSqlOracledbDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopgDefaultDriverConnectionCreateRequest,
     zPostgresSqlPsycopg2ConnectionCreateRequest,
@@ -17451,6 +17609,7 @@ export const zCheckStoredConnectionPublicDbConnectionsConnectionIdCheckPostData 
         zMssqlSqlAioodbcConnectionUpdateRequest,
         zMysqlSqlPymysqlDefaultDriverConnectionUpdateRequest,
         zMysqlSqlAiomysqlConnectionUpdateRequest,
+        zOneCOdataOneCNoDriverConnectionUpdateRequest,
         zOracleSqlOracledbDefaultDriverConnectionUpdateRequest,
         zPostgresSqlPsycopgDefaultDriverConnectionUpdateRequest,
         zPostgresSqlPsycopg2ConnectionUpdateRequest,

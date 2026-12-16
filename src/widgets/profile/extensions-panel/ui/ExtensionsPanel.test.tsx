@@ -17,6 +17,8 @@ import type {
 
 import { ExtensionsPanel } from './ExtensionsPanel';
 
+const dispatchMock = vi.hoisted(() => vi.fn());
+
 const {
   listMock,
   syncMock,
@@ -35,6 +37,10 @@ const {
   installMock: vi.fn(),
   reloadMock: vi.fn(),
   showAlertMock: vi.fn(),
+}));
+
+vi.mock('@/app/providers/store', () => ({
+  useAppDispatch: () => dispatchMock,
 }));
 
 vi.mock('@/app/notifications', () => ({
@@ -223,6 +229,18 @@ describe('ExtensionsPanel catalog', () => {
     reloadMock.mockResolvedValue(extension);
   });
 
+  it('refreshes available types and nodes after reloading the 1C package', async () => {
+    const connector = { ...extension, name: '1c-connector-for-dvt-denvic' };
+    listMock.mockResolvedValue([connector]);
+    reloadMock.mockResolvedValue(connector);
+    renderPanel();
+    await openMenu();
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Перезагрузить' })
+    );
+    await waitFor(() => expect(dispatchMock).toHaveBeenCalledTimes(2));
+  });
+
   it('uses the recommended stable when a newer RC is also listed', async () => {
     listMock.mockResolvedValue([
       {
@@ -354,9 +372,7 @@ describe('ExtensionsPanel catalog', () => {
       listMock.mockResolvedValue([
         {
           ...extension,
-          catalog_versions: [
-            { ...rc, version, channel: 'stable', operation },
-          ],
+          catalog_versions: [{ ...rc, version, channel: 'stable', operation }],
         },
       ]);
       renderPanel();

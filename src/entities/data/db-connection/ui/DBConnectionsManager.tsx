@@ -69,7 +69,6 @@ export const DBConnectionsManager = ({
     connections,
     loading,
     error,
-    catalog,
     fetchConnections,
     fetchCatalog,
     deleteConnection,
@@ -78,10 +77,8 @@ export const DBConnectionsManager = ({
   } = useConnections();
 
   React.useEffect(() => {
-    if (!catalog) {
-      fetchCatalog();
-    }
-  }, [catalog, fetchCatalog]);
+    void fetchCatalog();
+  }, [fetchCatalog]);
 
   React.useEffect(() => {
     void fetchConnections();

@@ -18,7 +18,26 @@ import {
 } from '@/entities/node/node-io';
 import { JSONNodeInput, TemplateMonacoInput } from '@/entities/node/node-io/ui';
 
+import { isIoTypeCompatible } from '@/shared/lib/node-io';
+
 describe('entities/node-io', () => {
+  it('only accepts typed 1C connections at the object port', () => {
+    expect(isWidgetType('ONE_C_CONNECTION_ID')).toBe(true);
+    expect(isIoTypeCompatible('ONE_C_CONNECTION', 'ONE_C_CONNECTION')).toBe(
+      true
+    );
+    for (const other of [
+      'JSON',
+      'STRING',
+      'DB_CONNECTION',
+      'S3_CONNECTION',
+      '*',
+    ]) {
+      expect(isIoTypeCompatible(other, 'ONE_C_CONNECTION')).toBe(false);
+      expect(isIoTypeCompatible('ONE_C_CONNECTION', other)).toBe(false);
+    }
+  });
+
   it('detects primitive types correctly', () => {
     expect(isPrimitiveIOType('STRING' as any)).toBe(true);
     expect(isPrimitiveIOType(['STRING', 'INT'] as any)).toBe(true);

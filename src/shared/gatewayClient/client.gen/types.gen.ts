@@ -4957,6 +4957,10 @@ export type ExtensionManifestBackendSchema = {
    * Migrations Dir
    */
   migrations_dir?: string | null;
+  /**
+   * Connection Types
+   */
+  connection_types?: Array<string>;
 };
 
 /**
@@ -6357,6 +6361,8 @@ export type Io =
   | 'KAFKA_CONNECTION_ID'
   | 'ICEBERG_CONNECTION'
   | 'ICEBERG_CONNECTION_ID'
+  | 'ONE_C_CONNECTION'
+  | 'ONE_C_CONNECTION_ID'
   | 'DATETIME'
   | 'TIMEDELTA'
   | 'OBJECT'
@@ -9837,6 +9843,254 @@ export type OomGuardMode = 'DISABLED' | 'HOST_PRESSURE' | 'WORKER_THRESHOLD';
  * OOMWorkerThresholdType
  */
 export type OomWorkerThresholdType = 'PERCENT' | 'ABSOLUTE_MB';
+
+/**
+ * OneCProperties
+ */
+export type OneCProperties = {
+  /**
+   * Url
+   */
+  url: string;
+};
+
+/**
+ * OneCSecrets
+ */
+export type OneCSecrets = {
+  /**
+   * Login
+   */
+  login: string;
+  /**
+   * Password
+   */
+  password: string;
+};
+
+/**
+ * One_c_odataOne_cNoDriverConnectionCreateRequest
+ */
+export type OneCOdataOneCNoDriverConnectionCreateRequest = {
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Kind
+   */
+  kind: 'one_c';
+  /**
+   * Type
+   */
+  type: 'one_c_odata';
+  /**
+   * Driver
+   */
+  driver?: null;
+  /**
+   * Driver Options
+   */
+  driver_options?: null;
+  properties: OneCProperties;
+  secrets?: OneCSecrets;
+  /**
+   * Labels
+   */
+  labels?: {
+    [key: string]: string;
+  };
+  /**
+   * Metadata
+   */
+  metadata?: {
+    [key: string]: unknown;
+  };
+  /**
+   * User Id
+   *
+   * ID пользователя, которому принадлежит соединение
+   */
+  user_id?: string | null;
+  /**
+   * Organization Id
+   *
+   * ID организации, которой принадлежит соединение
+   */
+  organization_id?: string | null;
+  [key: string]:
+    | unknown
+    | string
+    | 'one_c'
+    | 'one_c_odata'
+    | null
+    | OneCProperties
+    | OneCSecrets
+    | {
+        [key: string]: string;
+      }
+    | {
+        [key: string]: unknown;
+      }
+    | string
+    | null
+    | string
+    | null
+    | undefined;
+};
+
+/**
+ * One_c_odataOne_cNoDriverConnectionReadResponse
+ */
+export type OneCOdataOneCNoDriverConnectionReadResponse = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Kind
+   */
+  kind: 'one_c';
+  /**
+   * Type
+   */
+  type: 'one_c_odata';
+  /**
+   * Driver
+   */
+  driver?: null;
+  /**
+   * Driver Options
+   */
+  driver_options?: null;
+  properties: OneCProperties;
+  /**
+   * Labels
+   */
+  labels?: {
+    [key: string]: string;
+  };
+  /**
+   * Metadata
+   */
+  metadata?: {
+    [key: string]: unknown;
+  };
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Updated At
+   */
+  updated_at: string;
+  /**
+   * Deleted At
+   */
+  deleted_at?: string | null;
+  /**
+   * User Id
+   *
+   * ID пользователя, которому принадлежит соединение
+   */
+  user_id: string | null;
+  /**
+   * Organization Id
+   *
+   * ID организации, которой принадлежит соединение
+   */
+  organization_id: string | null;
+  [key: string]:
+    | unknown
+    | string
+    | 'one_c'
+    | 'one_c_odata'
+    | null
+    | OneCProperties
+    | {
+        [key: string]: string;
+      }
+    | {
+        [key: string]: unknown;
+      }
+    | string
+    | null
+    | string
+    | null
+    | string
+    | null
+    | undefined;
+};
+
+/**
+ * One_c_odataOne_cNoDriverConnectionUpdateRequest
+ */
+export type OneCOdataOneCNoDriverConnectionUpdateRequest = {
+  /**
+   * Name
+   */
+  name?: string | null;
+  /**
+   * Driver
+   */
+  driver?: null;
+  /**
+   * Driver Options
+   */
+  driver_options?: null;
+  properties?: OneCProperties | null;
+  secrets?: OneCSecrets | null;
+  /**
+   * Labels
+   */
+  labels?: {
+    [key: string]: string;
+  } | null;
+  /**
+   * Metadata
+   */
+  metadata?: {
+    [key: string]: unknown;
+  } | null;
+  /**
+   * User Id
+   *
+   * ID пользователя, которому принадлежит соединение
+   */
+  user_id?: string | null;
+  /**
+   * Organization Id
+   *
+   * ID организации, которой принадлежит соединение
+   */
+  organization_id?: string | null;
+  [key: string]:
+    | unknown
+    | string
+    | null
+    | null
+    | OneCProperties
+    | null
+    | OneCSecrets
+    | null
+    | {
+        [key: string]: string;
+      }
+    | null
+    | {
+        [key: string]: unknown;
+      }
+    | null
+    | string
+    | null
+    | string
+    | null
+    | undefined;
+};
 
 /**
  * OperationPlan
@@ -17362,6 +17616,9 @@ export type NodeMetadataEvent = {
           type: 'KAFKA';
         } & KafkaMetadata)
       | ({
+          type: 'ONE_C';
+        } & OneCMetadata)
+      | ({
           type: 'SERIES';
         } & SeriesMetadata)
       | ({
@@ -17384,6 +17641,32 @@ export type NodeMetadataEvent = {
         } & VariableMapMetadata)
       | null;
   };
+};
+
+/**
+ * OneCMetadata
+ */
+export type OneCMetadata = {
+  /**
+   * Type
+   */
+  type?: 'ONE_C';
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Connection Revision
+   */
+  connection_revision: string;
+  /**
+   * Connection Type
+   */
+  connection_type: 'one_c_odata';
+  /**
+   * Name
+   */
+  name: string;
 };
 
 /**
@@ -18008,6 +18291,9 @@ export type Metadata =
       type: 'KAFKA';
     } & KafkaMetadata)
   | ({
+      type: 'ONE_C';
+    } & OneCMetadata)
+  | ({
       type: 'SERIES';
     } & SeriesMetadata)
   | ({
@@ -18036,6 +18322,9 @@ export type NodeOutputMetadata =
   | ({
       type: 'KAFKA';
     } & KafkaMetadata)
+  | ({
+      type: 'ONE_C';
+    } & OneCMetadata)
   | ({
       type: 'SERIES';
     } & SeriesMetadata)
@@ -18069,6 +18358,9 @@ export type NodeMetadata = {
     | ({
         type: 'KAFKA';
       } & KafkaMetadata)
+    | ({
+        type: 'ONE_C';
+      } & OneCMetadata)
     | ({
         type: 'SERIES';
       } & SeriesMetadata)
@@ -18105,6 +18397,9 @@ export type PipelineMetadata = {
       | ({
           type: 'KAFKA';
         } & KafkaMetadata)
+      | ({
+          type: 'ONE_C';
+        } & OneCMetadata)
       | ({
           type: 'SERIES';
         } & SeriesMetadata)
@@ -22613,6 +22908,7 @@ export type DbConnectionCreateV1 =
   | MssqlSqlAioodbcConnectionCreateRequest
   | MysqlSqlPymysqlDefaultDriverConnectionCreateRequest
   | MysqlSqlAiomysqlConnectionCreateRequest
+  | OneCOdataOneCNoDriverConnectionCreateRequest
   | OracleSqlOracledbDefaultDriverConnectionCreateRequest
   | PostgresSqlPsycopgDefaultDriverConnectionCreateRequest
   | PostgresSqlPsycopg2ConnectionCreateRequest
@@ -22643,6 +22939,7 @@ export type DbConnectionReadV1 =
   | MssqlSqlAioodbcConnectionReadResponse
   | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
   | MysqlSqlAiomysqlConnectionReadResponse
+  | OneCOdataOneCNoDriverConnectionReadResponse
   | OracleSqlOracledbDefaultDriverConnectionReadResponse
   | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
   | PostgresSqlPsycopg2ConnectionReadResponse
@@ -22663,6 +22960,7 @@ export type DbConnectionUpdateV1 =
   | MssqlSqlAioodbcConnectionUpdateRequest
   | MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest
   | MysqlSqlAiomysqlConnectionUpdateRequest
+  | OneCOdataOneCNoDriverConnectionUpdateRequest
   | OracleSqlOracledbDefaultDriverConnectionUpdateRequest
   | PostgresSqlPsycopgDefaultDriverConnectionUpdateRequest
   | PostgresSqlPsycopg2ConnectionUpdateRequest
@@ -22671,7 +22969,13 @@ export type DbConnectionUpdateV1 =
   | SftpFileNoDriverConnectionUpdateRequest
   | SmbprotocolFileNoDriverConnectionUpdateRequest;
 
-export type ConnectionKindV1 = 'file' | 'lakehouse' | 'queue' | 'sql' | string;
+export type ConnectionKindV1 =
+  | 'file'
+  | 'lakehouse'
+  | 'one_c'
+  | 'queue'
+  | 'sql'
+  | string;
 
 export type ConnectionTypeV1 =
   | 'clickhouse'
@@ -22682,6 +22986,7 @@ export type ConnectionTypeV1 =
   | 'mongodb'
   | 'mssql'
   | 'mysql'
+  | 'one_c_odata'
   | 'oracle'
   | 'postgres'
   | 's3'
@@ -25661,7 +25966,7 @@ export type ListConnectionsDbConnectionsGetData = {
     /**
      * Kind
      */
-    kind?: 'file' | 'lakehouse' | 'queue' | 'sql' | string | null;
+    kind?: 'file' | 'lakehouse' | 'one_c' | 'queue' | 'sql' | string | null;
     /**
      * Type
      */
@@ -25674,6 +25979,7 @@ export type ListConnectionsDbConnectionsGetData = {
       | 'mongodb'
       | 'mssql'
       | 'mysql'
+      | 'one_c_odata'
       | 'oracle'
       | 'postgres'
       | 's3'
@@ -25729,6 +26035,7 @@ export type ListConnectionsDbConnectionsGetResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -25759,6 +26066,7 @@ export type CreateConnectionDbConnectionsPostData = {
     | MssqlSqlAioodbcConnectionCreateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionCreateRequest
     | MysqlSqlAiomysqlConnectionCreateRequest
+    | OneCOdataOneCNoDriverConnectionCreateRequest
     | OracleSqlOracledbDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopg2ConnectionCreateRequest
@@ -25799,6 +26107,7 @@ export type CreateConnectionDbConnectionsPostResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -25851,6 +26160,7 @@ export type DeleteConnectionDbConnectionsConnectionIdDeleteResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -25904,6 +26214,7 @@ export type GetConnectionDbConnectionsConnectionIdGetResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -25933,6 +26244,7 @@ export type UpdateConnectionDbConnectionsConnectionIdPatchData = {
     | MssqlSqlAioodbcConnectionUpdateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest
     | MysqlSqlAiomysqlConnectionUpdateRequest
+    | OneCOdataOneCNoDriverConnectionUpdateRequest
     | OracleSqlOracledbDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopg2ConnectionUpdateRequest
@@ -25978,6 +26290,7 @@ export type UpdateConnectionDbConnectionsConnectionIdPatchResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -26007,6 +26320,7 @@ export type CheckConnectionDbConnectionsCheckPostData = {
     | MssqlSqlAioodbcConnectionCreateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionCreateRequest
     | MysqlSqlAiomysqlConnectionCreateRequest
+    | OneCOdataOneCNoDriverConnectionCreateRequest
     | OracleSqlOracledbDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopg2ConnectionCreateRequest
@@ -26055,6 +26369,7 @@ export type CheckStoredConnectionDbConnectionsConnectionIdCheckPostData = {
     | MssqlSqlAioodbcConnectionUpdateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest
     | MysqlSqlAiomysqlConnectionUpdateRequest
+    | OneCOdataOneCNoDriverConnectionUpdateRequest
     | OracleSqlOracledbDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopg2ConnectionUpdateRequest
@@ -29137,7 +29452,7 @@ export type ListConnectionsPublicDbConnectionsGetData = {
     /**
      * Kind
      */
-    kind?: 'file' | 'lakehouse' | 'queue' | 'sql' | string | null;
+    kind?: 'file' | 'lakehouse' | 'one_c' | 'queue' | 'sql' | string | null;
     /**
      * Type
      */
@@ -29150,6 +29465,7 @@ export type ListConnectionsPublicDbConnectionsGetData = {
       | 'mongodb'
       | 'mssql'
       | 'mysql'
+      | 'one_c_odata'
       | 'oracle'
       | 'postgres'
       | 's3'
@@ -29205,6 +29521,7 @@ export type ListConnectionsPublicDbConnectionsGetResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -29235,6 +29552,7 @@ export type CreateConnectionPublicDbConnectionsPostData = {
     | MssqlSqlAioodbcConnectionCreateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionCreateRequest
     | MysqlSqlAiomysqlConnectionCreateRequest
+    | OneCOdataOneCNoDriverConnectionCreateRequest
     | OracleSqlOracledbDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopg2ConnectionCreateRequest
@@ -29275,6 +29593,7 @@ export type CreateConnectionPublicDbConnectionsPostResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -29327,6 +29646,7 @@ export type DeleteConnectionPublicDbConnectionsConnectionIdDeleteResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -29380,6 +29700,7 @@ export type GetConnectionPublicDbConnectionsConnectionIdGetResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -29409,6 +29730,7 @@ export type UpdateConnectionPublicDbConnectionsConnectionIdPatchData = {
     | MssqlSqlAioodbcConnectionUpdateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest
     | MysqlSqlAiomysqlConnectionUpdateRequest
+    | OneCOdataOneCNoDriverConnectionUpdateRequest
     | OracleSqlOracledbDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionUpdateRequest
     | PostgresSqlPsycopg2ConnectionUpdateRequest
@@ -29454,6 +29776,7 @@ export type UpdateConnectionPublicDbConnectionsConnectionIdPatchResponses = {
     | MssqlSqlAioodbcConnectionReadResponse
     | MysqlSqlPymysqlDefaultDriverConnectionReadResponse
     | MysqlSqlAiomysqlConnectionReadResponse
+    | OneCOdataOneCNoDriverConnectionReadResponse
     | OracleSqlOracledbDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopgDefaultDriverConnectionReadResponse
     | PostgresSqlPsycopg2ConnectionReadResponse
@@ -29483,6 +29806,7 @@ export type CheckConnectionPublicDbConnectionsCheckPostData = {
     | MssqlSqlAioodbcConnectionCreateRequest
     | MysqlSqlPymysqlDefaultDriverConnectionCreateRequest
     | MysqlSqlAiomysqlConnectionCreateRequest
+    | OneCOdataOneCNoDriverConnectionCreateRequest
     | OracleSqlOracledbDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopgDefaultDriverConnectionCreateRequest
     | PostgresSqlPsycopg2ConnectionCreateRequest
@@ -29532,6 +29856,7 @@ export type CheckStoredConnectionPublicDbConnectionsConnectionIdCheckPostData =
       | MssqlSqlAioodbcConnectionUpdateRequest
       | MysqlSqlPymysqlDefaultDriverConnectionUpdateRequest
       | MysqlSqlAiomysqlConnectionUpdateRequest
+      | OneCOdataOneCNoDriverConnectionUpdateRequest
       | OracleSqlOracledbDefaultDriverConnectionUpdateRequest
       | PostgresSqlPsycopgDefaultDriverConnectionUpdateRequest
       | PostgresSqlPsycopg2ConnectionUpdateRequest
