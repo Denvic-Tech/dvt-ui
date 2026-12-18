@@ -47,6 +47,7 @@ const CONNECTION_TYPE_LABELS: Record<string, string> = {
   custom: 'Custom SQL',
   kafka: 'Kafka',
   one_c_odata: '1С OData',
+  one_c_web: '1С Экстрактор (Web)',
   s3: 'S3',
   ftp: 'FTP',
   sftp: 'SFTP',

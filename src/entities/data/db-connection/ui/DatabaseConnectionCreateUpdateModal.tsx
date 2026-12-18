@@ -568,8 +568,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
   );
 
   const displayedType = typeInfo?.name ?? selectedType ?? draft.type;
-  const oneCUnavailable =
-    editingConnection?.type === 'one_c_odata' && !typeInfo;
+  const oneCUnavailable = editingConnection?.kind === 'one_c' && !typeInfo;
   const displayedTypeLabel = getConnectionTypeLabel(displayedType);
   const headerLogo = getConnectionTypeLogo(displayedType);
   const headerLogoScale = getConnectionTypeLogoScale(displayedType);
@@ -1040,11 +1039,14 @@ export const DatabaseConnectionCreateUpdateModal = ({
           <FormContainer>
             {oneCUnavailable ? (
               <Alert severity='warning'>
-                Включите расширение «1С» с поддержкой OData в профиле.
+                Включите поддержку этого типа подключения 1С в профиле.
               </Alert>
-            ) : displayedType === 'one_c_odata' ? (
+            ) : displayedType === 'one_c_odata' ||
+              displayedType === 'one_c_web' ? (
               <Alert severity='info'>
-                Укажите адрес доверенной публикации 1С или полный путь к OData.
+                {displayedType === 'one_c_web'
+                  ? 'Укажите адрес доверенной публикации 1С или полный путь до /hs/extractor-projects/v1. Проверка не запускает выгрузку.'
+                  : 'Укажите адрес доверенной публикации 1С или полный путь к OData.'}
                 {isEditing &&
                   ' Изменения затронут все выборки с этим подключением. При смене адреса или логина введите логин и пароль заново.'}
               </Alert>

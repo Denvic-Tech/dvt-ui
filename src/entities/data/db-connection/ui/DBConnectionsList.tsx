@@ -144,7 +144,7 @@ const getConnectionSummary = (connection: DBConnectionRecord) => {
     return hint ? `${typeLabel} · ${hint}` : typeLabel;
   }
 
-  if (connection.type === 'one_c_odata') {
+  if (connection.kind === 'one_c') {
     return [typeLabel, toDisplayText(connection.properties['url'])]
       .filter(Boolean)
       .join(' · ');
@@ -560,7 +560,7 @@ export const DBConnectionsList = ({
                 const statusContent = renderStatus(testStatuses[connection.id]);
                 const summary = getConnectionSummary(connection);
                 const oneCUnavailable =
-                  connection.type === 'one_c_odata' &&
+                  connection.kind === 'one_c' &&
                   catalog != null &&
                   !catalog.typesByName[connection.type];
                 const isBroken = isBrokenConnection(connection);
@@ -663,7 +663,7 @@ export const DBConnectionsList = ({
                       <ConnectionDetails>
                         {oneCUnavailable && (
                           <StatusRow>
-                            Включите расширение «1С» с поддержкой OData в
+                            Включите поддержку этого типа подключения 1С в
                             профиле.
                           </StatusRow>
                         )}

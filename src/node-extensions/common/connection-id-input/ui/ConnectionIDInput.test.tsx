@@ -79,9 +79,12 @@ it('selects only a supported 1C connection and stores its ID', () => {
     />
   );
   fireEvent.mouseDown(screen.getByRole('combobox'));
-  expect(screen.getAllByRole('option')).toHaveLength(1);
-  fireEvent.click(screen.getByRole('option', { name: 'ERP (1С OData)' }));
-  expect(onChange).toHaveBeenCalledWith(makeConst('erp'));
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(screen.getByRole('option', { name: 'ERP (1С OData)' })).toBeVisible();
+  fireEvent.click(
+    screen.getByRole('option', { name: 'Web (1С Экстрактор (Web))' })
+  );
+  expect(onChange).toHaveBeenCalledWith(makeConst('web'));
 });
 
 describe('Iceberg connection selector', () => {
