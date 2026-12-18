@@ -35,6 +35,11 @@ export const ConnectionIDInput: React.FC<NodeInputExtensionProps> = ({
             return conn.type === 'ftp';
           case 'KAFKA_CONNECTION_ID':
             return conn.kind === 'queue' && conn.type === 'kafka';
+          case 'ONE_C_CONNECTION_ID':
+            return (
+              conn.kind === 'one_c' &&
+              (conn.type === 'one_c_odata' || conn.type === 'one_c_web')
+            );
           case 'ICEBERG_CONNECTION_ID':
             return conn.kind === 'lakehouse' && conn.type === 'iceberg';
           case 'SMB_CONNECTION_ID':
@@ -77,6 +82,12 @@ export const ConnectionIDInput: React.FC<NodeInputExtensionProps> = ({
 
   const getConnectionDisplayName = useCallback(
     (connection: DBConnectionRecord) => {
+      if (connection.type === 'one_c_web') {
+        return `${connection.name} (1С Экстрактор (Web))`;
+      }
+      if (connection.type === 'one_c_odata') {
+        return `${connection.name} (1С OData)`;
+      }
       if (connection.driver) {
         return `${connection.name} (${connection.type} / ${connection.driver})`;
       }

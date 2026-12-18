@@ -1,13 +1,43 @@
-import { useEffect } from 'react';
+import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import { useBeforeUnload } from 'react-router-dom';
 
 import type { AppDispatch, RootState } from '@/app/providers/store';
 import { useAppDispatch, useAppSelector } from '@/app/providers/store';
 
+import {
+  type CustomEdgeType,
+  graphActions,
+} from '@/entities/project-editor/graph';
 import { selectIsSystemAvailabilityBlocking } from '@/entities/system-availability';
 
 import { selectHasPendingGraphChanges } from './selectors';
-import { flushGraphOperations } from './slice';
+import { flushGraphOperations, syncGraphListener } from './slice';
+
+// The canvas owns its React Flow edges. Mirror modal edits here without
+// replaying user gestures or enqueueing the same operations a second time.
+export function useSyncInputEdges(
+  setEdges: Dispatch<SetStateAction<CustomEdgeType[]>>
+) {
+  useEffect(
+    () =>
+      syncGraphListener.startListening({
+        actionCreator: graphActions.replaceInputValues,
+        effect: ({ payload: { edgeChanges } }) => {
+          if (
+            !edgeChanges ||
+            (!edgeChanges.create.length && !edgeChanges.deleteIds.length)
+          )
+            return;
+          const removed = new Set(edgeChanges.deleteIds);
+          setEdges(edges => [
+            ...edges.filter(edge => !removed.has(edge.id)),
+            ...edgeChanges.create,
+          ]);
+        },
+      }),
+    [setEdges]
+  );
+}
 
 export const useGraphUnsavedChangesGuard = () => {
   const hasPendingGraphChanges = useAppSelector(selectHasPendingGraphChanges);

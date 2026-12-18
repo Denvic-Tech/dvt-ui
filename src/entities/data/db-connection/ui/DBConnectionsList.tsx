@@ -80,10 +80,12 @@ type DBConnectionsListProps = {
 
 type TestStatus = 'idle' | 'loading' | 'success' | 'error';
 
-const CONNECTION_GROUP_ORDER = ['file', 'database', 'queue'] as const;
+const CONNECTION_GROUP_ORDER = ['file', 'database', 'queue', 'one_c'] as const;
 
 const normalizeConnectionKindGroup = (kind: string) => {
   switch (kind) {
+    case 'one_c':
+      return 'one_c';
     case 'file':
     case 'files':
     case 'filesystem':
@@ -140,6 +142,12 @@ const getConnectionSummary = (connection: DBConnectionRecord) => {
     const hint = getFileStorageConnectionMeta(fileStorageConnection).hint ?? '';
 
     return hint ? `${typeLabel} · ${hint}` : typeLabel;
+  }
+
+  if (connection.kind === 'one_c') {
+    return [typeLabel, toDisplayText(connection.properties['url'])]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   if (connection.type === 'kafka') {
@@ -551,6 +559,10 @@ export const DBConnectionsList = ({
                   DETAILS_REGISTRY[connection.type] ?? DefaultDetails;
                 const statusContent = renderStatus(testStatuses[connection.id]);
                 const summary = getConnectionSummary(connection);
+                const oneCUnavailable =
+                  connection.kind === 'one_c' &&
+                  catalog != null &&
+                  !catalog.typesByName[connection.type];
                 const isBroken = isBrokenConnection(connection);
                 const issueDescriptors = isBroken
                   ? getIssueDescriptors(connection)
@@ -649,6 +661,12 @@ export const DBConnectionsList = ({
                       }}
                     >
                       <ConnectionDetails>
+                        {oneCUnavailable && (
+                          <StatusRow>
+                            Включите поддержку этого типа подключения 1С в
+                            профиле.
+                          </StatusRow>
+                        )}
                         <Details connection={connection} />
                         {isBroken ? (
                           <ConnectionIssues>
@@ -677,6 +695,7 @@ export const DBConnectionsList = ({
                             onClick={event =>
                               handleTestConnection(event, connection)
                             }
+                            disabled={oneCUnavailable}
                             title='Проверить подключение'
                           >
                             <MdOutlineSyncAlt size={16} />

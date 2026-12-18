@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Column, DataFrameMetadata } from '@/shared/gatewayClient';
@@ -86,13 +92,17 @@ describe('DataFramePivotEditor', () => {
 
     openAutocomplete(0);
 
-    const regionOption = await screen.findByText('region');
-    const regionRow = regionOption.closest('li');
-    expect(regionRow).toHaveTextContent('STRING');
+    const regionRow = await screen.findByRole('option', { name: /region/i });
+    expect(regionRow).toHaveAttribute('data-column-type', 'STRING');
+    expect(regionRow).toHaveTextContent(/string/i);
 
-    const partitionKeyOption = screen.getByText('partition_key');
-    const partitionKeyRow = partitionKeyOption.closest('li');
-    expect(partitionKeyRow).toHaveTextContent('Index');
+    const partitionKeyRow = screen.getByRole('option', {
+      name: /partition_key/i,
+    });
+    expect(
+      within(partitionKeyRow).getByLabelText('Индекс')
+    ).toBeInTheDocument();
+    expect(partitionKeyRow).toHaveAttribute('data-column-type', '');
     expect(partitionKeyRow).not.toHaveTextContent(
       /STRING|FLOAT|INT|DATE|TIME/i
     );
@@ -105,7 +115,7 @@ describe('DataFramePivotEditor', () => {
     fireEvent.click(await screen.findByRole('option', { name: /region/i }));
 
     await waitFor(() => {
-      expect(screen.getAllByRole('combobox')[0]).toHaveValue('region');
+      expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('region');
     });
 
     openAutocomplete(1);

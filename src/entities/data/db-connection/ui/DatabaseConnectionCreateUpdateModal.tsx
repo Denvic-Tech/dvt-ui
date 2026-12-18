@@ -10,7 +10,7 @@ import {
   SettingsRounded as SettingsRoundedIcon,
   StorageRounded as StorageRoundedIcon,
 } from '@mui/icons-material';
-import { Box, MenuItem, Typography } from '@mui/material';
+import { Alert, Box, MenuItem, Typography } from '@mui/material';
 
 import { StaticAccordionSection } from '@/shared/ui/node-input';
 
@@ -568,6 +568,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
   );
 
   const displayedType = typeInfo?.name ?? selectedType ?? draft.type;
+  const oneCUnavailable = editingConnection?.kind === 'one_c' && !typeInfo;
   const displayedTypeLabel = getConnectionTypeLabel(displayedType);
   const headerLogo = getConnectionTypeLogo(displayedType);
   const headerLogoScale = getConnectionTypeLogoScale(displayedType);
@@ -1036,6 +1037,20 @@ export const DatabaseConnectionCreateUpdateModal = ({
           </ContentHeader>
 
           <FormContainer>
+            {oneCUnavailable ? (
+              <Alert severity='warning'>
+                Включите поддержку этого типа подключения 1С в профиле.
+              </Alert>
+            ) : displayedType === 'one_c_odata' ||
+              displayedType === 'one_c_web' ? (
+              <Alert severity='info'>
+                {displayedType === 'one_c_web'
+                  ? 'Укажите адрес доверенной публикации 1С или полный путь до /hs/extractor-projects/v1. Проверка не запускает выгрузку.'
+                  : 'Укажите адрес доверенной публикации 1С или полный путь к OData.'}
+                {isEditing &&
+                  ' Изменения затронут все выборки с этим подключением. При смене адреса или логина введите логин и пароль заново.'}
+              </Alert>
+            ) : null}
             <FormSection>
               <Typography sx={LABEL_SX}>Основные параметры</Typography>
               <FormRow>
@@ -1326,6 +1341,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
                 data-status={testButtonStatus}
                 onClick={handleTestConnection}
                 disabled={
+                  oneCUnavailable ||
                   testButtonStatus === 'loading' ||
                   connectionLoading ||
                   submitLoading
@@ -1350,7 +1366,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
                 onClick={() => {
                   void handleFormSubmit();
                 }}
-                disabled={submitLoading || connectionLoading}
+                disabled={oneCUnavailable || submitLoading || connectionLoading}
               >
                 {submitLoading
                   ? 'Сохранение...'

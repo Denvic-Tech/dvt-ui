@@ -20,8 +20,12 @@ import {
 } from '@tabler/icons-react';
 
 import { useAlert } from '@/app/notifications';
+import { useAppDispatch } from '@/app/providers/store';
 
 import { extensionsApi } from '@/features/profile/extensions';
+
+import { fetchDBConnectionsCatalog } from '@/entities/data/db-connection';
+import { fetchNodeDefinitions } from '@/entities/node/node-definition';
 
 import type {
   ExtensionCatalogVersionSchema,
@@ -109,8 +113,20 @@ const statusChipSx = (tone: 'default' | 'warning') => {
   };
 };
 
+const ONE_C_EXTENSION = '1c-connector-for-dvt-denvic';
+
 export const ExtensionsPanel: React.FC = () => {
   const { showAlert } = useAlert();
+  const dispatch = useAppDispatch();
+  const refreshConnectionTypes = React.useCallback(
+    (name: string) => {
+      if (name === ONE_C_EXTENSION) {
+        void dispatch(fetchDBConnectionsCatalog());
+        void dispatch(fetchNodeDefinitions());
+      }
+    },
+    [dispatch]
+  );
   const { confirm, confirmWithCheckbox } = useConfirmDialog();
   const [extensions, setExtensions] = React.useState<ExtensionReadSchema[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -166,6 +182,46 @@ export const ExtensionsPanel: React.FC = () => {
     },
     []
   );
+
+  const installingOneC = extensions.some(
+    item =>
+      item.name === ONE_C_EXTENSION &&
+      item.is_installed &&
+      item.deps_status === 'installing'
+  );
+
+  React.useEffect(() => {
+    if (!installingOneC) return;
+
+    // The worker can finish preparing the extension after the install response.
+    let stopped = false;
+    let timer: number;
+    const check = async () => {
+      const revision = localRevisionRef.current;
+      try {
+        const items = await extensionsApi.list();
+        if (stopped) return;
+        const item = items.find(entry => entry.name === ONE_C_EXTENSION);
+        if (
+          revision === localRevisionRef.current &&
+          item &&
+          item.deps_status !== 'installing'
+        ) {
+          replaceExtension(item);
+          refreshConnectionTypes(item.name);
+          return;
+        }
+        timer = window.setTimeout(check, 3000);
+      } catch {
+        // Leave the manual refresh available after a network failure.
+      }
+    };
+    timer = window.setTimeout(check, 3000);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [installingOneC, refreshConnectionTypes, replaceExtension]);
 
   const loadExtensions = React.useCallback(async () => {
     setLoading(true);
@@ -288,6 +344,7 @@ export const ExtensionsPanel: React.FC = () => {
 
     try {
       const response = await request();
+      refreshConnectionTypes(name);
       if (response) {
         replaceExtension(response);
         // An installed extension moves to the other tab, the card follows it.
@@ -418,6 +475,7 @@ export const ExtensionsPanel: React.FC = () => {
         allowReinstall: preview.operation === 'reinstall',
       });
       replaceExtension(installed);
+      refreshConnectionTypes(installed.name);
       setPackagePreview(null);
       showAlert({
         type: 'success',

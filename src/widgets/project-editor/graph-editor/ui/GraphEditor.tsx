@@ -102,6 +102,7 @@ import {
   type SubgraphPanelLayoutMap,
   useSubgraphActions,
 } from '@/features/project-editor/subgraph';
+import { useSyncInputEdges } from '@/features/project-editor/sync-graph';
 import {
   type GraphViewport,
   isSameGraphViewport,
@@ -468,6 +469,7 @@ const GraphEditor_: React.FC<GraphEditorProps> = ({ edgeTypes }) => {
   const [nodes, setNodes, onNodesChanges] = useNodesState<CustomNodeType>([]);
   const [edges, setEdges, onEdgesChanges] =
     useEdgesState<GraphEdgeWithSubgraph>([]);
+  useSyncInputEdges(setEdges);
   const visibleEdgeRenderCacheRef = useRef<
     Map<string, GraphEdgeRenderCacheEntry>
   >(new Map());

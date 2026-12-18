@@ -210,12 +210,6 @@ export const SchemaPolicyEditor = ({
       ? 'Синхронизировать политики'
       : 'Создать политики для всех колонок';
 
-  useEffect(() => {
-    if (isOpen) {
-      handleSyncPolicies();
-    }
-  }, [handleSyncPolicies, isOpen]);
-
   return (
     <Stack spacing={2}>
       <Stack

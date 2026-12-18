@@ -11,6 +11,7 @@ const CONNECTION_NODE_IO_TYPES: Io[] = [
   'SMB_CONNECTION_ID',
   'KAFKA_CONNECTION_ID',
   'ICEBERG_CONNECTION_ID',
+  'ONE_C_CONNECTION_ID',
 ];
 
 const ConnectionIDInputExtension: NodeExtension = {

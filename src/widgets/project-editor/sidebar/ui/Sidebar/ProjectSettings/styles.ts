@@ -161,6 +161,11 @@ export const StyledInput = styled('input')<{
     outline: 'none',
     transition: 'all 150ms ease',
 
+    '&::placeholder': {
+      color: '#9ca3af',
+      opacity: 1,
+    },
+
     '&:hover': {
       borderColor: '#d1d5db',
     },
@@ -190,6 +195,24 @@ export const FieldError = styled('p')(() => ({
   color: '#ef4444',
   marginTop: 6,
   marginBottom: 0,
+}));
+
+export const FieldWarning = styled('p')(() => ({
+  fontSize: 11,
+  lineHeight: 1.45,
+  color: '#b45309',
+  backgroundColor: '#fffbeb',
+  border: '1px solid #fde68a',
+  borderRadius: 8,
+  padding: '8px 10px',
+  marginTop: 8,
+  marginBottom: 0,
+}));
+
+export const FieldGroup = styled('div')(() => ({
+  '& + &': {
+    marginTop: 16,
+  },
 }));
 
 export const DisabledOverlay = styled('div')<{ disabled: boolean }>(

@@ -83,7 +83,7 @@ describe('entities/custom-node', () => {
     expect(resetState.selectedNodeID).toBeNull();
 
     const selectedNodeID = selectSelectedNodeID({
-      customNode: selectedState,
+      selectNode: selectedState,
     } as any);
     expect(selectedNodeID).toBe('node-42');
   });

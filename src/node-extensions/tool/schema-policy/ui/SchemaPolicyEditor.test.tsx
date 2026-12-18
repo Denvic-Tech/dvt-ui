@@ -37,6 +37,48 @@ describe('SchemaPolicyEditor', () => {
     expect(screen.getByText(/Выполните предыдущие ноды/)).toBeInTheDocument();
   });
 
+  it('keeps the draft through missing and changed metadata until the user synchronizes', () => {
+    const { rerender } = render(
+      <EditorHarness
+        metadata={{
+          type: 'TABLE_SCHEMA',
+          columns: [{ name: 'id' }, { name: 'old' }],
+        }}
+      />
+    );
+    const columns = () =>
+      JSON.parse(screen.getByTestId('policy-value').textContent ?? '{}').policy
+        .columns;
+
+    expect(columns()).toEqual({});
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Создать политики для всех колонок' })
+    );
+    fireEvent.mouseDown(screen.getByLabelText('Действие при отсутствии: id'));
+    fireEvent.click(screen.getByRole('option', { name: 'Игнорировать' }));
+    const saved = columns();
+    expect(saved.id.on_missing).toBe('ignore');
+    expect(Object.keys(saved)).toEqual(['id', 'old']);
+
+    rerender(
+      <EditorHarness metadata={{ type: 'TABLE_SCHEMA', columns: [] }} />
+    );
+    expect(columns()).toEqual(saved);
+    rerender(
+      <EditorHarness
+        metadata={{
+          type: 'TABLE_SCHEMA',
+          columns: [{ name: 'id' }, { name: 'added' }],
+        }}
+      />
+    );
+    expect(columns()).toEqual(saved);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Синхронизировать политики' })
+    );
+    expect(columns()).toEqual({ id: saved.id, added: saved.old });
+  });
+
   it('creates policies for every schema column and edits a fill value', async () => {
     render(
       <EditorHarness

@@ -26,6 +26,7 @@ import type {
   CustomNodeData,
   CustomNodeType,
   GraphSliceState,
+  InputEdgeChanges,
 } from './types';
 
 const initialState: GraphSliceState = {
@@ -534,8 +535,17 @@ const graphSlice = createSlice({
       }: PayloadAction<{
         nodeID: string;
         inputValues: { [inputName: string]: NodeInputValue };
+        edgeChanges?: InputEdgeChanges;
       }>
     ) {
+      const changes = payload.edgeChanges;
+      if (changes && (changes.deleteIds.length || changes.create.length)) {
+        for (const id of changes.deleteIds) delete state.edgesByID[id];
+        for (const edge of changes.create) state.edgesByID[edge.id] = edge;
+        // A replaced source may still feed other consumers on the same output.
+        Object.assign(state, buildConnections(Object.values(state.edgesByID)));
+      }
+
       state.nodeDataByID[payload.nodeID] = {
         ...state.nodeDataByID[payload.nodeID],
         inputValues: payload.inputValues,

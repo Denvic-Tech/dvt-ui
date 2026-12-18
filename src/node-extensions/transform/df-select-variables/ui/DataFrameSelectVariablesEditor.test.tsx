@@ -139,7 +139,7 @@ describe('DataFrameSelectVariablesEditor', () => {
       getSerializedInputData().selected_variables?.['third_metric']
     ).toMatchObject({
       source_column_name: 'amount',
-      agg_func: 'count',
+      agg_func: 'first',
     });
   });
 
@@ -157,7 +157,7 @@ describe('DataFrameSelectVariablesEditor', () => {
     expect(getSerializedInputData().selected_variables).toMatchObject({
       amount: {
         source_column_name: 'amount',
-        agg_func: 'count',
+        agg_func: 'first',
       },
     });
   });

@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   DataFrameMetadata,
@@ -447,6 +447,10 @@ const renderStepHarness = ({
 };
 
 describe('write-df-to-db-v4 step placement', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
@@ -557,10 +561,8 @@ describe('write-df-to-db-v4 step placement', () => {
     });
 
     harness.rerenderHarness('write');
-    fireEvent.click(screen.getByRole('button', { name: 'Обновить DDL' }));
-
     await act(async () => {
-      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(0);
     });
     expect(generateTableDdlPostMock).toHaveBeenCalledWith(
       {
@@ -844,7 +846,8 @@ describe('write-df-to-db-v4 step placement', () => {
     expect(screen.getByText('Каталог недоступен')).toBeInTheDocument();
   });
 
-  it('publishes Typed Table spec errors through modal validation and clears only its own key', async () => {
+  it('clears only the ClickHouse key error after fixing Order by', async () => {
+    const columnError = 'Не удалось сверить колонки';
     const clickhouseConnectionMetadata = {
       ...connectionMetadata,
       connection_id: 'connection-clickhouse',
@@ -878,25 +881,21 @@ describe('write-df-to-db-v4 step placement', () => {
     const errorMessage =
       'Для ClickHouse в Typed Table spec нужно заполнить Order by или Primary key.';
 
-    expect(screen.queryByText(errorMessage)).not.toBeInTheDocument();
-
-    expect(
-      harness.setValidationErrors.mock.calls.some(
-        ([update]) => typeof update === 'function'
-      )
-    ).toBe(true);
-
-    const invalidUpdate = [...harness.setValidationErrors.mock.calls]
-      .reverse()
-      .find(([update]) => typeof update === 'function')?.[0] as (
-      previous: Record<string, string[]>
-    ) => Record<string, string[]>;
-    expect(invalidUpdate({ other: ['Сохранить'] })).toEqual({
-      other: ['Сохранить'],
-      table_create_spec: [errorMessage],
+    expect(screen.getByRole('alert')).toHaveTextContent(errorMessage);
+    await act(async () => {
+      expect(await harness.getValidationCallback()!()).toBe(false);
     });
-
-    const callsBeforeFix = harness.setValidationErrors.mock.calls.length;
+    act(() => {
+      harness.getState()?.setSharedState(previous => ({
+        ...previous,
+        resolveColumnsError: columnError,
+      }));
+    });
+    await act(async () => {
+      expect(await harness.getValidationCallback()!()).toBe(false);
+    });
+    expect(screen.getByText(errorMessage)).toBeVisible();
+    expect(screen.getByText(columnError)).toBeVisible();
     act(() => {
       harness.getState()?.setLocalInputData(previous => ({
         ...previous,
@@ -909,21 +908,22 @@ describe('write-df-to-db-v4 step placement', () => {
       }));
     });
 
-    expect(harness.setValidationErrors.mock.calls.length).toBeGreaterThan(
-      callsBeforeFix
-    );
-
-    const validUpdate = [...harness.setValidationErrors.mock.calls]
-      .reverse()
-      .find(([update]) => typeof update === 'function')?.[0] as (
-      previous: Record<string, string[]>
-    ) => Record<string, string[]>;
-    expect(
-      validUpdate({
-        other: ['Сохранить'],
-        table_create_spec: [errorMessage],
-      })
-    ).toEqual({ other: ['Сохранить'] });
+    await act(async () => {
+      expect(await harness.getValidationCallback()!()).toBe(false);
+    });
+    expect(screen.queryByText(errorMessage)).not.toBeInTheDocument();
+    expect(screen.getByText(columnError)).toBeVisible();
+    act(() => {
+      harness.getState()?.setSharedState(previous => ({
+        ...previous,
+        resolveColumnsError: null,
+      }));
+    });
+    await act(async () => {
+      expect(await harness.getValidationCallback()!()).toBe(true);
+    });
+    expect(screen.queryByText(columnError)).not.toBeInTheDocument();
+    expect(harness.setValidationErrors).toHaveBeenLastCalledWith({});
   });
 
   it('persists existing-table mapping edits and does not expose the old validation toggle', async () => {

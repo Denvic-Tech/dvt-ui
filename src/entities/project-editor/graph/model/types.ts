@@ -30,6 +30,11 @@ export type CustomEdgeType = Edge & {
   subgraphId?: string | null;
 };
 
+export interface InputEdgeChanges {
+  deleteIds: string[];
+  create: CustomEdgeType[];
+}
+
 export interface Output {
   nodeID: string;
   inputName: string;

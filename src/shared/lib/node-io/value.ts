@@ -29,6 +29,16 @@ export const isIoTypeCompatible = (
   const sourceTypes = expandIoTypes(sourceType);
   const targetTypes = expandIoTypes(targetType);
 
+  if (
+    sourceTypes.includes('ONE_C_CONNECTION') ||
+    targetTypes.includes('ONE_C_CONNECTION')
+  ) {
+    return (
+      sourceTypes.includes('ONE_C_CONNECTION') &&
+      targetTypes.includes('ONE_C_CONNECTION')
+    );
+  }
+
   if (sourceTypes.includes('*') || targetTypes.includes('*')) {
     return true;
   }

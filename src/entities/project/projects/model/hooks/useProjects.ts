@@ -31,6 +31,20 @@ import {
   updateProjectVariable,
 } from '../slice';
 
+export type ProjectShuffleMethod = NonNullable<
+  ProjectUpdateSchema['shuffle_method']
+>;
+
+export type ProjectSettingsUpdate = {
+  name: string;
+  store_enabled: boolean;
+  ttl_time: number;
+  /** null — использовать значение по умолчанию. */
+  workers_count: number | null;
+  /** null — использовать значение установки по умолчанию. */
+  shuffle_method: ProjectShuffleMethod | null;
+};
+
 export const useProjects = () => {
   const dispatch = useAppDispatch();
 
@@ -113,24 +127,8 @@ export const useProjects = () => {
   }, []);
 
   const updateProjectSettings = useCallback(
-    (
-      id: string,
-      name: string,
-      store_enabled: boolean,
-      ttl_time: number,
-      workers_count: number
-    ) => {
-      return dispatch(
-        updateProject({
-          id,
-          data: {
-            name: name,
-            store_enabled: store_enabled,
-            ttl_time: ttl_time,
-            workers_count: workers_count,
-          },
-        })
-      );
+    (id: string, settings: ProjectSettingsUpdate) => {
+      return dispatch(updateProject({ id, data: settings }));
     },
     [dispatch]
   );
