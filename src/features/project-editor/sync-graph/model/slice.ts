@@ -730,12 +730,18 @@ export const syncGraphSlice = createSlice({
         ]);
       })
       .addCase(graphActions.replaceInputValues, (state, action) => {
-        const { nodeID, inputValues } = action.payload;
+        const { nodeID, inputValues, edgeChanges } = action.payload;
         appendOperations(state, [
           buildGraphOperation('node', OperationType.InputData, {
             id: nodeID,
             data: { inputValues },
           }),
+          ...(edgeChanges?.deleteIds ?? []).map(id =>
+            buildGraphOperation('edge', OperationType.Delete, { id })
+          ),
+          ...(edgeChanges?.create ?? []).map(edge =>
+            buildGraphOperation('edge', OperationType.Create, edge)
+          ),
         ]);
       })
       .addCase(updateGraphNodePositions, (state, action) => {

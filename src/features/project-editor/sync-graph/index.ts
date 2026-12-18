@@ -1,7 +1,8 @@
 export {
   useFlushGraphOnLeave,
   useGraphUnsavedChangesGuard,
-} from './model/hooks.ts';
+  useSyncInputEdges,
+} from './model/hooks';
 export {
   type GraphSyncStatus,
   selectGraphSyncStatus,
@@ -9,11 +10,11 @@ export {
   selectHasPendingGraphChanges,
   selectIsGraphSyncing,
   selectSyncGraphOutboxSize,
-} from './model/selectors.ts';
+} from './model/selectors';
 export {
   flushGraphOperations,
   syncGraphActions,
   syncGraphMiddleware,
   syncGraphReducer,
-} from './model/slice.ts';
-export { GraphSyncStatusIndicator } from './ui/GraphSyncStatusIndicator.tsx';
+} from './model/slice';
+export { GraphSyncStatusIndicator } from './ui/GraphSyncStatusIndicator';

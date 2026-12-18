@@ -3,8 +3,11 @@ import { useCallback, useMemo } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/providers/store';
 
 import { nodeMetadataActions } from '@/entities/node/node-metadata';
-import { graphActions } from '@/entities/project-editor/graph';
-import { makeNodeDataByIDSelector } from '@/entities/project-editor/graph/model/selectors.ts';
+import {
+  graphActions,
+  type InputEdgeChanges,
+} from '@/entities/project-editor/graph';
+import { makeNodeDataByIDSelector } from '@/entities/project-editor/graph/model/selectors';
 
 import { NodeInputValue } from '@/shared/gatewayClient';
 import {
@@ -74,9 +77,18 @@ export const useNodeData = (nodeID: string | null | undefined) => {
     [dispatch, nodeID]
   );
   const replaceInputValues = useCallback(
-    (inputValues: { [inputName: string]: NodeInputValue }) => {
+    (
+      inputValues: { [inputName: string]: NodeInputValue },
+      edgeChanges?: InputEdgeChanges
+    ) => {
       if (!nodeID) return;
-      dispatch(graphActions.replaceInputValues({ nodeID, inputValues }));
+      dispatch(
+        graphActions.replaceInputValues({
+          nodeID,
+          inputValues,
+          ...(edgeChanges && { edgeChanges }),
+        })
+      );
       dispatch(
         nodeMetadataActions.setNodeMetadataActuality({ nodeID, actual: false })
       );

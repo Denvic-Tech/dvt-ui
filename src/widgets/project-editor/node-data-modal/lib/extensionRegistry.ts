@@ -1,19 +1,37 @@
 import type React from 'react';
 
-import type { NodeModalExtensionProps } from '@/app/providers/node-extensions/lib/types.ts';
+import type { NodeModalExtensionProps } from '@/app/providers/node-extensions/lib/types';
+
 import type { NodeMetadata } from '@/shared/gatewayClient';
-import type { AnyDict } from '@/widgets/project-editor/node-data-modal/ui/types.ts';
+
+import type { AnyDict } from '../ui/types';
 
 export type ExtensionConnectedInputMetadata = NodeMetadata[string];
 
-export type ExtensionEditorProps = NodeModalExtensionProps<AnyDict> & {
-  nodeID: string;
-  nodeName: string;
-  extensionName: string;
-  getConnectedInputMetadata: (
-    inputName: string
-  ) => ExtensionConnectedInputMetadata;
+export type ExtensionConnectionChoice = {
+  nodeId: string;
+  outputName: string;
+  label: string;
+  metadata: NodeMetadata[string];
+  inputName: string;
 };
+
+export type ExtensionConnections = {
+  connectionChoices: ExtensionConnectionChoice[];
+  connectedSources: Record<string, string>;
+  connectedOutputs: string[];
+  stageConnections: (choices: ExtensionConnectionChoice[]) => void;
+};
+
+export type ExtensionEditorProps = NodeModalExtensionProps<AnyDict> &
+  Partial<ExtensionConnections> & {
+    nodeID: string;
+    nodeName: string;
+    extensionName: string;
+    getConnectedInputMetadata: (
+      inputName: string
+    ) => ExtensionConnectedInputMetadata;
+  };
 
 export type ExtensionRegistry = {
   editors?: Record<string, React.ComponentType<ExtensionEditorProps>>;

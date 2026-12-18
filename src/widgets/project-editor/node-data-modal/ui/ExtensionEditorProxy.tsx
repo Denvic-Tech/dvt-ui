@@ -6,12 +6,17 @@ import type { NodeModalExtensionProps } from '@/app/providers/node-extensions/li
 import type { NodeMetadata } from '@/shared/gatewayClient';
 import { isApiError } from '@/shared/lib/errors';
 
+import type {
+  ExtensionConnections,
+  ExtensionEditorProps,
+} from '../lib/extensionRegistry';
 import { loadExtensionFrontend } from '../lib/loadExtensionFrontend';
 
-import NodeDefaultEditor from './NodeDefaultEditor';
+import { NodeDefaultEditor } from './NodeDefaultEditor';
 import type { AnyDict } from './types';
 
 type ExtensionEditorProxyProps = NodeModalExtensionProps<AnyDict> & {
+  connections: ExtensionConnections | undefined;
   extensionName: string;
   nodeName: string;
   getConnectedInputMetadata: (inputName: string) => NodeMetadata[string];
@@ -30,13 +35,14 @@ const getErrorMessage = (error: unknown) => {
 };
 
 export const ExtensionEditorProxy: React.FC<ExtensionEditorProxyProps> = ({
+  connections,
   extensionName,
   nodeName,
   getConnectedInputMetadata,
   ...editorProps
 }) => {
   const [EditorComponent, setEditorComponent] =
-    React.useState<React.ComponentType<any> | null>(null);
+    React.useState<React.ComponentType<ExtensionEditorProps> | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
@@ -109,6 +115,7 @@ export const ExtensionEditorProxy: React.FC<ExtensionEditorProxyProps> = ({
     return (
       <EditorComponent
         {...editorProps}
+        {...connections}
         nodeID={editorProps.id}
         nodeName={nodeName}
         extensionName={extensionName}

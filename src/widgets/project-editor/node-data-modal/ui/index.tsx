@@ -44,6 +44,9 @@ import {
 } from '@/shared/lib/node-input-values';
 import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
 
+import type { ExtensionConnections } from '../lib/extensionRegistry';
+import { useExtensionConnections } from '../lib/useExtensionConnections';
+
 import { CommentSection, CommentTrigger } from './CommentSection';
 import { EditorSkeleton } from './EditorSkeleton';
 import { ExtensionEditorProxy } from './ExtensionEditorProxy';
@@ -57,6 +60,7 @@ import { AlertsContainer, Body, BodyContent } from './styles';
 import { AnyDict, IsValid, Setter, StepperBeforeFinishHandler } from './types';
 
 interface NodeDataModalContentProps {
+  connections: ExtensionConnections | undefined;
   editorSubtitle: string;
   editorTitle: string;
   extensionName: string | null;
@@ -107,6 +111,7 @@ interface NodeDataModalContentProps {
 
 const NodeDataModalContent = memo<NodeDataModalContentProps>(
   ({
+    connections,
     editorSubtitle,
     editorTitle,
     extensionName,
@@ -232,6 +237,7 @@ const NodeDataModalContent = memo<NodeDataModalContentProps>(
               <EditorSkeleton />
             ) : extensionName ? (
               <ExtensionEditorProxy
+                connections={connections}
                 isOpen={uiIsOpen}
                 projectID={projectID}
                 id={selectedNodeID}
@@ -388,6 +394,8 @@ const NodeDataModalInner = ({
   );
   const { openViewer: openDocumentationViewer } = useNodeDocumentationViewer();
   const extensionName = nodeDefinition?.extension_name?.trim() || null;
+  const { connections, getEdgeChanges, hasStagedConnections } =
+    useExtensionConnections(selectedNodeID, Boolean(extensionName));
 
   const [localInputData, setLocalInputData] = useState<AnyDict>({});
   const [validationCallback, setValidationCallback] = useState<
@@ -458,8 +466,8 @@ const NodeDataModalInner = ({
       ? unwrapInputValues(nodeData.inputValues)
       : {};
 
-    return !equal(sourceRawInputValues, localInputData);
-  }, [nodeData?.inputValues, localInputData]);
+    return hasStagedConnections || !equal(sourceRawInputValues, localInputData);
+  }, [hasStagedConnections, nodeData?.inputValues, localInputData]);
 
   const handleClose = useCallback(() => {
     closePanel();
@@ -509,9 +517,9 @@ const NodeDataModalInner = ({
   const replaceInputValuesFromModal = useCallback<
     ReturnType<typeof useNodeData>['replaceInputValues']
   >(
-    inputValues => {
+    (inputValues, edgeChanges) => {
       skipNextInputValuesHydrationRef.current = true;
-      replaceInputValues(inputValues);
+      replaceInputValues(inputValues, edgeChanges);
     },
     [replaceInputValues]
   );
@@ -562,10 +570,21 @@ const NodeDataModalInner = ({
         wrappedInputValues[inputName] = value;
       }
 
-      replaceInputValuesFromModal(wrappedInputValues);
+      const edgeChanges = getEdgeChanges();
+      if (edgeChanges === null) {
+        setValidationErrors({
+          Подключения: [
+            'Подключения изменились или недоступны. Выберите их заново.',
+          ],
+        });
+        return;
+      }
+
+      replaceInputValuesFromModal(wrappedInputValues, edgeChanges);
       handleClose();
     },
     [
+      getEdgeChanges,
       handleClose,
       localInputData,
       nodeData,
@@ -665,6 +684,7 @@ const NodeDataModalInner = ({
       size={dialogSize}
     >
       <NodeDataModalContent
+        connections={connections}
         editorSubtitle={editorSubtitle}
         editorTitle={editorTitle}
         extensionName={extensionName}
@@ -723,6 +743,7 @@ const NodeDataModal_ = () => {
 
   return isVisible && selectedNodeID ? (
     <NodeDataModalInner
+      key={selectedNodeID}
       closePanel={closePanel}
       selectedNodeID={selectedNodeID}
       uiIsOpen={isOpen}
