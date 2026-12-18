@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -46,10 +46,16 @@ describe('ExecutePython', () => {
       />
     );
 
-    expect(screen.getByTestId('json-node-input')).toBeInTheDocument();
-    expect(screen.getByText('Входной JSON')).toBeInTheDocument();
-    expect(screen.getByText('опционально')).toBeInTheDocument();
-    expect(screen.getByText('Скрипт')).toBeInTheDocument();
+    const jsonToggle = screen.getByRole('button', {
+      name: /Входной JSON\s*опционально/,
+      expanded: false,
+    });
+    fireEvent.click(jsonToggle);
+    expect(
+      screen.getByRole('button', { name: /Входной JSON/, expanded: true })
+    ).toBeVisible();
+    expect(screen.getByTestId('json-node-input')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Python код' })).toBeVisible();
     expect(screen.getByText('df_in')).toBeInTheDocument();
     expect(screen.getByText('output ← df_out')).toBeInTheDocument();
     expect(screen.getByText('output_json ← json_out')).toBeInTheDocument();

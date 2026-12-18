@@ -80,10 +80,10 @@ describe('dataFrameSelectVariables helpers', () => {
 
   it('exposes numeric-only aggregate functions only for numeric dtypes', () => {
     expect(getAvailableAggFuncsForColumn('INT64')).toEqual([
-      'count',
-      'nunique',
       'first',
       'last',
+      'count',
+      'nunique',
       'min',
       'max',
       'sum',
@@ -93,10 +93,10 @@ describe('dataFrameSelectVariables helpers', () => {
     ]);
 
     expect(getAvailableAggFuncsForColumn('STRING')).toEqual([
-      'count',
-      'nunique',
       'first',
       'last',
+      'count',
+      'nunique',
       'min',
       'max',
     ]);
@@ -119,7 +119,7 @@ describe('dataFrameSelectVariables helpers', () => {
       createSelectedVariableDraftRow('row-1', {
         variableName: 'sales',
         sourceColumnName: 'sales',
-        aggFunc: 'count',
+        aggFunc: 'first',
       })
     );
 

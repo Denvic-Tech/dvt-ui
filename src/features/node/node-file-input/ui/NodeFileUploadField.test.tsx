@@ -24,7 +24,9 @@ describe('NodeFileUploadField', () => {
       />
     );
 
-    fireEvent.click(screen.getByText('Drag and drop'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Загрузить файл', pressed: false })
+    );
 
     expect(onModeChange).toHaveBeenCalledWith('upload');
   });

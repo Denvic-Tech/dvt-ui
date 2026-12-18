@@ -1,6 +1,12 @@
-import { act, renderHook } from '@testing-library/react';
 import { createAsyncThunk } from '@reduxjs/toolkit';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  useGraphChanges,
+  useGraphCreates,
+  useGraphDeletes,
+} from '@/features/project-editor/manage-graph';
 
 const { dispatchMock } = vi.hoisted(() => ({
   dispatchMock: vi.fn(),
@@ -15,12 +21,6 @@ vi.mock('@/app/providers/store', () => ({
   useAppDispatch: () => dispatchMock,
   useAppSelector: vi.fn(),
 }));
-
-import {
-  useGraphChanges,
-  useGraphCreates,
-  useGraphDeletes,
-} from '@/features/project-editor/manage-graph';
 
 describe('features/manage-graph', () => {
   beforeEach(() => {
@@ -85,13 +85,21 @@ describe('features/manage-graph', () => {
 
     await act(async () => {
       await createResult.current.createGraphEntities(
-        [{ id: 'n-2' }] as any,
+        [
+          {
+            id: 'n-2',
+            type: 'custom',
+            position: { x: 10, y: 20 },
+            data: { name: 'source', displayName: 'Source', inputValues: {} },
+          },
+        ],
         [{ id: 'e-2' }] as any,
         [{ id: 's-2' }] as any
       );
     });
 
     expect(graphNodes.map(node => node.id)).toEqual(['n-1', 'n-2']);
+    expect(graphNodes[1].data.showVariablesIo).toBe(false);
     expect(graphEdges.map(edge => edge.id)).toEqual(['e-1', 'e-2']);
     expect(subgraphs.map((subgraph: { id: string }) => subgraph.id)).toEqual([
       's-1',

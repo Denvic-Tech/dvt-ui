@@ -7,6 +7,18 @@ import { host } from './exposeExtensionHost';
 const openPickerMock = vi.fn();
 const getConnectionByIdMock = vi.fn();
 
+// These editor entry points pull in the whole project store. This fixture mounts
+// the external storage editor and exercises the real host capabilities instead.
+vi.mock(
+  '@/widgets/project-editor/node-data-modal/ui/NodeDefaultEditor',
+  () => ({
+    NodeDefaultEditor: () => null,
+  })
+);
+vi.mock('@/features/node/use-universal-node-data-input/ui/inputs', () => ({
+  PrimitiveNodeInput: () => null,
+}));
+
 vi.mock('@/entities/data/db-connection', () => ({
   useConnections: () => ({
     getConnectionById: getConnectionByIdMock,

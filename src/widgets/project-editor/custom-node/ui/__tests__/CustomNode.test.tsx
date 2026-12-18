@@ -115,6 +115,10 @@ vi.mock('@xyflow/react', async () => {
   };
 });
 
+vi.mock('@/entities/project-editor/lineage-highlight', () => ({
+  useLineageNodeRole: () => null,
+}));
+
 vi.mock('@/features/project-editor/graph-node-search', () => ({
   useGraphNodeSearchNodeState: () => ({
     searchMatch: false,
