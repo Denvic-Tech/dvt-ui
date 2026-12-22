@@ -46,6 +46,7 @@ import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
 
 import type { ExtensionConnections } from '../lib/extensionRegistry';
 import { useExtensionConnections } from '../lib/useExtensionConnections';
+import { useExtensionModalOptions } from '../lib/useExtensionModalOptions';
 
 import { CommentSection, CommentTrigger } from './CommentSection';
 import { EditorSkeleton } from './EditorSkeleton';
@@ -64,6 +65,7 @@ interface NodeDataModalContentProps {
   editorSubtitle: string;
   editorTitle: string;
   extensionName: string | null;
+  extensionPresentation: NodeModalPresentationConfig | null;
   getConnectedInputMetadata: ReturnType<
     typeof useNodeConnections
   >['getConnectedInputMetadata'];
@@ -115,6 +117,7 @@ const NodeDataModalContent = memo<NodeDataModalContentProps>(
     editorSubtitle,
     editorTitle,
     extensionName,
+    extensionPresentation,
     getConnectedInputMetadata,
     handleSave,
     handleStepperSave,
@@ -154,9 +157,9 @@ const NodeDataModalContent = memo<NodeDataModalContentProps>(
       !extensionName && nodeModalStepperExtensions.length > 0;
     const isFullBleedStepper =
       isStepperEditor && Boolean(nodeModalStepperExtensions[0]?.fullBleed);
-
-    const presentation: NodeModalPresentationConfig =
-      nodeModalStepperExtensions.length > 0 || extensionName
+    const presentation: NodeModalPresentationConfig = extensionName
+      ? (extensionPresentation ?? { type: 'fluid' })
+      : nodeModalStepperExtensions.length > 0
         ? { type: 'fluid' }
         : nodeModalExtensions.length > 0
           ? (nodeModalExtensions[0].presentation ?? { type: 'fluid' })
@@ -385,9 +388,6 @@ const NodeDataModalInner = ({
   const nodeModalExtensions = useNodeModalExtensions(nodeDefinition);
   const nodeModalStepperExtensions =
     useNodeModalStepperExtensions(nodeDefinition);
-  const dialogSize =
-    nodeModalExtensions[0]?.dialogSize ??
-    nodeModalStepperExtensions[0]?.dialogSize;
   const { inputVariables, projectVariables, variables } = useNodeVariableGroups(
     selectedNodeID,
     { enabled: uiIsOpen }
@@ -396,6 +396,14 @@ const NodeDataModalInner = ({
   const extensionName = nodeDefinition?.extension_name?.trim() || null;
   const { connections, getEdgeChanges, hasStagedConnections } =
     useExtensionConnections(selectedNodeID, Boolean(extensionName));
+  const extensionModal = useExtensionModalOptions(
+    extensionName,
+    nodeDefinition?.name
+  );
+  const dialogSize = extensionName
+    ? extensionModal.dialogSize
+    : (nodeModalExtensions[0]?.dialogSize ??
+      nodeModalStepperExtensions[0]?.dialogSize);
 
   const [localInputData, setLocalInputData] = useState<AnyDict>({});
   const [validationCallback, setValidationCallback] = useState<
@@ -688,6 +696,7 @@ const NodeDataModalInner = ({
         editorSubtitle={editorSubtitle}
         editorTitle={editorTitle}
         extensionName={extensionName}
+        extensionPresentation={extensionModal.presentation}
         getConnectedInputMetadata={getConnectedInputMetadata}
         handleSave={handleSave}
         handleStepperSave={handleStepperSave}
