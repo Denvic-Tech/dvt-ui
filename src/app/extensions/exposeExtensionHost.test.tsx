@@ -323,6 +323,7 @@ describe('exposeExtensionHost', () => {
 
     expect(fileStorage).toBeDefined();
     expect(repackNode).toBeDefined();
+    expect(typeof host.capabilities?.sqlConnections?.Picker).toBe('function');
 
     const metadata = fileStorage?.helpers.getConnectedInputMetadata({
       getConnectedInputMetadata: inputName =>

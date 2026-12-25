@@ -20,7 +20,12 @@ import {
   buildConnectionIssueValidationErrors,
   isBrokenConnection,
 } from '../issues';
-import type { DBConnectionDraft, DBConnectionRecord } from '../types';
+import { applySqlPrefill, sqlTypeForDraft } from '../sqlPrefill';
+import type {
+  DBConnectionDraft,
+  DBConnectionRecord,
+  SqlConnectionPrefill,
+} from '../types';
 
 import { useConnections } from './useConnections';
 
@@ -50,6 +55,7 @@ const isAbortedRequestError = (error: unknown): boolean => {
 export type UseConnectionFormParams = {
   editingConnection?: DBConnectionRecord | null;
   isOpen: boolean;
+  sqlCreate?: SqlConnectionPrefill | undefined;
   userId?: string | null | undefined;
   organizationId?: string | null | undefined;
 };
@@ -57,6 +63,7 @@ export type UseConnectionFormParams = {
 export const useConnectionForm = ({
   editingConnection = null,
   isOpen,
+  sqlCreate,
   userId,
   organizationId,
 }: UseConnectionFormParams) => {
@@ -73,9 +80,14 @@ export const useConnectionForm = ({
     organizationId: organizationId ?? '',
   });
 
-  const [selectedType, setSelectedType] = React.useState(
-    editingConnection?.type ?? catalog?.types[0]?.name ?? ''
-  );
+  const initialType =
+    editingConnection?.type ??
+    (sqlCreate
+      ? sqlTypeForDraft(catalog?.types ?? [], sqlCreate)
+      : catalog?.types[0]
+    )?.name ??
+    '';
+  const [selectedType, setSelectedType] = React.useState(initialType);
   const [selectedDriver, setSelectedDriver] = React.useState<string | null>(
     editingConnection?.driver ?? null
   );
@@ -118,7 +130,6 @@ export const useConnectionForm = ({
       return;
     }
 
-    const initialType = editingConnection?.type ?? catalog.types[0]?.name ?? '';
     const nextTypeInfo = resolveConnectionTypeInfo(catalog, initialType);
     const nextDriver =
       editingConnection?.driver ??
@@ -133,6 +144,7 @@ export const useConnectionForm = ({
       nextTypeInfo,
       editingConnection ?? undefined
     );
+    if (!editingConnection && sqlCreate) applySqlPrefill(nextDraft, sqlCreate);
     const nextEffectiveFieldDescriptors = getEffectiveFieldDescriptorsForDraft(
       nextDraft,
       nextFieldDescriptors
@@ -157,7 +169,15 @@ export const useConnectionForm = ({
       userId: userId ?? '',
       organizationId: organizationId ?? '',
     });
-  }, [catalog, editingConnection, isOpen, organizationId, userId]);
+  }, [
+    catalog,
+    editingConnection,
+    initialType,
+    isOpen,
+    organizationId,
+    sqlCreate,
+    userId,
+  ]);
 
   const abortActiveCheck = React.useCallback(() => {
     activeCheckControllerRef.current?.abort();
@@ -436,8 +456,9 @@ export const useConnectionForm = ({
         } finally {
           dispatch(invalidateDbCatalog(editingConnection.id));
         }
+        return editingConnection.id;
       } else {
-        await createConnection(
+        const created = await createConnection(
           buildCreatePayload({
             draft,
             propertiesFields: effectiveFieldDescriptors.propertiesFields,
@@ -446,9 +467,8 @@ export const useConnectionForm = ({
             ...resolveScopeOverrides(),
           })
         ).unwrap();
+        return created.id;
       }
-
-      return true;
     } catch {
       showNotification({
         type: 'error',

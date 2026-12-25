@@ -124,6 +124,15 @@ export type DBConnectionLoadingState = {
   isChecking: boolean;
 };
 
+export type SqlConnectionPrefill = {
+  name?: string;
+  type?: string;
+  database?: string;
+  schema?: string;
+  host?: string;
+  port?: number | string;
+};
+
 export type DBConnectionDraft = {
   name: string;
   kind: string;

@@ -619,6 +619,9 @@ const NodeDataModalInner = ({
 
       event.preventDefault();
       event.stopPropagation();
+      // Nested extension forms can render through a portal. Window capture
+      // runs before their React handlers and must not commit the parent node.
+      if (document.querySelector('[data-dvt-block-node-save="true"]')) return;
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }

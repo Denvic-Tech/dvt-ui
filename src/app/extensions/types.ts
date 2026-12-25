@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react';
 
-import type { DBConnectionRecord } from '@/entities/data/db-connection';
+import type {
+  DBConnectionRecord,
+  SqlConnectionPrefill,
+} from '@/entities/data/db-connection';
 import type {
   FileStorageConnectionType,
   FileStorageListContext,
@@ -137,6 +140,14 @@ export type ExtensionRepackS3ParquetCapabilities = {
   };
 };
 
+export type ExtensionSqlConnectionPickerProps = {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  disabled?: boolean;
+  label?: string;
+  prefill?: SqlConnectionPrefill;
+};
+
 export type ExtensionHost = {
   version: '1';
   react: typeof import('react');
@@ -150,6 +161,9 @@ export type ExtensionHost = {
   };
   capabilities?: {
     fileStorage?: ExtensionFileStorageCapabilities;
+    sqlConnections?: {
+      Picker: ComponentType<ExtensionSqlConnectionPickerProps>;
+    };
     nodes?: {
       repackS3Parquet?: ExtensionRepackS3ParquetCapabilities;
     };
