@@ -1,4 +1,6 @@
-import ConnectionIDInputExtension from '@/node-extensions/common/connection-id-input';
+import ConnectionIDInputExtension, {
+  SqlConnectionNameExtension,
+} from '@/node-extensions/common/connection-id-input';
 import CoreContextMenuExtension from '@/node-extensions/common/node-context-menu-core';
 import HTTPRequestExtension from '@/node-extensions/extract/http-request';
 import LoadCSVExtension from '@/node-extensions/extract/load-csv';
@@ -53,6 +55,7 @@ export const nodeExtensionsRegistry = new NodeExtensionsRegistry();
 nodeExtensionsRegistry.register(
   CoreContextMenuExtension,
   ConnectionIDInputExtension,
+  SqlConnectionNameExtension,
   CreateVariableExtension,
   ManageVariablesExtension,
   HTTPRequestExtension,
