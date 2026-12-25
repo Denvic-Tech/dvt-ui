@@ -125,11 +125,14 @@ export const createDBConnection = createAppAsyncThunk<
   DBConnectionCreatePayload
 >(
   'dbConnections/create',
-  async (payload, { dispatch }) => {
+  async (payload, { dispatch, signal }) => {
     const created = await dbConnectionsApi.create(payload);
     const connection = normalizeConnection(created);
 
-    dispatch(checkDBConnectionSilent({ id: connection.id }));
+    if (!signal.aborted)
+      trackConnectionRequest(
+        dispatch(checkDBConnectionSilent({ id: connection.id }))
+      );
 
     return connection;
   },
@@ -144,11 +147,14 @@ export const updateDBConnection = createAppAsyncThunk<
   { id: string; data: DBConnectionUpdatePayload }
 >(
   'dbConnections/update',
-  async ({ id, data }, { dispatch }) => {
+  async ({ id, data }, { dispatch, signal }) => {
     const updated = await dbConnectionsApi.update(id, data);
     const connection = normalizeConnection(updated);
 
-    dispatch(checkDBConnectionSilent({ id: connection.id, data }));
+    if (!signal.aborted)
+      trackConnectionRequest(
+        dispatch(checkDBConnectionSilent({ id: connection.id, data }))
+      );
 
     return connection;
   },
@@ -160,9 +166,9 @@ export const updateDBConnection = createAppAsyncThunk<
 
 export const deleteDBConnection = createAppAsyncThunk<string, string>(
   'dbConnections/delete',
-  async (id, { dispatch }) => {
+  async (id, { dispatch, signal }) => {
     await dbConnectionsApi.remove(id);
-    dispatch(invalidateDbCatalog(id));
+    if (!signal.aborted) dispatch(invalidateDbCatalog(id));
     return id;
   },
   {
@@ -262,6 +268,7 @@ export const dbConnectionsSlice = createSlice({
   name: 'dbConnections',
   initialState,
   reducers: {
+    resetConnectionCatalog: () => initialState,
     clearDBConnectionsError(state) {
       state.error = null;
     },
@@ -286,6 +293,7 @@ export const dbConnectionsSlice = createSlice({
         dbConnectionsAdapter.setAll(state, action.payload);
       })
       .addCase(fetchDBConnections.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isFetching = false;
         state.error = ensureApiErrorPayload(
           action.payload,
@@ -304,6 +312,7 @@ export const dbConnectionsSlice = createSlice({
         };
       })
       .addCase(fetchDBConnectionsCatalog.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isFetchingCatalog = false;
         state.error = ensureApiErrorPayload(
           action.payload,
@@ -319,6 +328,7 @@ export const dbConnectionsSlice = createSlice({
         dbConnectionsAdapter.upsertOne(state, action.payload);
       })
       .addCase(createDBConnection.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isCreating = false;
         state.error = ensureApiErrorPayload(
           action.payload,
@@ -334,6 +344,7 @@ export const dbConnectionsSlice = createSlice({
         dbConnectionsAdapter.upsertOne(state, action.payload);
       })
       .addCase(updateDBConnection.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isUpdating = false;
         state.error = ensureApiErrorPayload(
           action.payload,
@@ -354,6 +365,7 @@ export const dbConnectionsSlice = createSlice({
         }
       })
       .addCase(deleteDBConnection.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isDeleting = false;
         state.error = ensureApiErrorPayload(
           action.payload,
@@ -369,6 +381,7 @@ export const dbConnectionsSlice = createSlice({
         state.statusesById[action.payload.id] = action.payload.status;
       })
       .addCase(checkDBConnection.rejected, (state, action) => {
+        if (action.error.message === sessionEnded) return;
         state.loading.isChecking = false;
 
         if (isCheckRejectedByAbort(action)) {
@@ -416,3 +429,23 @@ export const dbConnectionsReducer = dbConnectionsSlice.reducer;
 
 export const dbConnectionsAdapterSelectors =
   dbConnectionsAdapter.getSelectors();
+
+// A late response from the previous login must never repopulate the catalog.
+// RTK resolves even aborted thunks with a rejected action.
+const sessionEnded = 'dbConnections/sessionEnded';
+const activeRequests = new Set<(reason?: string) => void>();
+export const trackConnectionRequest = <
+  T extends Promise<unknown> & { abort: (reason?: string) => void },
+>(
+  request: T
+): T => {
+  activeRequests.add(request.abort);
+  void request.then(() => activeRequests.delete(request.abort));
+  return request;
+};
+
+export const resetConnectionSession = () => {
+  for (const abort of activeRequests) abort(sessionEnded);
+  activeRequests.clear();
+  return dbConnectionsSlice.actions.resetConnectionCatalog();
+};

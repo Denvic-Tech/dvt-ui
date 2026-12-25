@@ -7,11 +7,21 @@ import { AuthProvider } from '../AuthContext';
 const mocks = vi.hoisted(() => ({
   showNotification: vi.fn(),
   resetCurrentUserCache: vi.fn(),
+  dispatch: vi.fn(),
   checkAuth: vi.fn(async () => ({ data: { success: false } })),
 }));
 
 vi.mock('@/app/notifications', () => ({
   useAlert: () => ({ showNotification: mocks.showNotification }),
+}));
+
+vi.mock('@/app/providers/store', () => ({
+  useAppDispatch: () => mocks.dispatch,
+}));
+vi.mock('@/entities/data/db-connection', () => ({
+  resetConnectionSession: () => ({
+    type: 'dbConnections/resetConnectionCatalog',
+  }),
 }));
 
 vi.mock('@/entities/user', () => ({
@@ -65,6 +75,9 @@ describe('AuthProvider unauthorized navigation', () => {
   it('redirects from a private route and keeps its return URL', async () => {
     await signalUnauthorized('/projects?view=list');
 
+    expect(mocks.dispatch).toHaveBeenCalledWith({
+      type: 'dbConnections/resetConnectionCatalog',
+    });
     expect(screen.getByText('/sign_in')).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get('returnUrl')).toBe(
       '/projects?view=list'

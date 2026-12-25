@@ -25,6 +25,7 @@ import {
   fetchDBConnections,
   fetchDBConnectionsCatalog,
   selectDBConnection,
+  trackConnectionRequest,
   updateDBConnection,
 } from '../slice';
 import type {
@@ -50,36 +51,37 @@ export const useConnections = () => {
   const selectedConnection = useAppSelector(selectSelectedDbConnection);
 
   const fetchConnections = useCallback(
-    (params?: DBConnectionListParams) => dispatch(fetchDBConnections(params)),
+    (params?: DBConnectionListParams) =>
+      trackConnectionRequest(dispatch(fetchDBConnections(params))),
     [dispatch]
   );
 
   const fetchCatalog = useCallback(
-    () => dispatch(fetchDBConnectionsCatalog()),
+    () => trackConnectionRequest(dispatch(fetchDBConnectionsCatalog())),
     [dispatch]
   );
 
   const createConnection = useCallback(
     (payload: DBConnectionCreatePayload) =>
-      dispatch(createDBConnection(payload)),
+      trackConnectionRequest(dispatch(createDBConnection(payload))),
     [dispatch]
   );
 
   const updateConnection = useCallback(
     (id: string, data: DBConnectionUpdatePayload) =>
-      dispatch(updateDBConnection({ id, data })),
+      trackConnectionRequest(dispatch(updateDBConnection({ id, data }))),
     [dispatch]
   );
 
   const deleteConnection = useCallback(
-    (id: string) => dispatch(deleteDBConnection(id)),
+    (id: string) => trackConnectionRequest(dispatch(deleteDBConnection(id))),
     [dispatch]
   );
 
   const checkConnection = useCallback(
     (id: string, data?: DBConnectionUpdatePayload, signal?: AbortSignal) => {
-      const thunkPromise = dispatch(
-        checkDBConnection(data ? { id, data } : { id })
+      const thunkPromise = trackConnectionRequest(
+        dispatch(checkDBConnection(data ? { id, data } : { id }))
       );
       return linkAbortSignalToThunkPromise(thunkPromise, signal).unwrap();
     },
@@ -88,8 +90,8 @@ export const useConnections = () => {
 
   const checkConnectionSilent = useCallback(
     (id: string, data?: DBConnectionUpdatePayload, signal?: AbortSignal) => {
-      const thunkPromise = dispatch(
-        checkDBConnectionSilent(data ? { id, data } : { id })
+      const thunkPromise = trackConnectionRequest(
+        dispatch(checkDBConnectionSilent(data ? { id, data } : { id }))
       );
 
       return linkAbortSignalToThunkPromise(thunkPromise, signal).unwrap();

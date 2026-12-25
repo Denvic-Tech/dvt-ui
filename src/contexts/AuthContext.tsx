@@ -7,7 +7,9 @@ import React, {
 import { useNavigate } from 'react-router-dom';
 
 import { useAlert } from '@/app/notifications';
+import { useAppDispatch } from '@/app/providers/store';
 
+import { resetConnectionSession } from '@/entities/data/db-connection';
 import { resetCurrentUserCache } from '@/entities/user';
 
 import { client } from '@/shared/gatewayClient';
@@ -29,6 +31,11 @@ type AuthStateChangeDetail = {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const resetSession = useCallback(() => {
+    resetCurrentUserCache();
+    dispatch(resetConnectionSession());
+  }, [dispatch]);
   const { showNotification } = useAlert();
 
   const [isAuthLoading, setIsAuthLoading] = React.useState(true);
@@ -58,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string, returnUrl?: string) => {
-    resetCurrentUserCache();
+    resetSession();
     try {
       const resp = await client.auth.signIn.post({
         body: {
@@ -84,14 +91,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await client.auth.logout.post();
-      resetCurrentUserCache();
+      resetSession();
       setIsAuthenticated(false);
       navigate('/sign_in');
     } catch (error) {
       console.error('Logout failed:', error);
       throw error;
     }
-  }, [navigate]);
+  }, [navigate, resetSession]);
 
   useEffect(() => {
     const handleAuthStateChange = (event: Event) => {
@@ -99,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const isSetupRoute =
         pathname === '/setup' || pathname.startsWith('/setup/');
 
-      resetCurrentUserCache();
+      resetSession();
       setIsAuthenticated(false);
 
       if (isSetupRoute) {
@@ -139,7 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener('authStateChange', handleAuthStateChange);
     };
-  }, [navigate, setIsAuthenticated, showNotification]);
+  }, [navigate, resetSession, setIsAuthenticated, showNotification]);
 
   return (
     <AuthContext.Provider

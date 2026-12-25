@@ -1,6 +1,9 @@
-import { createAsyncThunk } from '@reduxjs/toolkit';
+import { configureStore, createAsyncThunk } from '@reduxjs/toolkit';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AppDispatch } from '@/app/providers/store';
+
+import { dbConnectionsApi } from '../../api/dbConnectionsApi';
 import {
   checkDBConnection,
   checkDBConnectionSilent,
@@ -10,7 +13,9 @@ import {
   deleteDBConnection,
   fetchDBConnections,
   fetchDBConnectionsCatalog,
+  resetConnectionSession,
   selectDBConnection,
+  trackConnectionRequest,
   updateDBConnection,
 } from '../slice';
 import type { DBConnectionCatalog, DBConnectionRecord } from '../types';
@@ -85,6 +90,40 @@ const makeCatalog = (): DBConnectionCatalog => ({
 });
 
 describe('db-connection-v1 slice', () => {
+  it('clears cached names and discards late results after a change of account', async () => {
+    const store = configureStore({
+      reducer: { dbConnections: dbConnectionsReducer },
+    });
+    store.dispatch(
+      fetchDBConnections.fulfilled([makeConnection('old')], 'req', undefined)
+    );
+    const list = vi.spyOn(dbConnectionsApi, 'list');
+    let complete!: (rows: DBConnectionRecord[]) => void;
+    list.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          complete = resolve;
+        })
+    );
+    try {
+      const dispatch = store.dispatch as AppDispatch;
+      const pending = trackConnectionRequest(
+        dispatch(fetchDBConnections(undefined))
+      );
+      store.dispatch(resetConnectionSession());
+      expect(store.getState().dbConnections.ids).toEqual([]);
+      store.dispatch(
+        fetchDBConnections.fulfilled([makeConnection('new')], 'next', undefined)
+      );
+      complete([makeConnection('late')]);
+      await pending;
+      expect(store.getState().dbConnections.ids).toEqual(['new']);
+      expect(store.getState().dbConnections.error).toBeNull();
+    } finally {
+      list.mockRestore();
+    }
+  });
+
   it('stores catalog payload', () => {
     const pending = dbConnectionsReducer(
       undefined,
