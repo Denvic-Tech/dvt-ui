@@ -2,12 +2,17 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SqlConnectionPicker } from './public/sqlConnections';
+import {
+  SqlConnectionCreateDialog,
+  SqlConnectionPicker,
+  useSqlConnections,
+} from './public/sqlConnections';
 
 vi.mock('@/app/notifications', () => ({
   useAlert: () => ({ showNotification: vi.fn() }),
@@ -173,5 +178,57 @@ describe('SQL connection picker for extension editors', () => {
     expect(screen.getByText('Создать вручную').hasAttribute('disabled')).toBe(
       true
     );
+  });
+});
+
+describe('SQL connections for editors with their own select', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  it('lists usable records without properties and refreshes on demand', () => {
+    const { result } = renderHook(() => useSqlConnections());
+    expect(result.current.items).toEqual([
+      { id: 'a', name: 'Warehouse', type: 'postgres' },
+    ]);
+    expect(result.current.canCreate({ type: 'PostgreSQL' })).toBe(true);
+    expect(result.current.canCreate({ type: 'Kafka' })).toBe(false);
+    expect(catalogState.fetchConnections).toHaveBeenCalledTimes(1);
+    result.current.refresh();
+    expect(catalogState.fetchConnections).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits until the list is needed', () => {
+    renderHook(() => useSqlConnections(false));
+    expect(catalogState.fetchConnections).not.toHaveBeenCalled();
+  });
+
+  it('opens the standard form with public fields and returns the new ID', async () => {
+    const onCreated = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <SqlConnectionCreateDialog
+        prefill={prefill}
+        onCreated={onCreated}
+        onClose={onClose}
+      />
+    );
+    expect(await screen.findByDisplayValue('Reader')).toBeTruthy();
+    expect(screen.queryByDisplayValue('forbidden')).toBeNull();
+    fireEvent.click(
+      screen.getByTestId('entities/data/db-connection/modal-submit-button')
+    );
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith('created'));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('ignores a prefill for an unsupported receiver type', () => {
+    render(
+      <SqlConnectionCreateDialog
+        prefill={{ type: 'Kafka', name: 'Topic' }}
+        onCreated={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.queryByDisplayValue('Topic')).toBeNull();
   });
 });

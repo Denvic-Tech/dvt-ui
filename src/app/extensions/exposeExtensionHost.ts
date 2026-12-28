@@ -6,7 +6,11 @@ import * as MUI from '@mui/material';
 
 import { fileStorageHostCapabilities } from '@/app/extensions/public/fileStorage';
 import { repackS3ParquetHostCapabilities } from '@/app/extensions/public/repackS3Parquet';
-import { SqlConnectionPicker } from '@/app/extensions/public/sqlConnections';
+import {
+  SqlConnectionCreateDialog,
+  SqlConnectionPicker,
+  useSqlConnections,
+} from '@/app/extensions/public/sqlConnections';
 import { ExtensionHost } from '@/app/extensions/types';
 
 import { NodeDefaultEditor } from '@/widgets/project-editor/node-data-modal/ui/NodeDefaultEditor';
@@ -33,7 +37,11 @@ export const host: ExtensionHost = {
   },
   capabilities: {
     fileStorage: fileStorageHostCapabilities,
-    sqlConnections: { Picker: SqlConnectionPicker },
+    sqlConnections: {
+      Picker: SqlConnectionPicker,
+      CreateDialog: SqlConnectionCreateDialog,
+      useConnections: useSqlConnections,
+    },
     nodes: {
       repackS3Parquet: repackS3ParquetHostCapabilities,
     },

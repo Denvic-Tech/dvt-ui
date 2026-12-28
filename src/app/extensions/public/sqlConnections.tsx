@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Autocomplete, Button, Stack, TextField } from '@mui/material';
 
-import type { ExtensionSqlConnectionPickerProps } from '@/app/extensions/types';
+import type {
+  ExtensionSqlConnectionCreateDialogProps,
+  ExtensionSqlConnectionPickerProps,
+  ExtensionSqlConnections,
+} from '@/app/extensions/types';
 
 import {
   DatabaseConnectionCreateUpdateModal,
@@ -11,13 +15,8 @@ import {
 } from '@/entities/data/db-connection';
 import { sqlTypeForDraft } from '@/entities/data/db-connection/model/sqlPrefill';
 
-export const SqlConnectionPicker = ({
-  value,
-  onChange,
-  disabled = false,
-  prefill,
-  label = 'SQL-подключение',
-}: ExtensionSqlConnectionPickerProps) => {
+// The list for editors that draw their own select. Public fields only, never credentials.
+export const useSqlConnections = (enabled = true): ExtensionSqlConnections => {
   const {
     connections,
     types,
@@ -26,8 +25,85 @@ export const SqlConnectionPicker = ({
     fetchCatalog,
     fetchConnections,
   } = useConnections();
-  const [form, setForm] = useState<SqlConnectionPrefill | null>(null);
   const started = useRef(false);
+
+  useEffect(() => {
+    if (!enabled || started.current) return;
+    started.current = true;
+    if (!loadingState.isFetching) void fetchConnections();
+    if (!types.length && !loadingState.isFetchingCatalog) void fetchCatalog();
+  }, [enabled, fetchCatalog, fetchConnections, loadingState, types.length]);
+
+  const items = useMemo(
+    () =>
+      connections
+        .filter(c => c.kind === 'sql' && !c.deleted_at && !isBrokenConnection(c))
+        .map(({ id, name, type }) => ({ id, name, type })),
+    [connections]
+  );
+  const refresh = useCallback(() => {
+    void fetchConnections();
+    if (!types.length) void fetchCatalog();
+  }, [fetchCatalog, fetchConnections, types.length]);
+  const canCreate = useCallback(
+    (prefill?: SqlConnectionPrefill) => !!sqlTypeForDraft(types, prefill ?? {}),
+    [types]
+  );
+
+  return {
+    items,
+    isLoading: loadingState.isFetching,
+    isFailed: !!error,
+    refresh,
+    canCreate,
+  };
+};
+
+// The standard DVT form owns credentials. Mount to open, unmount to close.
+export const SqlConnectionCreateDialog = ({
+  prefill,
+  onCreated,
+  onClose,
+}: ExtensionSqlConnectionCreateDialogProps) => {
+  const { types } = useConnections();
+  const [draft] = useState<SqlConnectionPrefill>(() =>
+    prefill && sqlTypeForDraft(types, prefill) ? prefill : {}
+  );
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  return (
+    <DatabaseConnectionCreateUpdateModal
+      open
+      sqlCreate={draft}
+      onCreated={id => {
+        if (mounted.current) onCreated(id);
+      }}
+      onClose={onClose}
+    />
+  );
+};
+
+export const SqlConnectionPicker = ({
+  value,
+  onChange,
+  disabled = false,
+  prefill,
+  label = 'SQL-подключение',
+}: ExtensionSqlConnectionPickerProps) => {
+  const {
+    items: options,
+    isLoading,
+    isFailed,
+    refresh,
+    canCreate: canCreateFrom,
+  } = useSqlConnections(!disabled);
+  const [form, setForm] = useState<SqlConnectionPrefill | null>(null);
   const activeForm = useRef(form);
   useEffect(() => {
     activeForm.current = disabled ? null : form;
@@ -36,27 +112,17 @@ export const SqlConnectionPicker = ({
     };
   }, [disabled, form]);
 
-  useEffect(() => {
-    if (disabled || started.current) return;
-    started.current = true;
-    if (!loadingState.isFetching) void fetchConnections();
-    if (!types.length && !loadingState.isFetchingCatalog) void fetchCatalog();
-  }, [disabled, fetchCatalog, fetchConnections, loadingState, types.length]);
-
-  const options = connections
-    .filter(c => c.kind === 'sql' && !c.deleted_at && !isBrokenConnection(c))
-    .map(({ id, name, type }) => ({ id, name, type }));
   const selected = options.find(item => item.id === value) ?? null;
-  const missing = !!value && !selected && !loadingState.isFetching;
-  const canCreate = !disabled && !!sqlTypeForDraft(types, {});
-  const canPrefill = prefill && !!sqlTypeForDraft(types, prefill);
+  const missing = !!value && !selected && !isLoading;
+  const canCreate = !disabled && canCreateFrom();
+  const canPrefill = prefill && canCreateFrom(prefill);
 
   return (
     <Stack spacing={0.5}>
       <Autocomplete
         size='small'
         disabled={disabled}
-        loading={loadingState.isFetching}
+        loading={isLoading}
         loadingText='Загрузка подключений…'
         noOptionsText='Нет доступных SQL-подключений'
         options={options}
@@ -70,9 +136,9 @@ export const SqlConnectionPicker = ({
             {...params}
             size='small'
             label={label}
-            error={missing || !!error}
+            error={missing || isFailed}
             helperText={
-              error
+              isFailed
                 ? 'Не удалось загрузить подключения.'
                 : missing
                   ? 'Сохранённое подключение недоступно. Выберите другое.'
@@ -94,14 +160,11 @@ export const SqlConnectionPicker = ({
             Создать с предзаполнением
           </Button>
         )}
-        {(error || missing) && (
+        {(isFailed || missing) && (
           <Button
             size='small'
-            disabled={disabled || loadingState.isFetching}
-            onClick={() => {
-              void fetchConnections();
-              if (!types.length) void fetchCatalog();
-            }}
+            disabled={disabled || isLoading}
+            onClick={refresh}
           >
             Обновить список
           </Button>
