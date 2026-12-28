@@ -323,7 +323,11 @@ describe('exposeExtensionHost', () => {
 
     expect(fileStorage).toBeDefined();
     expect(repackNode).toBeDefined();
-    expect(typeof host.capabilities?.sqlConnections?.Picker).toBe('function');
+    expect(host.capabilities?.sqlConnections).toEqual({
+      Picker: expect.any(Function),
+      CreateDialog: expect.any(Function),
+      useConnections: expect.any(Function),
+    });
 
     const metadata = fileStorage?.helpers.getConnectedInputMetadata({
       getConnectedInputMetadata: inputName =>

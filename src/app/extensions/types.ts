@@ -148,6 +148,26 @@ export type ExtensionSqlConnectionPickerProps = {
   prefill?: SqlConnectionPrefill;
 };
 
+export type ExtensionSqlConnection = {
+  id: string;
+  name: string;
+  type: string;
+};
+
+export type ExtensionSqlConnections = {
+  items: ExtensionSqlConnection[];
+  isLoading: boolean;
+  isFailed: boolean;
+  refresh: () => void;
+  canCreate: (prefill?: SqlConnectionPrefill) => boolean;
+};
+
+export type ExtensionSqlConnectionCreateDialogProps = {
+  prefill?: SqlConnectionPrefill;
+  onCreated: (id: string) => void;
+  onClose: () => void;
+};
+
 export type ExtensionHost = {
   version: '1';
   react: typeof import('react');
@@ -163,6 +183,8 @@ export type ExtensionHost = {
     fileStorage?: ExtensionFileStorageCapabilities;
     sqlConnections?: {
       Picker: ComponentType<ExtensionSqlConnectionPickerProps>;
+      CreateDialog: ComponentType<ExtensionSqlConnectionCreateDialogProps>;
+      useConnections: (enabled?: boolean) => ExtensionSqlConnections;
     };
     nodes?: {
       repackS3Parquet?: ExtensionRepackS3ParquetCapabilities;
