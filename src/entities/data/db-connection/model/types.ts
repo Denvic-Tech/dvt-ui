@@ -116,6 +116,8 @@ export type DBConnectionStatus = ConnectionCheckResult & {
 };
 
 export type DBConnectionLoadingState = {
+  listFailed: boolean;
+  catalogFailed: boolean;
   isFetching: boolean;
   isFetchingCatalog: boolean;
   isCreating: boolean;

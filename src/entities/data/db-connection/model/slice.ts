@@ -43,6 +43,8 @@ const initialState: DBConnectionsState = dbConnectionsAdapter.getInitialState({
     isLoaded: false,
   },
   loading: {
+    listFailed: false,
+    catalogFailed: false,
     isFetching: false,
     isFetchingCatalog: false,
     isCreating: false,
@@ -290,11 +292,13 @@ export const dbConnectionsSlice = createSlice({
       })
       .addCase(fetchDBConnections.fulfilled, (state, action) => {
         state.loading.isFetching = false;
+        state.loading.listFailed = false;
         dbConnectionsAdapter.setAll(state, action.payload);
       })
       .addCase(fetchDBConnections.rejected, (state, action) => {
         if (action.error.message === sessionEnded) return;
         state.loading.isFetching = false;
+        state.loading.listFailed = true;
         state.error = ensureApiErrorPayload(
           action.payload,
           action.error.message ?? 'Не удалось загрузить подключения'
@@ -306,6 +310,7 @@ export const dbConnectionsSlice = createSlice({
       })
       .addCase(fetchDBConnectionsCatalog.fulfilled, (state, action) => {
         state.loading.isFetchingCatalog = false;
+        state.loading.catalogFailed = false;
         state.catalog = {
           data: action.payload,
           isLoaded: true,
@@ -314,6 +319,7 @@ export const dbConnectionsSlice = createSlice({
       .addCase(fetchDBConnectionsCatalog.rejected, (state, action) => {
         if (action.error.message === sessionEnded) return;
         state.loading.isFetchingCatalog = false;
+        state.loading.catalogFailed = true;
         state.error = ensureApiErrorPayload(
           action.payload,
           action.error.message ?? 'Не удалось загрузить каталог подключений'

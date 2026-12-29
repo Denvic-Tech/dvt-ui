@@ -124,6 +124,43 @@ describe('db-connection-v1 slice', () => {
     }
   });
 
+  it('keeps failed list data out of suggestions until a fresh list arrives', () => {
+    const store = configureStore({ reducer: dbConnectionsReducer });
+    store.dispatch(
+      fetchDBConnections.fulfilled([makeConnection('old')], 'one', undefined)
+    );
+    store.dispatch(
+      createDBConnection.rejected(new Error('invalid'), 'create', {
+        name: 'New',
+        kind: 'sql',
+        type: 'postgres',
+      })
+    );
+    expect(store.getState().loading.listFailed).toBe(false);
+    store.dispatch(
+      fetchDBConnections.rejected(new Error('denied'), 'list', undefined)
+    );
+    store.dispatch(fetchDBConnections.pending('retry', undefined));
+    expect(store.getState().loading.listFailed).toBe(true);
+    store.dispatch(
+      fetchDBConnections.fulfilled([makeConnection('new')], 'retry', undefined)
+    );
+    expect(store.getState().loading.listFailed).toBe(false);
+    expect(store.getState().ids).toEqual(['new']);
+    store.dispatch(
+      fetchDBConnectionsCatalog.rejected(
+        new Error('offline'),
+        'catalog',
+        undefined
+      )
+    );
+    expect(store.getState().loading.catalogFailed).toBe(true);
+    store.dispatch(
+      fetchDBConnectionsCatalog.fulfilled(makeCatalog(), 'catalog', undefined)
+    );
+    expect(store.getState().loading.catalogFailed).toBe(false);
+  });
+
   it('stores catalog payload', () => {
     const pending = dbConnectionsReducer(
       undefined,

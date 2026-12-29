@@ -36,6 +36,18 @@ vi.mock('@/entities/data/db-connection', async () => ({
   useConnections: () => catalogState,
 }));
 
+type TestConnection = {
+  id: string;
+  name: string;
+  kind: string;
+  type: string;
+  state?: string;
+  deleted_at?: string;
+  updated_at?: string;
+  properties?: Record<string, unknown>;
+  secrets?: Record<string, unknown>;
+};
+
 const sql = {
   kind: 'sql',
   name: 'postgres',
@@ -73,8 +85,14 @@ const catalogState = {
       type: 'postgres',
       deleted_at: 'yesterday',
     },
-  ],
-  loadingState: { isFetching: false, isFetchingCatalog: false },
+  ] as TestConnection[],
+  loadingState: {
+    isFetching: false,
+    isFetchingCatalog: false,
+    listFailed: false,
+    catalogFailed: false,
+  },
+  error: null as string | null,
   fetchCatalog: vi.fn(),
   fetchConnections: vi.fn(),
   createConnection: vi.fn(() => ({ unwrap: async () => ({ id: 'created' }) })),
@@ -164,6 +182,184 @@ describe('SQL connection picker for extension editors', () => {
     expect(
       JSON.stringify(catalogState.createConnection.mock.calls)
     ).not.toContain('forbidden');
+  });
+
+  it('explains and orders database matches without selecting a record', () => {
+    const onChange = vi.fn();
+    const records = catalogState.connections;
+    const entry = {
+      ...records[0],
+      name: 'Reports',
+      kind: 'sql',
+      type: 'postgres',
+    };
+    catalogState.connections = [
+      { ...entry, id: 'm', name: 'Other engine', type: 'mysql' },
+      {
+        ...entry,
+        id: 'b',
+        name: 'Other database',
+        properties: { database: 'Warehouse' },
+      },
+      { ...entry, id: 'c', name: 'Type only' },
+      ...['111111', '222222', '333333'].map((id, i) => ({
+        ...entry,
+        id: 'connection-' + id,
+        updated_at: '2026-12-0' + (i + 1) + 'T12:00:00',
+        properties: {
+          database: 'warehouse',
+          host: 'server.local',
+          port: 5433,
+          username: 'forbidden',
+        },
+      })),
+    ];
+    try {
+      render(
+        <SqlConnectionPicker
+          value={null}
+          onChange={onChange}
+          prefill={prefill}
+        />
+      );
+      expect(screen.getByText('Совпадений по СУБД и базе — 3')).toBeTruthy();
+      const input = screen.getByRole('combobox');
+      fireEvent.focus(input);
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      const options = screen.getAllByRole('option');
+      expect(options).toHaveLength(6);
+      expect(options[0].textContent).toContain('ID 111111');
+      expect(options[1].textContent).toContain('222222');
+      expect(options[2].textContent).toContain('333333');
+      expect(options[0].textContent).toContain('server.local:5433 · warehouse');
+      expect(options[0].textContent).toMatch(/Изменено\s01.12.2026/);
+      expect(options[0].textContent).toContain('Совпадают СУБД и база');
+      expect(options[3].textContent).toContain('Совпадает СУБД');
+      expect(options[4].textContent).toContain('Другая база');
+      expect(options[5].textContent).toContain('Other engine');
+      expect(document.body.textContent).not.toContain('forbidden');
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: 'server.local' } });
+      expect(screen.getAllByRole('option')).toHaveLength(3);
+      fireEvent.change(input, { target: { value: '222222' } });
+      fireEvent.click(screen.getByRole('option'));
+      expect(onChange).toHaveBeenCalledWith('connection-222222');
+    } finally {
+      catalogState.connections = records;
+    }
+  });
+
+  it('keeps the explicit choice and offers prefilled creation when the database differs', () => {
+    const records = catalogState.connections;
+    const onChange = vi.fn();
+    catalogState.connections = [
+      {
+        id: 'chosen',
+        name: 'Custom',
+        kind: 'sql',
+        type: 'postgres',
+        properties: { database: 'other' },
+      },
+    ];
+    try {
+      const ui = render(
+        <SqlConnectionPicker
+          value='chosen'
+          onChange={onChange}
+          prefill={prefill}
+        />
+      );
+      expect(screen.getByDisplayValue('Custom (postgres)')).toBeTruthy();
+      expect(screen.queryByText(/Совпадений/)).toBeNull();
+      ui.rerender(
+        <SqlConnectionPicker
+          value={null}
+          onChange={onChange}
+          prefill={prefill}
+        />
+      );
+      expect(screen.getByText(/Совпадений нет/)).toBeTruthy();
+      expect(screen.getByText('Создать с предзаполнением')).toBeTruthy();
+      ui.rerender(
+        <SqlConnectionPicker
+          value={null}
+          onChange={onChange}
+          prefill={{ type: 'PostgreSQL' }}
+        />
+      );
+      expect(screen.getByText('Совпадений по СУБД — 1')).toBeTruthy();
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      catalogState.connections = records;
+    }
+  });
+
+  it('does not expose secrets, arbitrary properties or connection strings in labels or searches', () => {
+    const records = catalogState.connections;
+    catalogState.connections = [
+      {
+        id: 'first',
+        name: 'Safe',
+        kind: 'sql',
+        type: 'postgres',
+        properties: {
+          host: 'postgres://forbidden@local',
+          port: 'invalid',
+          database: 'forbidden',
+          schema: 'forbidden',
+          username: 'forbidden',
+        },
+        secrets: { database: 'forbidden' },
+      },
+      {
+        id: 'second',
+        name: 'Unknown',
+        kind: 'sql',
+        type: 'unknown',
+        properties: { host: 'forbidden' },
+      },
+    ];
+    try {
+      render(
+        <SqlConnectionPicker
+          value={null}
+          onChange={vi.fn()}
+          prefill={prefill}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      fireEvent.focus(input);
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+      expect(document.body.textContent).not.toContain('forbidden');
+      fireEvent.change(input, { target: { value: 'forbidden' } });
+      expect(screen.queryByRole('option')).toBeNull();
+    } finally {
+      catalogState.connections = records;
+    }
+  });
+
+  it('preserves a selection on unrelated errors and hides rejected list data during retry', () => {
+    const { loadingState } = catalogState;
+    const picker = () => (
+      <SqlConnectionPicker value='a' onChange={vi.fn()} prefill={prefill} />
+    );
+    try {
+      catalogState.error = 'create failed';
+      const view = render(picker());
+      expect(screen.getByDisplayValue('Warehouse (postgres)')).toBeTruthy();
+      loadingState.listFailed = true;
+      catalogState.error = null;
+      loadingState.isFetching = true;
+      view.rerender(picker());
+      expect(screen.queryByDisplayValue('Warehouse (postgres)')).toBeNull();
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+    } finally {
+      catalogState.error = null;
+      loadingState.listFailed = false;
+      loadingState.isFetching = false;
+    }
   });
 
   it('does not request the catalog or create entries while disabled', () => {
