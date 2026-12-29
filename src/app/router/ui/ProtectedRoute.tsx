@@ -1,53 +1,68 @@
 import React, { memo } from 'react';
-import { Box, CircularProgress } from '@mui/material';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+
+import { useCurrentUser } from '@/entities/user';
+
+import type { ModulePermission } from '@/shared/gatewayClient';
+import {
+  can,
+  isMasterFormsOnly,
+  landingPath,
+  localReturnUrl,
+} from '@/shared/lib/permissions';
+
 import { useAuth } from '@/contexts/AuthContext';
 
-interface ProtectedRouteProps {
+import { RouteFallback } from './RouteFallback';
+
+type ProtectedRouteProps = {
   children: React.ReactNode;
-  requireAuth?: boolean;
-  allowAll?: boolean; // новый параметр
-}
+} & (
+  | { permission: ModulePermission; publicPage?: never }
+  | { publicPage: 'sign_in' | 'always'; permission?: never }
+);
 
 export const ProtectedRoute = memo(function ProtectedRoute({
   children,
-  requireAuth = false,
-  allowAll = false,
+  permission,
+  publicPage,
 }: ProtectedRouteProps) {
   const { isAuthenticated, isAuthLoading } = useAuth();
+  const { user, loading } = useCurrentUser(isAuthenticated);
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  if (allowAll) {
+  if (isAuthLoading || (isAuthenticated && loading)) return <RouteFallback />;
+  if (publicPage === 'always') {
+    // The standalone setup and development pages must not mount in a forms-only session.
+    if (isAuthenticated && isMasterFormsOnly(user?.permissions)) {
+      return <Navigate to='/master-forms' replace />;
+    }
     return <>{children}</>;
   }
-
-  if (!requireAuth && isAuthenticated) {
-    const returnUrl = searchParams.get('returnUrl') || '/';
-    return <Navigate to={returnUrl} replace />;
-  }
-
-  if (isAuthLoading) {
+  if (!isAuthenticated) {
+    if (publicPage === 'sign_in') return <>{children}</>;
+    const returnUrl = location.pathname + location.search + location.hash;
     return (
-      <Box
-        sx={{
-          minHeight: '100vh',
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <CircularProgress size={48} thickness={4} />
-      </Box>
+      <Navigate
+        to={'/sign_in?returnUrl=' + encodeURIComponent(returnUrl)}
+        replace
+      />
     );
   }
 
-  if (requireAuth && !isAuthenticated) {
-    const returnUrl = location.pathname + location.search;
-    const signInUrl = `/sign_in?returnUrl=${encodeURIComponent(returnUrl)}`;
-    return <Navigate to={signInUrl} replace />;
+  const home = landingPath(user?.permissions);
+  if (!home) return null; // The session boundary renders recovery and sign-out.
+  if (publicPage === 'sign_in') {
+    const url = localReturnUrl(searchParams.get('returnUrl'));
+    return (
+      <Navigate
+        to={url === '/' || url.startsWith('/sign_in') ? home : url}
+        replace
+      />
+    );
   }
-
+  if (!permission || !can(user?.permissions, permission))
+    return <Navigate to={home} replace />;
   return <>{children}</>;
 });

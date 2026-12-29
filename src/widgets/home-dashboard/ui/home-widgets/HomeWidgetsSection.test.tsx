@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { grants } from '@/entities/user/model/__tests__/grants';
+
 import { HomeWidgetsSection } from './HomeWidgetsSection';
 
 const {
@@ -47,7 +49,9 @@ const renderSection = (
 ) =>
   render(
     <MemoryRouter>
-      <HomeWidgetsSection role={role} />
+      <HomeWidgetsSection
+        permissions={role === undefined ? undefined : grants(role)}
+      />
     </MemoryRouter>
   );
 

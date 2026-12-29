@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/providers/store/hooks';
 
 import { clearSystemUpdateMarker } from '@/entities/system-availability';
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
 import {
   type ApiErrorPayload,
@@ -45,7 +45,7 @@ export const SystemUpdateOverlayHost = ({
     user,
     loading: currentUserLoading,
     reload: reloadCurrentUser,
-  } = useCurrentUser();
+  } = useCurrentUser(isAuthenticated);
   const stateRef = React.useRef(state);
 
   stateRef.current = state;
@@ -69,7 +69,7 @@ export const SystemUpdateOverlayHost = ({
     state.marker == null ||
     currentOwnerKey == null ||
     state.marker.ownerKey === currentOwnerKey;
-  const isCurrentSuperadmin = normalizeRole(user?.role) === 'superadmin';
+  const isCurrentSuperadmin = user?.permissions?.includes('system') === true;
   const canMonitorForCurrentUser = Boolean(
     currentOwnerKey && ownerMatches && isCurrentSuperadmin
   );
@@ -119,7 +119,7 @@ export const SystemUpdateOverlayHost = ({
       const authenticatedOwnerKey = getSystemUpdateOwnerKey(authenticatedUser);
       const isEligibleOwner =
         authenticatedOwnerKey === state.marker?.ownerKey &&
-        normalizeRole(authenticatedUser.role) === 'superadmin';
+        authenticatedUser.permissions?.includes('system') === true;
 
       if (!isEligibleOwner) {
         dispatch(systemUpdateActions.clearSystemUpdateMonitoring());

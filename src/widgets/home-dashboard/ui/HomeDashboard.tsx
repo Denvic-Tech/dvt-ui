@@ -6,10 +6,11 @@ import { useAlert } from '@/app/notifications';
 
 import { CreateProjectModal, useProjects } from '@/entities/project/projects';
 import { useHomeSectionUsesPreference } from '@/entities/ui-preferences';
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
 import type { ProjectCreateSchema } from '@/shared/gatewayClient';
 import { isApiError } from '@/shared/lib/errors';
+import { can } from '@/shared/lib/permissions';
 import {
   getHomeCssVars,
   hc,
@@ -36,6 +37,8 @@ export const HomeDashboard = () => {
   const navigate = useNavigate();
   const { showAlert } = useAlert();
   const { user: currentUser, loading: userLoading } = useCurrentUser();
+  const permissions = userLoading ? undefined : currentUser?.permissions;
+  const showProjects = can(permissions, 'projects');
   const { createNewProject } = useProjects();
   const { sectionUses, registerSectionUse } = useHomeSectionUsesPreference();
   const {
@@ -43,20 +46,20 @@ export const HomeDashboard = () => {
     loading: projectsLoading,
     projects,
     reload: reloadProjects,
-  } = useHomeProjects();
-  const favoriteProjects = useFavoriteProjects();
+  } = useHomeProjects(showProjects);
+  const favoriteProjects = useFavoriteProjects(showProjects);
   const { toggleFavorite } = favoriteProjects;
 
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
   const [isCreatingProject, setIsCreatingProject] = React.useState(false);
 
-  const role = normalizeRole(currentUser?.role);
-  // The scheduler route is admin+; wait for the real role before asking.
   const scheduledProjects = useScheduledProjects(
-    !userLoading && (role === 'admin' || role === 'superadmin')
+    showProjects && can(permissions, 'schedules')
   );
-
-  const sections = React.useMemo(() => getHomeSections(role), [role]);
+  const sections = React.useMemo(
+    () => getHomeSections(permissions),
+    [permissions]
+  );
   const rankedSections = React.useMemo(
     () => rankHomeSections(sections, sectionUses),
     [sectionUses, sections]
@@ -171,7 +174,7 @@ export const HomeDashboard = () => {
       >
         <HomeHeader
           onPickSection={handlePickSection}
-          recentProjects={projects}
+          recentProjects={showProjects ? projects : []}
           sections={sections}
         />
 
@@ -186,24 +189,26 @@ export const HomeDashboard = () => {
             alignItems: 'stretch',
           }}
         >
-          <Box ref={recentColumnRef} sx={{ alignSelf: 'start', minWidth: 0 }}>
-            <Box component='h2' sx={{ ...homeSectionTitleSx, mb: 1.25 }}>
-              Продолжить работу
+          {showProjects && (
+            <Box ref={recentColumnRef} sx={{ alignSelf: 'start', minWidth: 0 }}>
+              <Box component='h2' sx={{ ...homeSectionTitleSx, mb: 1.25 }}>
+                Продолжить работу
+              </Box>
+              <RecentProjectsPanel
+                favorites={favoriteProjects}
+                error={Boolean(projectsError)}
+                loading={projectsLoading}
+                onCreateProject={handleOpenCreateModal}
+                onExpandedChange={expanded => {
+                  recentExpandedRef.current = expanded;
+                }}
+                onRetry={reloadProjects}
+                onToggleFavorite={handleToggleFavorite}
+                projects={projects}
+                scheduled={scheduledProjects}
+              />
             </Box>
-            <RecentProjectsPanel
-              favorites={favoriteProjects}
-              error={Boolean(projectsError)}
-              loading={projectsLoading}
-              onCreateProject={handleOpenCreateModal}
-              onExpandedChange={expanded => {
-                recentExpandedRef.current = expanded;
-              }}
-              onRetry={reloadProjects}
-              onToggleFavorite={handleToggleFavorite}
-              projects={projects}
-              scheduled={scheduledProjects}
-            />
-          </Box>
+          )}
 
           <HomeSectionsPanel
             height={recentColumnHeight}
@@ -213,15 +218,17 @@ export const HomeDashboard = () => {
           />
         </Box>
 
-        <HomeWidgetsSection role={userLoading ? undefined : role} />
+        <HomeWidgetsSection permissions={permissions} />
       </Box>
 
-      <CreateProjectModal
-        open={isCreateModalOpen}
-        loading={isCreatingProject}
-        onClose={() => setIsCreateModalOpen(false)}
-        onCreate={handleCreateProject}
-      />
+      {showProjects && (
+        <CreateProjectModal
+          open={isCreateModalOpen}
+          loading={isCreatingProject}
+          onClose={() => setIsCreateModalOpen(false)}
+          onCreate={handleCreateProject}
+        />
+      )}
     </Box>
   );
 };

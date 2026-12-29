@@ -19,10 +19,12 @@ import {
 
 export function MasterFormsTable({
   forms,
+  showProjects,
   onClone,
   onDelete,
 }: {
   forms: MasterFormSummarySchema[];
+  showProjects: boolean;
   onClone: (source: MasterFormSummarySchema) => void;
   onDelete: (form: MasterFormSummarySchema['form']) => void;
 }) {
@@ -38,9 +40,11 @@ export function MasterFormsTable({
           <TableHead scope='col' align='right'>
             Строки
           </TableHead>
-          <TableHead scope='col' align='right'>
-            Проекты
-          </TableHead>
+          {showProjects && (
+            <TableHead scope='col' align='right'>
+              Проекты
+            </TableHead>
+          )}
           <TableHead scope='col'>Обновлено</TableHead>
           <TableHead scope='col' align='right'>
             Действия
@@ -118,21 +122,23 @@ export function MasterFormsTable({
               <TableCell align='right'>
                 {item.row_count.toLocaleString('ru-RU')}
               </TableCell>
-              <TableCell align='right'>
-                {item.reader_project_count ? (
-                  <Tooltip title='Где используется' describeChild>
-                    <Box
-                      component={Link}
-                      to={`${path}?tab=usage`}
-                      sx={{ color: 'primary.main', textUnderlineOffset: 3 }}
-                    >
-                      {item.reader_project_count}
-                    </Box>
-                  </Tooltip>
-                ) : (
-                  0
-                )}
-              </TableCell>
+              {showProjects && (
+                <TableCell align='right'>
+                  {item.reader_project_count ? (
+                    <Tooltip title='Где используется' describeChild>
+                      <Box
+                        component={Link}
+                        to={`${path}?tab=usage`}
+                        sx={{ color: 'primary.main', textUnderlineOffset: 3 }}
+                      >
+                        {item.reader_project_count}
+                      </Box>
+                    </Tooltip>
+                  ) : (
+                    (item.reader_project_count ?? '—')
+                  )}
+                </TableCell>
+              )}
               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                 <Typography
                   component='time'

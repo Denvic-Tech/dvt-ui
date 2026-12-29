@@ -39,6 +39,7 @@ const ROLE_STYLES = {
   superadmin: { color: '#4343D6', fontWeight: 600 },
   admin: { color: '#1B1F2A', fontWeight: 500 },
   user: { color: '#6B7385', fontWeight: 400 },
+  master_forms_only: { color: '#1E7A5A', fontWeight: 500 },
 } as const;
 
 const formatSignedUpAt = (value?: string | null) =>

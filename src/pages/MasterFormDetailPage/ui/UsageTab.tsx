@@ -34,7 +34,8 @@ function versionImpact(reader: MasterFormReaderSchema, active?: number) {
 }
 
 export function UsageTab({ details }: { details: MasterFormDetailsSchema }) {
-  const { readers = [], reader_project_count: count } = details;
+  const readers = details.readers ?? [];
+  const count = details.reader_project_count ?? 0;
   const visible = new Set(readers.map(reader => reader.project_id)).size;
   return (
     <Stack spacing={1.5}>

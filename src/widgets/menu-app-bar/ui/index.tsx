@@ -4,6 +4,7 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { Badge as MuiBadge, Box, Typography } from '@mui/material';
+import { IconLogout } from '@tabler/icons-react';
 import { Link as RouterLink, useLocation, useMatch } from 'react-router-dom';
 
 import { NotificationCenter } from '@/app/notifications';
@@ -13,10 +14,13 @@ import { useBuildVersion } from '@/features/profile/build-version-info';
 import { UserMenu } from '@/features/profile/user-menu';
 
 import { useTaskExecutionStatus } from '@/entities/project/task-execution-status';
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
 import { TaskExecutionStatus } from '@/shared/gatewayClient';
+import { can, isMasterFormsOnly, landingPath } from '@/shared/lib/permissions';
 import { Button, IconButton, Panel, Tooltip } from '@/shared/ui/primitives';
+
+import { useAuth } from '@/contexts/AuthContext';
 
 import {
   branchBadgeSx,
@@ -47,7 +51,7 @@ import {
 
 function SettingsLink() {
   const { user } = useCurrentUser();
-  if (normalizeRole(user?.role) !== 'superadmin') return null;
+  if (!can(user?.permissions, 'system')) return null;
   return (
     <Button
       component={RouterLink as React.ElementType}
@@ -62,8 +66,48 @@ function SettingsLink() {
   );
 }
 
+function MasterFormsHeader() {
+  const { logout } = useAuth();
+  return (
+    <Panel component='header' padding='none' sx={headerPanelSx}>
+      <Box
+        component={RouterLink}
+        to='/master-forms'
+        aria-label='Мастер-формы'
+        sx={headerBrandButtonSx}
+      >
+        <Box component='img' src='/Denvic-logo.svg' alt='' sx={logoImageSx} />
+        <Typography component='div' sx={productTitleSx}>
+          <Box component='span' sx={productTitleBrandSx}>
+            Denvic
+          </Box>
+          <Box component='span' sx={productTitleAccentSx}>
+            Мастер-формы
+          </Box>
+        </Typography>
+      </Box>
+      <Button
+        variant='outline'
+        size='xs'
+        startIcon={<IconLogout size={15} />}
+        onClick={() => void logout()}
+      >
+        Выйти
+      </Button>
+    </Panel>
+  );
+}
+
 export const MenuAppBar = () => {
+  const { user } = useCurrentUser();
+  if (isMasterFormsOnly(user?.permissions)) return <MasterFormsHeader />;
+  return <WorkspaceHeader />;
+};
+
+function WorkspaceHeader() {
   const location = useLocation();
+  const { user } = useCurrentUser();
+  const showProjects = can(user?.permissions, 'projects');
   const matchProjectEditor = useMatch('/project-editor/:projectID');
   const isSignInRoute = location.pathname === '/sign_in';
   const isSetupRoute = location.pathname.startsWith('/setup');
@@ -192,7 +236,7 @@ export const MenuAppBar = () => {
           <Box sx={headerBrandGroupSx}>
             <Box
               component={RouterLink}
-              to='/'
+              to={landingPath(user?.permissions) ?? '/'}
               aria-label='На главную'
               sx={headerBrandButtonSx}
             >
@@ -224,18 +268,20 @@ export const MenuAppBar = () => {
           <Box component='span' aria-hidden='true' sx={headerBrandDividerSx} />
 
           <Box sx={headerNavContentSx}>
-            <Button
-              component={RouterLink as React.ElementType}
-              {...({ to: '/projects' } as { to: string })}
-              variant='outline'
-              size='xs'
-              startIcon={<FolderOutlinedIcon />}
-              sx={breadcrumbButtonSx}
-            >
-              Проекты
-            </Button>
+            {showProjects && (
+              <Button
+                component={RouterLink as React.ElementType}
+                {...({ to: '/projects' } as { to: string })}
+                variant='outline'
+                size='xs'
+                startIcon={<FolderOutlinedIcon />}
+                sx={breadcrumbButtonSx}
+              >
+                Проекты
+              </Button>
+            )}
 
-            {currentProjectName ? (
+            {showProjects && currentProjectName ? (
               <>
                 <ChevronRightIcon sx={chevronSx} />
 
@@ -305,4 +351,4 @@ export const MenuAppBar = () => {
       />
     </>
   );
-};
+}

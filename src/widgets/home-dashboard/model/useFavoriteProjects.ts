@@ -28,7 +28,7 @@ type FavoritesState = {
  * Favorites list plus optimistic star toggling. Until the list loads, the
  * star state falls back to `is_favorite` from the project payload.
  */
-export const useFavoriteProjects = () => {
+export const useFavoriteProjects = (enabled = true) => {
   const [state, setState] = React.useState<FavoritesState>({
     error: null,
     favorites: null,
@@ -64,12 +64,12 @@ export const useFavoriteProjects = () => {
   }, []);
 
   React.useEffect(() => {
-    reload();
+    if (enabled) reload();
 
     return () => {
       requestIdRef.current += 1;
     };
-  }, [reload]);
+  }, [enabled, reload]);
 
   const favoriteIds = React.useMemo(
     () =>

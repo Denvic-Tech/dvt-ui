@@ -409,7 +409,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
       </PageLayout>
 
       <CreateUserDialog
-        currentUserRole={currentUser?.role}
+        availableRoles={currentUser?.assignable_roles ?? []}
         errors={createErrors}
         form={createForm}
         isCreating={isCreating}
@@ -424,6 +424,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
       />
 
       <EditUserDialog
+        availableRoles={currentUser?.assignable_roles ?? []}
         currentUserEmail={currentUserEmail}
         currentUserRole={currentUser?.role}
         editUser={editUser}

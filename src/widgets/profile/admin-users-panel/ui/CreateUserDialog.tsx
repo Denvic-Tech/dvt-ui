@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Alert, Stack } from '@mui/material';
 import { IconUserPlus } from '@tabler/icons-react';
 
-import { getRoleLabel, normalizeRole, roleOptions } from '@/entities/user';
+import { getRoleLabel } from '@/entities/user';
 
 import type { DvtDefaultRoles } from '@/shared/gatewayClient';
 import {
@@ -18,18 +18,8 @@ import {
 import { passwordRequirementsHint } from '../model/helpers';
 import type { CreateUserDialogProps } from '../model/types';
 
-const getAvailableRoles = (
-  currentUserRole: CreateUserDialogProps['currentUserRole']
-): DvtDefaultRoles[] => {
-  if (normalizeRole(currentUserRole) === 'superadmin') {
-    return roleOptions;
-  }
-
-  return roleOptions.filter(role => role !== 'superadmin');
-};
-
 export const CreateUserDialog = ({
-  currentUserRole,
+  availableRoles,
   errors,
   form,
   isCreating,
@@ -44,11 +34,11 @@ export const CreateUserDialog = ({
 }: CreateUserDialogProps) => {
   const roleSelectOptions = React.useMemo(
     () =>
-      getAvailableRoles(currentUserRole).map(role => ({
+      availableRoles.map(role => ({
         value: role,
         label: getRoleLabel(role),
       })),
-    [currentUserRole]
+    [availableRoles]
   );
   const organizationOptions = React.useMemo(
     () =>

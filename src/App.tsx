@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -19,7 +19,11 @@ import { AlertStack } from '@/app/notifications';
 import { ConfirmDialogProvider } from '@/app/providers/confirm-dialog';
 import { LanguageProvider } from '@/app/providers/language';
 import { RuntimeConfigProvider } from '@/app/providers/runtime-config';
-import { persistor, store } from '@/app/providers/store/store';
+import {
+  clearSessionState,
+  persistor,
+  store,
+} from '@/app/providers/store/store';
 import { AppThemeProvider } from '@/app/providers/theme/AppThemeProvider';
 import { PageTitle } from '@/app/router/ui/PageTitle';
 import { ProtectedRoute } from '@/app/router/ui/ProtectedRoute';
@@ -35,8 +39,12 @@ import { SystemUpdateOverlayHost } from '@/features/profile/system-update';
 import { SystemAvailabilityGate } from '@/features/system-availability';
 
 import { NodeInputExpressionsConfigProvider } from '@/entities/config/expressions-config';
+import { useCurrentUser } from '@/entities/user';
 
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { can, isMasterFormsOnly, landingPath } from '@/shared/lib/permissions';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { AuthProvider } from '@/contexts/AuthProvider';
 
 import '@/App.css';
 
@@ -63,7 +71,15 @@ const UIKitPage = import.meta.env.DEV
   ? React.lazy(() => import('@/pages/UIKitPage'))
   : null;
 
-const SetupStatusGuard: React.FC<{ children: React.ReactNode }> = ({
+function SetupStatusGuard({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const { user } = useCurrentUser(isAuthenticated);
+  if (isAuthenticated && isMasterFormsOnly(user?.permissions))
+    return <>{children}</>;
+  return <CheckSetupStatus>{children}</CheckSetupStatus>;
+}
+
+const CheckSetupStatus: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const location = useLocation();
@@ -153,6 +169,77 @@ const SetupStatusGuard: React.FC<{ children: React.ReactNode }> = ({
   return <>{children}</>;
 };
 
+function SessionBoundary({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isAuthLoading, logout } = useAuth();
+  const { user, loading, reload } = useCurrentUser(isAuthenticated);
+  const identity =
+    isAuthenticated && user
+      ? JSON.stringify([user.organization_id, user.email, user.role])
+      : null;
+  const previousIdentity = React.useRef<string | null>(null);
+  const formsOnly = isMasterFormsOnly(user?.permissions);
+
+  // Revalidation on focus can reveal an account change in a different tab.
+  // Clear persisted alerts before the first restricted frame is painted.
+  React.useLayoutEffect(() => {
+    if (!isAuthenticated) {
+      previousIdentity.current = null;
+    } else if (identity && identity !== previousIdentity.current) {
+      if (formsOnly || previousIdentity.current) clearSessionState();
+      previousIdentity.current = identity;
+    }
+  }, [formsOnly, identity, isAuthenticated]);
+
+  React.useEffect(() => {
+    if (!isAuthenticated) return;
+    const refresh = () => {
+      void reload({ silent: true });
+    };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [isAuthenticated, reload]);
+
+  if (isAuthLoading || (isAuthenticated && loading)) return <RouteFallback />;
+  if (isAuthenticated && !landingPath(user?.permissions)) {
+    return (
+      <Box role='alert' sx={{ p: 3 }}>
+        {user
+          ? 'Нет доступных разделов.'
+          : 'Не удалось загрузить права доступа.'}
+        <Button onClick={() => void reload()}>Повторить</Button>
+        <Button onClick={() => void logout()}>Выйти</Button>
+      </Box>
+    );
+  }
+  const content = (
+    <React.Fragment key={identity}>
+      {children}
+      <AlertStack />
+    </React.Fragment>
+  );
+  if (
+    !isAuthenticated ||
+    (!can(user?.permissions, 'projects') && !can(user?.permissions, 'mcp'))
+  )
+    return content;
+  return (
+    <RuntimeConfigProvider>
+      {can(user?.permissions, 'projects') ? (
+        <NodeInputExpressionsConfigProvider>
+          {content}
+        </NodeInputExpressionsConfigProvider>
+      ) : (
+        content
+      )}
+    </RuntimeConfigProvider>
+  );
+}
+
+function SessionHeader() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <MenuAppBar /> : null;
+}
+
 const RoutedAppContent = () => {
   const location = useLocation();
   const isProjectEditorRoute = location.pathname.startsWith('/project-editor/');
@@ -165,215 +252,210 @@ const RoutedAppContent = () => {
 
   return (
     <LanguageProvider>
-      <AuthProvider>
+      <AuthProvider onSessionChange={clearSessionState}>
         <SystemAvailabilityGate>
-          <RuntimeConfigProvider>
-            <NodeInputExpressionsConfigProvider>
+          <SessionBoundary>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
+                gap: '12px',
+                backgroundColor: 'fafafa',
+              }}
+            >
+              <SessionHeader />
               <Box
                 sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  height: '100%',
-                  gap: '12px',
-                  backgroundColor: 'fafafa',
+                  flex: 1,
+                  minHeight: 0,
+                  overflow:
+                    isProjectEditorRoute || isProfileRoute ? 'visible' : 'auto',
+                  backgroundColor: 'background.default',
+                  ...(isHomeRoute
+                    ? {
+                        scrollbarGutter: 'stable',
+                        scrollbarWidth: 'thin',
+                        scrollbarColor: '#c7cbd1 transparent',
+                        '&::-webkit-scrollbar': {
+                          width: 10,
+                          height: 10,
+                        },
+                        '&::-webkit-scrollbar-track': {
+                          background: 'transparent',
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: '#c7cbd1',
+                          borderRadius: 999,
+                          border: '3px solid transparent',
+                          backgroundClip: 'content-box',
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: '#aeb4be',
+                        },
+                        '&::-webkit-scrollbar-button': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-button:single-button': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-button:vertical:decrement': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-button:vertical:increment': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-button:horizontal:decrement': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-button:horizontal:increment': {
+                          display: 'none',
+                          width: 0,
+                          height: 0,
+                        },
+                        '&::-webkit-scrollbar-corner': {
+                          background: 'transparent',
+                        },
+                      }
+                    : null),
                 }}
               >
-                <MenuAppBar />
-                <Box
-                  sx={{
-                    flex: 1,
-                    minHeight: 0,
-                    overflow:
-                      isProjectEditorRoute || isProfileRoute
-                        ? 'visible'
-                        : 'auto',
-                    backgroundColor: 'background.default',
-                    ...(isHomeRoute
-                      ? {
-                          scrollbarGutter: 'stable',
-                          scrollbarWidth: 'thin',
-                          scrollbarColor: '#c7cbd1 transparent',
-                          '&::-webkit-scrollbar': {
-                            width: 10,
-                            height: 10,
-                          },
-                          '&::-webkit-scrollbar-track': {
-                            background: 'transparent',
-                          },
-                          '&::-webkit-scrollbar-thumb': {
-                            backgroundColor: '#c7cbd1',
-                            borderRadius: 999,
-                            border: '3px solid transparent',
-                            backgroundClip: 'content-box',
-                          },
-                          '&::-webkit-scrollbar-thumb:hover': {
-                            backgroundColor: '#aeb4be',
-                          },
-                          '&::-webkit-scrollbar-button': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-button:single-button': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-button:vertical:decrement': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-button:vertical:increment': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-button:horizontal:decrement': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-button:horizontal:increment': {
-                            display: 'none',
-                            width: 0,
-                            height: 0,
-                          },
-                          '&::-webkit-scrollbar-corner': {
-                            background: 'transparent',
-                          },
+                <SetupStatusGuard>
+                  <React.Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route
+                        path='/'
+                        element={
+                          <ProtectedRoute permission='home'>
+                            <PageTitle title='Home'>
+                              <HomePage />
+                            </PageTitle>
+                          </ProtectedRoute>
                         }
-                      : null),
-                  }}
-                >
-                  <SetupStatusGuard>
-                    <React.Suspense fallback={<RouteFallback />}>
-                      <Routes>
+                      />
+
+                      <Route
+                        path='/settings/*'
+                        element={
+                          <ProtectedRoute permission='system'>
+                            <PageTitle title='Настройки'>
+                              <SettingsPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path='/profile/*'
+                        element={
+                          <ProtectedRoute permission='profile'>
+                            <PageTitle title='Profile'>
+                              <UserProfilePage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
+
+                      {UIKitPage ? (
                         <Route
-                          path='/'
+                          path='/ui-kit/*'
                           element={
-                            <ProtectedRoute requireAuth={true}>
-                              <PageTitle title='Home'>
-                                <HomePage />
+                            <ProtectedRoute publicPage='always'>
+                              <PageTitle title='UI Kit'>
+                                <UIKitPage />
                               </PageTitle>
                             </ProtectedRoute>
                           }
                         />
+                      ) : null}
 
-                        <Route
-                          path='/settings/*'
-                          element={
-                            <ProtectedRoute requireAuth>
-                              <PageTitle title='Настройки'>
-                                <SettingsPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path='/profile/*'
-                          element={
-                            <ProtectedRoute requireAuth={true}>
-                              <PageTitle title='Profile'>
-                                <UserProfilePage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
+                      <Route
+                        path='/sign_in'
+                        element={
+                          <ProtectedRoute publicPage='sign_in'>
+                            <PageTitle title='Sign in'>
+                              <SignInPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        {UIKitPage ? (
-                          <Route
-                            path='/ui-kit/*'
-                            element={
-                              <ProtectedRoute allowAll={true}>
-                                <PageTitle title='UI Kit'>
-                                  <UIKitPage />
-                                </PageTitle>
-                              </ProtectedRoute>
-                            }
-                          />
-                        ) : null}
+                      <Route
+                        path='/setup'
+                        element={
+                          <ProtectedRoute publicPage='always'>
+                            <PageTitle title='Setup'>
+                              <SetupPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        <Route
-                          path='/sign_in'
-                          element={
-                            <ProtectedRoute requireAuth={false}>
-                              <PageTitle title='Sign in'>
-                                <SignInPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
+                      <Route
+                        path='/home'
+                        element={<Navigate to='/' replace />}
+                      />
 
-                        <Route
-                          path='/setup'
-                          element={
-                            <ProtectedRoute allowAll={true}>
-                              <PageTitle title='Setup'>
-                                <SetupPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
+                      <Route
+                        path='/projects'
+                        element={
+                          <ProtectedRoute permission='projects'>
+                            <PageTitle title='Projects'>
+                              <ProjectsPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        <Route
-                          path='/home'
-                          element={<Navigate to='/' replace />}
-                        />
+                      <Route
+                        path='/master-forms'
+                        element={
+                          <ProtectedRoute permission='master_forms'>
+                            <PageTitle title='Мастер-формы'>
+                              <MasterFormsPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        <Route
-                          path='/projects'
-                          element={
-                            <ProtectedRoute requireAuth={true}>
-                              <PageTitle title='Projects'>
-                                <ProjectsPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
+                      <Route
+                        path='/master-forms/:formId'
+                        element={
+                          <ProtectedRoute permission='master_forms'>
+                            <PageTitle title='Мастер-форма'>
+                              <MasterFormDetailPage />
+                            </PageTitle>
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        <Route
-                          path='/master-forms'
-                          element={
-                            <ProtectedRoute requireAuth={true}>
-                              <PageTitle title='Мастер-формы'>
-                                <MasterFormsPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
+                      <Route
+                        path='/project-editor/:projectID'
+                        element={
+                          <ProtectedRoute permission='projects'>
+                            <ProjectEditorRoute />
+                          </ProtectedRoute>
+                        }
+                      />
 
-                        <Route
-                          path='/master-forms/:formId'
-                          element={
-                            <ProtectedRoute requireAuth={true}>
-                              <PageTitle title='Мастер-форма'>
-                                <MasterFormDetailPage />
-                              </PageTitle>
-                            </ProtectedRoute>
-                          }
-                        />
-
-                        <Route
-                          path='/project-editor/:projectID'
-                          element={
-                            <ProtectedRoute requireAuth={true}>
-                              <ProjectEditorRoute />
-                            </ProtectedRoute>
-                          }
-                        />
-
-                        <Route path='*' element={<Navigate to='/' replace />} />
-                      </Routes>
-                    </React.Suspense>
-                  </SetupStatusGuard>
-                </Box>
+                      <Route path='*' element={<Navigate to='/' replace />} />
+                    </Routes>
+                  </React.Suspense>
+                </SetupStatusGuard>
               </Box>
-            </NodeInputExpressionsConfigProvider>
-          </RuntimeConfigProvider>
+            </Box>
+          </SessionBoundary>
         </SystemAvailabilityGate>
         <SystemUpdateOverlayHost currentVersion={buildVersion?.version} />
-        <AlertStack />
       </AuthProvider>
     </LanguageProvider>
   );

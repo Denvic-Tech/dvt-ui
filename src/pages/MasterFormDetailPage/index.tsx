@@ -12,9 +12,11 @@ import {
   useGetMasterFormQuery,
   useMasterFormEditor,
 } from '@/entities/master-form';
+import { useCurrentUser } from '@/entities/user';
 
 import type { MasterFormDetailsSchema } from '@/shared/gatewayClient';
 import type { ApiErrorPayload } from '@/shared/lib/errors';
+import { can } from '@/shared/lib/permissions';
 import {
   Alert,
   Badge,
@@ -33,10 +35,13 @@ import { EditMasterFormMetaDialog } from './ui/EditMasterFormMetaDialog';
 import { UsageTab } from './ui/UsageTab';
 import { useConfirmDataLeave } from './useConfirmDataLeave';
 
-const WORKSPACE_TABS = [
+const FORM_TABS = [
   { value: 'data', label: 'Данные' },
   { value: 'fields', label: 'Поля' },
   { value: 'versions', label: 'Версии' },
+] as const;
+const WORKSPACE_TABS = [
+  ...FORM_TABS,
   { value: 'usage', label: 'Где используется' },
 ] as const;
 
@@ -62,6 +67,9 @@ function MasterFormWorkspace({
   details: MasterFormDetailsSchema;
 }) {
   const { form, active_version: active, migrating_version: draft } = details;
+  const { user, loading } = useCurrentUser();
+  const showProjects = !loading && can(user?.permissions, 'projects');
+  const tabs = showProjects ? WORKSPACE_TABS : FORM_TABS;
   const editor = useMasterFormEditor(form.id);
   const readOnly = editor.state !== 'editable';
   const tabId = useId();
@@ -74,8 +82,15 @@ function MasterFormWorkspace({
   useConfirmDataLeave(dirty);
   const requestedTab = searchParams.get('tab');
   const activeTab =
-    WORKSPACE_TABS.find(tab => tab.value === requestedTab)?.value ?? 'data';
+    tabs.find(tab => tab.value === requestedTab)?.value ?? 'data';
   const [openedTabs, setOpenedTabs] = useState<WorkspaceTab[]>([activeTab]);
+
+  useEffect(() => {
+    if (loading || showProjects || requestedTab !== 'usage') return;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('tab');
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
+  }, [loading, requestedTab, searchParams, setSearchParams, showProjects]);
 
   useEffect(() => {
     setOpenedTabs(tabs =>
@@ -103,6 +118,7 @@ function MasterFormWorkspace({
     data: (
       <MasterFormDataTab
         details={details}
+        showProjects={showProjects}
         readOnly={readOnly}
         onDirtyChange={setDirty}
         selectedVersionNumber={selectedVersionNumber}
@@ -198,7 +214,7 @@ function MasterFormWorkspace({
           <Box sx={{ minWidth: 0 }}>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList>
-                {WORKSPACE_TABS.map(({ value, label }) => (
+                {tabs.map(({ value, label }) => (
                   <TabsTrigger
                     key={value}
                     value={value}
@@ -218,13 +234,15 @@ function MasterFormWorkspace({
             <Typography variant='body2' color='text.secondary'>
               Строки · {details.row_count.toLocaleString('ru-RU')}
             </Typography>
-            <Button
-              size='xs'
-              variant='ghost'
-              onClick={() => setActiveTab('usage')}
-            >
-              Проекты · {details.reader_project_count}
-            </Button>
+            {showProjects && details.reader_project_count != null && (
+              <Button
+                size='xs'
+                variant='ghost'
+                onClick={() => setActiveTab('usage')}
+              >
+                Проекты · {details.reader_project_count}
+              </Button>
+            )}
           </Stack>
         </Stack>
       </Panel>
@@ -260,7 +278,7 @@ function MasterFormWorkspace({
           в таблице.
         </Alert>
       )}
-      {WORKSPACE_TABS.map(({ value }) => (
+      {tabs.map(({ value }) => (
         <Box
           key={value}
           role='tabpanel'

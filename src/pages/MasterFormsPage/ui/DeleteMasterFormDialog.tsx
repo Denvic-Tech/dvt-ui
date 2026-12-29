@@ -33,9 +33,11 @@ const conflictSchema = z.object({ usages: z.array(usageSchema) });
 
 export function DeleteMasterFormDialog({
   form,
+  showProjects,
   onClose,
 }: {
   form: MasterFormReadSchema;
+  showProjects: boolean;
   onClose: () => void;
 }) {
   const id = useId();
@@ -60,8 +62,10 @@ export function DeleteMasterFormDialog({
           payload.code === 'MASTER_FORM_IN_USE' ||
           payload.code === 'MASTER_FORMS_011')
       ) {
-        const conflict = conflictSchema.safeParse(payload.meta?.['raw']);
-        setUsages(conflict.success ? conflict.data.usages : []);
+        const conflict = showProjects
+          ? conflictSchema.safeParse(payload.meta?.['raw'])
+          : null;
+        setUsages(conflict?.success ? conflict.data.usages : []);
       } else {
         setError(payload?.message || 'Не удалось удалить мастер-форму.');
       }
@@ -80,16 +84,20 @@ export function DeleteMasterFormDialog({
       <DialogHeader>
         <DialogTitle id={`${id}-title`}>
           {usages
-            ? 'Мастер-форма используется в проектах'
+            ? showProjects
+              ? 'Мастер-форма используется в проектах'
+              : 'Мастер-форма используется'
             : 'Удалить мастер-форму?'}
         </DialogTitle>
         <DialogDescription id={`${id}-description`}>
           {usages
-            ? `Мастер-форму «${form.name}» нельзя удалить, пока она используется в пайплайнах.`
+            ? showProjects
+              ? `Мастер-форму «${form.name}» нельзя удалить, пока она используется в пайплайнах.`
+              : `Мастер-форму «${form.name}» нельзя удалить, пока она используется.`
             : `Мастер-форма «${form.name}», её версии и строки будут удалены.`}
         </DialogDescription>
       </DialogHeader>
-      {!!usages?.length && (
+      {showProjects && !!usages?.length && (
         <DialogContent sx={{ maxHeight: '50dvh', overflowY: 'auto' }}>
           <Stack component='ul' spacing={1} sx={{ my: 0, pl: 2.5 }}>
             {usages.map((usage, index) => (

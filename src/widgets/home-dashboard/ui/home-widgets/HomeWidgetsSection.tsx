@@ -5,6 +5,7 @@ import { Box, ButtonBase, type SxProps, type Theme } from '@mui/material';
 
 import { useHomeWidgetsPreference } from '@/entities/ui-preferences';
 
+import type { Permissions } from '@/shared/lib/permissions';
 import { homeAppearSx } from '@/shared/ui/home-theme/motion';
 import {
   hc,
@@ -12,7 +13,6 @@ import {
   homeSectionTitleSx,
 } from '@/shared/ui/home-theme/tokens';
 
-import type { HomeRole } from '../config/sections';
 import {
   layoutWidgets,
   toGridArea,
@@ -60,15 +60,11 @@ const moveId = (
   return next;
 };
 
-type HomeWidgetsSectionProps = {
-  /**
-   * Role of the signed-in user, or `undefined` while it is still loading.
-   * Nothing role-gated is mounted (and nothing is fetched) until it resolves.
-   */
-  role: HomeRole | null | undefined;
-};
+type HomeWidgetsSectionProps = { permissions: Permissions };
 
-export const HomeWidgetsSection = ({ role }: HomeWidgetsSectionProps) => {
+export const HomeWidgetsSection = ({
+  permissions,
+}: HomeWidgetsSectionProps) => {
   const { widgetIds: savedIds, setWidgetIds } = useHomeWidgetsPreference();
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [draggedId, setDraggedId] = React.useState<HomeWidgetId | null>(null);
@@ -77,8 +73,9 @@ export const HomeWidgetsSection = ({ role }: HomeWidgetsSectionProps) => {
   const columns = useWidgetColumns();
 
   const available = React.useMemo(
-    () => (role === undefined ? [] : getAvailableHomeWidgets(role)),
-    [role]
+    () =>
+      permissions === undefined ? [] : getAvailableHomeWidgets(permissions),
+    [permissions]
   );
   const widgets = React.useMemo(
     () => resolveHomeWidgets(savedIds, available),
@@ -112,7 +109,7 @@ export const HomeWidgetsSection = ({ role }: HomeWidgetsSectionProps) => {
 
   const openPicker = () => setPickerOpen(true);
 
-  if (role === undefined) {
+  if (permissions === undefined) {
     return (
       <Box
         component='section'

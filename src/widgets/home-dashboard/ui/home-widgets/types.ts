@@ -1,7 +1,8 @@
 import type { SvgIconComponent } from '@mui/icons-material';
 import type * as React from 'react';
 
-import type { HomeRole } from '../config/sections';
+import type { ModulePermission } from '@/shared/gatewayClient';
+
 import type { WidgetSize } from '../lib/widgetLayout';
 
 export type HomeWidgetId =
@@ -17,8 +18,7 @@ export type HomeWidgetDefinition = {
   description: string;
   icon: SvgIconComponent;
   id: HomeWidgetId;
-  /** Roles allowed to see the widget; omitted means everyone. */
-  roles?: readonly HomeRole[];
+  permission: ModulePermission;
   /** Fixed size in grid cells. */
   size: WidgetSize;
   title: string;

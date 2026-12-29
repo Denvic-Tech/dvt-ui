@@ -28,7 +28,7 @@ import {
   workerKeys,
   workerLabels,
 } from '@/entities/config/app-settings';
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
 import type { UserReadSchema } from '@/shared/gatewayClient';
 import { useConfirmDraftLeave } from '@/shared/lib/useConfirmDraftLeave';
@@ -382,7 +382,7 @@ function Settings({ user }: { user: UserReadSchema }) {
 export default function SettingsPage() {
   const { user, loading } = useCurrentUser();
   if (loading) return <CircularProgress size={22} />;
-  if (!user || normalizeRole(user.role) !== 'superadmin')
+  if (!user || !user.permissions?.includes('system'))
     return <Navigate replace to='/' />;
   return <Settings key={user.email} user={user} />;
 }

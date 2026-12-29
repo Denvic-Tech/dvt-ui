@@ -36,7 +36,7 @@ import {
 import { useFileStorageManagerViewer } from '@/entities/node/file-storage-manager-viewer';
 import { useCurrentProject } from '@/entities/project/projects';
 import { NodeLibraryList } from '@/entities/project-editor/node-library';
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
 import { usePointerResize } from '@/shared/lib/hooks/usePointerResize';
 import { getRadius } from '@/shared/ui/primitives/components/theme-style-helpers';
@@ -211,7 +211,7 @@ export const Sidebar: React.FC = () => {
   const sidebar = useSidebar();
   const { currentProject } = useCurrentProject();
   const { user } = useCurrentUser();
-  const currentRole = normalizeRole(user?.role);
+  const permissions = user?.permissions;
   const { users, usersLoading, loadUsers } = useAdmin();
   const { organizations, organizationsLoading, loadOrganizations } =
     useOrganizations();
@@ -221,9 +221,12 @@ export const Sidebar: React.FC = () => {
       Object.entries(categoryItems).filter(
         ([key]) =>
           !hiddenCategoryKeys.has(key as Category) &&
+          (key !== 'dbConnections' || permissions?.includes('connections')) &&
+          (key !== 'fileManager' || permissions?.includes('storage')) &&
+          (key !== 'dataCatalog' || permissions?.includes('data_catalog')) &&
           (key !== 'aiAnalysis' || isAIAnalysisEnabled)
       ),
-    [isAIAnalysisEnabled]
+    [isAIAnalysisEnabled, permissions]
   );
   // Пункты-окна идут отдельной группой под разделителем.
   const panelCategoryItems = visibleCategoryItems.filter(
@@ -234,26 +237,26 @@ export const Sidebar: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!isAIAnalysisEnabled && activeCategory === 'aiAnalysis') {
+    if (!visibleCategoryItems.some(([key]) => key === activeCategory)) {
       setActiveCategory('nodes');
     }
-  }, [activeCategory, isAIAnalysisEnabled]);
+  }, [activeCategory, visibleCategoryItems]);
 
   useEffect(() => {
-    if (activeCategory !== 'dbConnections') {
+    if (
+      activeCategory !== 'dbConnections' ||
+      !permissions?.includes('connections')
+    ) {
       return;
     }
 
-    if (
-      (currentRole === 'admin' || currentRole === 'superadmin') &&
-      !usersLoading &&
-      users.length === 0
-    ) {
+    if (permissions?.includes('users') && !usersLoading && users.length === 0) {
       void loadUsers();
     }
 
     if (
-      (currentRole === 'admin' || currentRole === 'superadmin') &&
+      permissions?.includes('users') &&
+      permissions.includes('organizations') &&
       !organizationsLoading &&
       organizations.length === 0
     ) {
@@ -261,7 +264,7 @@ export const Sidebar: React.FC = () => {
     }
   }, [
     activeCategory,
-    currentRole,
+    permissions,
     loadOrganizations,
     loadUsers,
     organizations.length,
@@ -714,7 +717,10 @@ export const Sidebar: React.FC = () => {
       </Box>
 
       <DataCatalogModal
-        open={openModalCategory === 'dataCatalog'}
+        open={
+          openModalCategory === 'dataCatalog' &&
+          permissions?.includes('data_catalog') === true
+        }
         projectId={currentProject?.id ?? null}
         onClose={handleCloseCategoryModal}
       />

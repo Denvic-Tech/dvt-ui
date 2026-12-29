@@ -21,6 +21,9 @@ import { ApiError } from '@/shared/lib/errors';
 
 import MasterFormsPage from '../index';
 
+const getCurrentUser = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/user', () => ({ useCurrentUser: getCurrentUser }));
+
 const gateway = vi.hoisted(() => ({
   list: vi.fn(),
   excel: vi.fn(),
@@ -111,6 +114,10 @@ function renderCatalog() {
 describe('MasterFormsPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    getCurrentUser.mockReturnValue({
+      user: { permissions: ['master_forms', 'projects'] },
+      loading: false,
+    });
     gateway.list.mockResolvedValue({ data: [summary] });
     gateway.create.mockResolvedValue({
       data: { ...summary, form: { ...summary.form, id: 'created-form' } },
@@ -121,6 +128,35 @@ describe('MasterFormsPage', () => {
         { ...active, version_number: 2, version_tag: null, status: 'LOCKED' },
       ],
     });
+  });
+
+  it('keeps catalog actions but hides usage links and filters without project access', async () => {
+    getCurrentUser.mockReturnValue({
+      user: { permissions: ['master_forms'] },
+      loading: false,
+    });
+    renderCatalog();
+    const row = await screen.findByRole('row', { name: /Справочник/ });
+    expect(screen.queryByRole('columnheader', { name: 'Проекты' })).toBeNull();
+    expect(row.querySelector('a[href*="tab=usage"]')).toBeNull();
+    expect(within(row).getByRole('link', { name: 'Открыть' })).toHaveAttribute(
+      'href',
+      '/master-forms/form-1'
+    );
+    expect(
+      within(row).getByRole('button', { name: 'Клонировать структуру' })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Создать мастер-форму' })
+    ).toBeEnabled();
+
+    fireEvent.mouseDown(
+      screen.getByRole('combobox', { name: 'Фильтр мастер-форм' })
+    );
+    expect(
+      await screen.findByRole('option', { name: 'Без строк' })
+    ).toBeVisible();
+    expect(screen.queryByRole('option', { name: /ссыл(ки|ок)/i })).toBeNull();
   });
 
   it('shows catalog metadata and searches the API', async () => {
@@ -463,6 +499,56 @@ describe('MasterFormsPage', () => {
       expect.anything()
     );
   });
+
+  it.each([false, true])(
+    'hides blocked deletion details without project access, including stale usages (%s)',
+    async stale => {
+      getCurrentUser.mockReturnValue({
+        user: { permissions: ['master_forms'] },
+        loading: false,
+      });
+      gateway.delete.mockRejectedValue(
+        new ApiError({
+          status: 409,
+          name: 'MASTER_FORM_IN_USE',
+          code: 'MASTER_FORMS_011',
+          message: 'Мастер-форма используется в проекте «Расчёт»',
+          meta: {
+            raw: stale
+              ? {
+                  usages: [
+                    {
+                      project_id: 'p',
+                      project_name: 'Расчёт',
+                      node_display_name: 'Чтение',
+                    },
+                  ],
+                }
+              : {},
+          },
+        })
+      );
+      renderCatalog();
+      fireEvent.click(await screen.findByRole('button', { name: 'Удалить' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Удалить',
+        })
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Мастер-форма используется',
+      });
+      expect(dialog).toHaveTextContent(/нельзя удалить, пока она используется/);
+      expect(dialog).not.toHaveTextContent(/проект|пайплайн|Расчёт|Чтение/i);
+      expect(within(dialog).queryByRole('link')).toBeNull();
+      expect(
+        within(dialog).queryByRole('button', { name: 'Удалить' })
+      ).toBeNull();
+      expect(
+        within(dialog).getByRole('button', { name: 'Закрыть' })
+      ).toBeEnabled();
+    }
+  );
 
   it('confirms deletion and links to pipelines that block it', async () => {
     gateway.delete.mockRejectedValue(

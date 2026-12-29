@@ -3509,7 +3509,11 @@ export type DTypeMetadataOutput = {
 /**
  * DVTDefaultRoles
  */
-export type DvtDefaultRoles = 'superadmin' | 'admin' | 'user';
+export type DvtDefaultRoles =
+  | 'superadmin'
+  | 'admin'
+  | 'user'
+  | 'master_forms_only';
 
 /**
  * DVTServiceFilesProperties
@@ -7863,11 +7867,11 @@ export type MasterFormDetailsSchema = {
   /**
    * Reader Project Count
    */
-  reader_project_count: number;
+  reader_project_count?: number | null;
   /**
    * Readers
    */
-  readers?: Array<MasterFormReaderSchema>;
+  readers?: Array<MasterFormReaderSchema> | null;
 };
 
 /**
@@ -8183,7 +8187,7 @@ export type MasterFormSummarySchema = {
   /**
    * Reader Project Count
    */
-  reader_project_count: number;
+  reader_project_count?: number | null;
 };
 
 /**
@@ -8256,6 +8260,26 @@ export type MasterFormVersionReadSchema = {
  * MissingColumnsMode
  */
 export type MissingColumnsMode = 'ignore' | 'ignore_if_default' | 'error';
+
+/**
+ * ModulePermission
+ */
+export type ModulePermission =
+  | 'home'
+  | 'projects'
+  | 'schedules'
+  | 'connections'
+  | 'data_catalog'
+  | 'storage'
+  | 'master_forms'
+  | 'profile'
+  | 'api_keys'
+  | 'mcp'
+  | 'users'
+  | 'organizations'
+  | 'extensions'
+  | 'system'
+  | 'diagnostics';
 
 /**
  * MongodbSqlNoDriverConnectionCreateRequest
@@ -15994,6 +16018,16 @@ export type UserReadSchema = {
    * ID организации пользователя
    */
   organization_id: string;
+  /**
+   * Permissions
+   *
+   * Effective module grants computed from the authenticated account.
+   */
+  readonly permissions: Array<ModulePermission>;
+  /**
+   * Assignable Roles
+   */
+  readonly assignable_roles: Array<DvtDefaultRoles>;
 };
 
 /**
@@ -23270,6 +23304,36 @@ export type SetupPairingWritable = {
    * Operation Id
    */
   operation_id: string;
+};
+
+/**
+ * UserReadSchema
+ *
+ * Схема для чтения пользователя с БД
+ */
+export type UserReadSchemaWritable = {
+  /**
+   * External Id
+   */
+  external_id?: string | null;
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * User Name
+   */
+  user_name?: string | null;
+  /**
+   * Role
+   */
+  role?: DvtDefaultRoles | string;
+  /**
+   * Organization Id
+   *
+   * ID организации пользователя
+   */
+  organization_id: string;
 };
 
 /**

@@ -2,6 +2,7 @@ import type { MasterFormDetailsSchema } from '@/shared/gatewayClient';
 
 export interface MasterFormDataTabProps {
   readOnly?: boolean;
+  showProjects?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   details: MasterFormDetailsSchema;
   selectedVersionNumber: number | 'migrating' | null;

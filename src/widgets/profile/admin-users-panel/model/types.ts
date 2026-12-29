@@ -37,7 +37,7 @@ export type SortKey = 'email' | 'signed_up_at' | 'verified' | 'active' | 'role';
 export type SortDir = 'asc' | 'desc';
 
 export type CreateUserDialogProps = {
-  currentUserRole: UserReadSchema['role'] | null | undefined;
+  availableRoles: readonly DvtDefaultRoles[];
   errors: CreateEditFormErrors;
   form: CreateFormState;
   isCreating: boolean;
@@ -55,6 +55,7 @@ export type CreateUserDialogProps = {
 };
 
 export type EditUserDialogProps = {
+  availableRoles: readonly DvtDefaultRoles[];
   currentUserEmail: string | null;
   currentUserRole: UserReadSchema['role'] | null | undefined;
   editUser: AdminUserReadSchema | null;

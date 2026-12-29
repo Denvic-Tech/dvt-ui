@@ -196,7 +196,12 @@ export type ActionConfirmationZodType = z.infer<typeof zActionConfirmation>;
 /**
  * DVTDefaultRoles
  */
-export const zDvtDefaultRoles = z.enum(['superadmin', 'admin', 'user']);
+export const zDvtDefaultRoles = z.enum([
+  'superadmin',
+  'admin',
+  'user',
+  'master_forms_only',
+]);
 
 export type DvtDefaultRolesZodType = z.infer<typeof zDvtDefaultRoles>;
 
@@ -4881,8 +4886,8 @@ export const zMasterFormDetailsSchema = z.object({
   active_version: z.union([zMasterFormVersionReadSchema, z.null()]),
   migrating_version: z.union([zMasterFormVersionReadSchema, z.null()]),
   row_count: z.int(),
-  reader_project_count: z.int(),
-  readers: z.optional(z.array(zMasterFormReaderSchema)),
+  reader_project_count: z.optional(z.union([z.int(), z.null()])),
+  readers: z.optional(z.union([z.array(zMasterFormReaderSchema), z.null()])),
 });
 
 export type MasterFormDetailsSchemaZodType = z.infer<
@@ -4985,7 +4990,7 @@ export const zMasterFormSummarySchema = z.object({
   active_version: z.union([zMasterFormVersionReadSchema, z.null()]),
   migrating_version: z.union([zMasterFormVersionReadSchema, z.null()]),
   row_count: z.int(),
-  reader_project_count: z.int(),
+  reader_project_count: z.optional(z.union([z.int(), z.null()])),
 });
 
 export type MasterFormSummarySchemaZodType = z.infer<
@@ -5014,6 +5019,29 @@ export const zMissingColumnsMode = z.enum([
 ]);
 
 export type MissingColumnsModeZodType = z.infer<typeof zMissingColumnsMode>;
+
+/**
+ * ModulePermission
+ */
+export const zModulePermission = z.enum([
+  'home',
+  'projects',
+  'schedules',
+  'connections',
+  'data_catalog',
+  'storage',
+  'master_forms',
+  'profile',
+  'api_keys',
+  'mcp',
+  'users',
+  'organizations',
+  'extensions',
+  'system',
+  'diagnostics',
+]);
+
+export type ModulePermissionZodType = z.infer<typeof zModulePermission>;
 
 /**
  * MongodbSqlNoDriverConnectionCreateRequest
@@ -8354,6 +8382,8 @@ export const zUserReadSchema = z.object({
   user_name: z.optional(z.union([z.string().max(255), z.null()])),
   role: z.optional(z.union([zDvtDefaultRoles, z.string()])),
   organization_id: z.string(),
+  permissions: z.array(zModulePermission).readonly(),
+  assignable_roles: z.array(zDvtDefaultRoles).readonly(),
 });
 
 export type UserReadSchemaZodType = z.infer<typeof zUserReadSchema>;
@@ -13103,6 +13133,23 @@ export const zSetupPairingWritable = z.object({
 });
 
 export type SetupPairingWritableZodType = z.infer<typeof zSetupPairingWritable>;
+
+/**
+ * UserReadSchema
+ *
+ * Схема для чтения пользователя с БД
+ */
+export const zUserReadSchemaWritable = z.object({
+  external_id: z.optional(z.union([z.string().max(64), z.null()])),
+  email: z.email().max(255),
+  user_name: z.optional(z.union([z.string().max(255), z.null()])),
+  role: z.optional(z.union([zDvtDefaultRoles, z.string()])),
+  organization_id: z.string(),
+});
+
+export type UserReadSchemaWritableZodType = z.infer<
+  typeof zUserReadSchemaWritable
+>;
 
 /**
  * WireModel

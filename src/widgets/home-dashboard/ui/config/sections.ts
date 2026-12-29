@@ -19,7 +19,8 @@ import type { ElementType } from 'react';
 
 import { PROFILE_SECTION_PATHS } from '@/features/profile/user-profile-navigation';
 
-export type HomeRole = 'user' | 'admin' | 'superadmin';
+import type { ModulePermission } from '@/shared/gatewayClient';
+import { can, type Permissions } from '@/shared/lib/permissions';
 
 export type HomeSection = {
   group: string;
@@ -32,16 +33,14 @@ export type HomeSection = {
 };
 
 type HomeSectionConfig = HomeSection & {
-  roles?: readonly HomeRole[];
+  permission: ModulePermission;
 };
-
-const ADMINS: readonly HomeRole[] = ['admin', 'superadmin'];
-const SUPERADMINS: readonly HomeRole[] = ['superadmin'];
 
 /** Declaration order is the default ranking before usage stats accumulate. */
 const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   {
     id: 'projects',
+    permission: 'projects',
     label: 'Проекты',
     group: 'Работа',
     icon: GridViewRoundedIcon,
@@ -49,6 +48,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'master-forms',
+    permission: 'master_forms',
     label: 'Мастер-формы',
     group: 'Работа',
     icon: IconTable,
@@ -56,14 +56,15 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'scheduler',
+    permission: 'schedules',
     label: 'Планировщик',
     group: 'Работа',
     icon: IconCalendarTime,
     to: PROFILE_SECTION_PATHS.schedule,
-    roles: ADMINS,
   },
   {
     id: 'api-keys',
+    permission: 'api_keys',
     label: 'API-ключи',
     group: 'Профиль',
     icon: IconKey,
@@ -71,6 +72,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'preferences',
+    permission: 'profile',
     label: 'Preferences',
     group: 'Профиль',
     icon: IconAdjustmentsHorizontal,
@@ -78,6 +80,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'connections',
+    permission: 'connections',
     label: 'Подключения',
     group: 'Профиль',
     icon: PowerOutlinedIcon,
@@ -85,54 +88,55 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'admin',
+    permission: 'users',
     label: 'Admin Panel',
     group: 'Администрирование',
     icon: IconLayoutSidebar,
     to: PROFILE_SECTION_PATHS.admin,
-    roles: ADMINS,
   },
   {
     id: 'services',
+    permission: 'system',
     label: 'Сервисная панель',
     group: 'Администрирование',
     icon: IconActivity,
     to: PROFILE_SECTION_PATHS.services,
-    roles: SUPERADMINS,
   },
   {
     id: 'organizations',
+    permission: 'system',
     label: 'Организации',
     group: 'Администрирование',
     icon: IconUsers,
     to: PROFILE_SECTION_PATHS.organizations,
-    roles: SUPERADMINS,
   },
   {
     id: 'settings',
+    permission: 'system',
     label: 'Настройки',
     group: 'Система',
     icon: IconSettings,
     to: '/settings',
-    roles: SUPERADMINS,
   },
   {
     id: 'extensions',
+    permission: 'system',
     label: 'Расширения',
     group: 'Система',
     icon: IconPuzzle,
     to: PROFILE_SECTION_PATHS.extensions,
-    roles: SUPERADMINS,
   },
   {
     id: 'update',
+    permission: 'system',
     label: 'Обновление',
     group: 'Система',
     icon: IconCircleArrowUp,
     to: '/settings/maintenance',
-    roles: SUPERADMINS,
   },
   {
     id: 'nodes-docs',
+    permission: 'projects',
     label: 'Справочник нод',
     group: 'Документация',
     icon: DescriptionOutlinedIcon,
@@ -140,6 +144,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'release-notes',
+    permission: 'home',
     label: 'Что нового',
     group: 'Документация',
     icon: AutoAwesomeOutlinedIcon,
@@ -147,6 +152,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
   {
     id: 'guides',
+    permission: 'home',
     label: 'Гайды',
     group: 'Документация',
     icon: PlayCircleOutlineRoundedIcon,
@@ -154,10 +160,12 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
   },
 ];
 
-export const getHomeSections = (role: HomeRole | null): HomeSection[] =>
+export const getHomeSections = (permissions: Permissions): HomeSection[] =>
   HOME_SECTIONS.filter(
-    section => !section.roles || (role != null && section.roles.includes(role))
-  ).map(({ roles: _roles, ...section }) => section);
+    section =>
+      can(permissions, section.permission) &&
+      (!section.to?.startsWith('/profile/') || can(permissions, 'profile'))
+  ).map(({ permission: _permission, ...section }) => section);
 
 /** Available sections first, then by usage; ties keep declaration order. */
 export const rankHomeSections = (

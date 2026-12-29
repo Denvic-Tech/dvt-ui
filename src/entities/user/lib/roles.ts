@@ -34,6 +34,8 @@ export const getRoleLabel = (role: GatewayRole): string => {
       return 'Admin';
     case 'user':
       return 'User';
+    case 'master_forms_only':
+      return 'Master Forms only';
     default:
       return 'Unknown';
   }
@@ -49,6 +51,8 @@ export const getRoleChipColor = (
       return 'info';
     case 'user':
       return 'default';
+    case 'master_forms_only':
+      return 'success';
     default:
       return 'warning';
   }
