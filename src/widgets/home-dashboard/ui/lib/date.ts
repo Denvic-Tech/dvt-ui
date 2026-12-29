@@ -1,10 +1,17 @@
+import {
+  displayTime,
+  instantMs,
+  serverNow,
+  viewerZone,
+  zoneParts,
+} from '@/shared/lib/time';
 import { formatClock, startOfDay } from '@/shared/ui/run-ticks/date';
 
 const capitalizeFirstLetter = (value: string): string =>
   value ? value[0].toUpperCase() + value.slice(1) : value;
 
 export const getGreeting = (date: Date): string => {
-  const hours = date.getHours();
+  const hours = zoneParts(date.getTime(), viewerZone()).hour;
   if (hours < 12) {
     return 'Доброе утро';
   }
@@ -23,12 +30,12 @@ export const formatRelativeTime = (
     return 'Недавно';
   }
 
-  const targetTime = new Date(value).getTime();
+  const targetTime = instantMs(value);
   if (!Number.isFinite(targetTime)) {
-    return 'Недавно';
+    return displayTime(value);
   }
 
-  const diffMs = targetTime - Date.now();
+  const diffMs = targetTime - serverNow();
   const absMs = Math.abs(diffMs);
   const rtf = new Intl.RelativeTimeFormat('ru-RU', { numeric: 'auto' });
   const minute = 60_000;
@@ -49,6 +56,7 @@ export const formatRelativeTime = (
 export const formatLongDate = (date: Date): string =>
   capitalizeFirstLetter(
     new Intl.DateTimeFormat('ru-RU', {
+      timeZone: viewerZone(),
       day: 'numeric',
       month: 'long',
       weekday: 'long',
@@ -80,9 +88,9 @@ export const pluralRu = (
 /** Compact "opened" label for project rows: «12 мин назад», «вчера, 18:40». */
 export const formatOpenedAt = (
   value: string | null | undefined,
-  now: number = Date.now()
+  now: number = serverNow()
 ): string => {
-  const time = value ? new Date(value).getTime() : Number.NaN;
+  const time = value ? instantMs(value) : Number.NaN;
 
   if (!Number.isFinite(time)) {
     return '—';
@@ -114,9 +122,10 @@ export const formatOpenedAt = (
   }
 
   return new Intl.DateTimeFormat('ru-RU', {
+    timeZone: viewerZone(),
     day: 'numeric',
     month: 'short',
-    ...(new Date(time).getFullYear() !== new Date(now).getFullYear()
+    ...(zoneParts(time, viewerZone()).year !== zoneParts(now, viewerZone()).year
       ? { year: 'numeric' as const }
       : {}),
   })
@@ -127,9 +136,9 @@ export const formatOpenedAt = (
 /** Compact label for a future moment: «через 6 мин», «завтра, 03:00». */
 export const formatUntil = (
   value: string | null | undefined,
-  now: number = Date.now()
+  now: number = serverNow()
 ): string => {
-  const time = value ? new Date(value).getTime() : Number.NaN;
+  const time = value ? instantMs(value) : Number.NaN;
 
   if (!Number.isFinite(time)) {
     return '—';

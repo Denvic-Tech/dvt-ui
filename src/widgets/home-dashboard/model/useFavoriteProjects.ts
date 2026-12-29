@@ -1,13 +1,13 @@
 import * as React from 'react';
 
+import { instantMs } from '@/shared/lib/time';
+
 import { homeDashboardApi } from '../api/homeDashboardApi';
 
 import type { HomeProject } from './types';
 
 const getUpdatedTime = (project: HomeProject): number => {
-  const time = new Date(
-    project.updated_at ?? project.created_at ?? ''
-  ).getTime();
+  const time = instantMs(project.updated_at ?? project.created_at);
   return Number.isFinite(time) ? time : 0;
 };
 

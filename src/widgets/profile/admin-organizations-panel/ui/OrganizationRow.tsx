@@ -1,8 +1,8 @@
 import { Box, Skeleton } from '@mui/material';
 import { IconBuilding } from '@tabler/icons-react';
-import dayjs from 'dayjs';
 
 import type { OrganizationReadSchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 import {
   TokenListGridRow,
   TokenListRowCell,
@@ -32,8 +32,14 @@ export const shortenInn = (inn: string) =>
     : inn;
 
 const formatDateTime = (value?: string | null) =>
-  value && dayjs(value).isValid()
-    ? dayjs(value).format('DD.MM.YYYY, HH:mm')
+  value
+    ? displayTime(value, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : '—';
 
 type OrganizationRowProps = {

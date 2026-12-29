@@ -117,6 +117,24 @@ export function validateCell(
     }
     case 'DATE':
     case 'DATETIME': {
+      if (
+        field.kind === 'DATETIME' &&
+        field.type_params.time_semantics === 'instant_v1'
+      ) {
+        const instant =
+          typeof value === 'string' &&
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.0{1,6})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+            value
+          )
+            ? canonicalizeDate(value, true)
+            : null;
+        if (!instant)
+          return fail(
+            'INVALID_INSTANT',
+            'Укажите время до секунды с Z или смещением, например 2026-01-05T09:00:00+03:00'
+          );
+        return valid(instant + 'Z');
+      }
       const date = canonicalizeDate(value, field.kind === 'DATETIME');
       return date === null ? invalidType() : valid(date);
     }

@@ -2,6 +2,7 @@ import type {
   DataType,
   NodeInputExpressionValue,
 } from '@/shared/gatewayClient';
+import type { DateTimePolicy } from '@/shared/ui/DateTimePolicyField';
 
 export const DEFAULT_NULL_LITERAL_TOKEN = '__dvt_null_value';
 export const DEFAULT_EMPTY_STRING_LITERAL_TOKEN = '__dvt_empty_string_value';
@@ -97,6 +98,7 @@ export type FilterOperand =
   | FilterExpressionOperand;
 
 export interface FilterConditionNode {
+  datetime_policy?: DateTimePolicy | undefined;
   kind: 'condition';
   left: FilterOperand;
   operator: string;
@@ -188,6 +190,7 @@ export interface BuilderRightExpressionValue {
 }
 
 export interface BuilderConditionNode {
+  datetime_policy?: DateTimePolicy | undefined;
   id: string;
   type: 'condition';
   leftColumn: string;
@@ -520,6 +523,7 @@ const toBuilderConditionNode = (
     type: 'condition',
     leftColumn,
     operator,
+    ...(node.datetime_policy ? { datetime_policy: node.datetime_policy } : {}),
     right: parsed.rightValue,
     listValues: parsed.listValues,
   };
@@ -771,7 +775,15 @@ const buildConditionNode = (
     }
   }
 
+  if (
+    strict &&
+    node.datetime_policy?.mode === 'source_zone' &&
+    !node.datetime_policy.source_zone
+  ) {
+    errors.push(pathLabel + ' · Укажите исходный часовой пояс.');
+  }
   const result: FilterConditionNode = {
+    ...(node.datetime_policy ? { datetime_policy: node.datetime_policy } : {}),
     kind: 'condition',
     left: {
       type: 'column',

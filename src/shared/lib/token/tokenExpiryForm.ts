@@ -1,9 +1,22 @@
 import dayjs, { type Dayjs } from 'dayjs';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
 
+import {
+  calendarDay,
+  serverNow,
+  startOfCalendarDay,
+  viewerZone,
+} from '../time';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 export type TokenExpiryMode = '30d' | '90d' | '1y' | 'never' | 'date';
 
 export type TokenExpiryValue = {
   expiryMode: TokenExpiryMode;
+  expiryZone?: string;
+  chosenAt?: number;
   expiryDate: Dayjs | null;
 };
 
@@ -19,7 +32,7 @@ export const EXPIRY_PRESETS: Array<{
 
 export const formatTokenExpiry = (value: TokenExpiryValue): string => {
   if (value.expiryMode === 'date') {
-    return `До ${value.expiryDate?.format('DD.MM.YYYY') ?? ''}`;
+    return `Включительно по ${value.expiryDate?.format('DD.MM.YYYY') ?? ''}`;
   }
 
   return (
@@ -30,25 +43,35 @@ export const formatTokenExpiry = (value: TokenExpiryValue): string => {
 
 export const resolveTokenExpiresAt = (
   value: TokenExpiryValue,
-  now: Dayjs = dayjs()
+  now: Dayjs = dayjs(serverNow())
 ): number | null => {
-  switch (value.expiryMode) {
-    case '30d':
-      return now.add(30, 'day').unix();
-    case '90d':
-      return now.add(90, 'day').unix();
-    case '1y':
-      return now.add(1, 'year').unix();
-    case 'date':
-      return value.expiryDate?.unix() ?? null;
-    case 'never':
-      return null;
+  if (value.expiryMode === 'never') return null;
+  const zone = value.expiryZone ?? viewerZone();
+  if (value.expiryMode === 'date') {
+    const date = value.expiryDate;
+    if (!date?.isValid()) throw new Error('Выберите дату');
+    const ordinal = Date.UTC(date.year(), date.month(), date.date()) / 86400000;
+    const end = startOfCalendarDay(ordinal + 1, zone);
+    if (calendarDay((end - 1) * 1000, zone) !== ordinal)
+      throw new Error('Дата отсутствует в этом часовом поясе');
+    return end;
   }
+  const base = dayjs(value.chosenAt ?? now.valueOf()).tz(zone);
+  const target =
+    value.expiryMode === '1y'
+      ? base.add(1, 'year')
+      : base.add(value.expiryMode === '30d' ? 30 : 90, 'day');
+  return dayjs.tz(target.format('YYYY-MM-DD HH:mm:ss'), zone).unix();
 };
 
 export const isTokenExpiryValid = (
   value: TokenExpiryValue,
-  now: Dayjs = dayjs()
-): boolean =>
-  value.expiryMode !== 'date' ||
-  (value.expiryDate?.isValid() === true && value.expiryDate.isAfter(now));
+  now: Dayjs = dayjs(serverNow())
+) => {
+  try {
+    const epoch = resolveTokenExpiresAt(value, now);
+    return epoch === null || epoch > now.unix();
+  } catch {
+    return false;
+  }
+};

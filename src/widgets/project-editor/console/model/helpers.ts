@@ -1,4 +1,5 @@
 import type { LogEntrySchema } from '@/shared/gatewayClient';
+import { displayTime, logStamp, viewerZone } from '@/shared/lib/time';
 
 export interface ConsoleDisplayLog extends LogEntrySchema {
   combinedMessage: string;
@@ -9,7 +10,7 @@ export interface ConsoleDisplayLog extends LogEntrySchema {
 }
 
 export const formatLogEntry = (log: LogEntrySchema): string => {
-  const timestamp = new Date(log.created_at).toISOString();
+  const timestamp = logStamp(log.created_at);
   const level = log.level?.toUpperCase() ?? 'UNKNOWN';
   const service = log.service_name ?? 'unknown-service';
   const logger = log.logger_name ?? '';
@@ -91,23 +92,16 @@ export const downloadTextFile = (text: string, filename: string) => {
 export const normalizeLevel = (level?: string | null) =>
   (level ?? 'UNKNOWN').toUpperCase();
 
-export const formatLogTime = (value?: string | null) => {
-  if (!value) return '--:--:--';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '--:--:--';
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-};
-
-export const formatLogTimestamp = (value?: string | null) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString();
-};
+export const formatLogTime = (value?: string | null) =>
+  value
+    ? displayTime(value, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : '--:--:--';
+export const formatLogTimestamp = (value?: string | null) =>
+  value ? displayTime(value) + ' · ' + viewerZone() : '—';
 
 export const buildLocationLabel = (log: LogEntrySchema) => {
   const locationParts: string[] = [];

@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Typography, IconButton, Box, Menu, MenuItem } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { Box, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 
 import { ProjectReadSchema as Project } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
+
 import { useProjects } from '../model/hooks/useProjects';
 
 interface ProjectCardProps {
@@ -14,8 +16,7 @@ interface ProjectCardProps {
 
 const formatDateToSeconds = (value: string | null | undefined): string => {
   if (!value) return '';
-  const str = value.toString();
-  return str.length >= 19 ? str.slice(0, 19) : str;
+  return displayTime(value);
 };
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({

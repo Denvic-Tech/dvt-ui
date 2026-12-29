@@ -30,6 +30,12 @@ export type AiAnalysisCreateSchema = {
  */
 export type AiAnalysisHistoryItemSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Request Id
    */
   request_id: string;
@@ -49,11 +55,11 @@ export type AiAnalysisHistoryItemSchema = {
   /**
    * Created At
    */
-  created_at: string;
+  created_at: string | string;
   /**
    * Updated At
    */
-  updated_at: string;
+  updated_at: string | string;
   /**
    * Started At
    */
@@ -95,6 +101,12 @@ export type AiAnalysisHistoryResponseSchema = {
  */
 export type AiAnalysisReadSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Request Id
    */
   request_id: string;
@@ -115,11 +127,11 @@ export type AiAnalysisReadSchema = {
   /**
    * Created At
    */
-  created_at: string;
+  created_at: string | string;
   /**
    * Updated At
    */
-  updated_at: string;
+  updated_at: string | string;
   /**
    * Started At
    */
@@ -854,6 +866,18 @@ export type AppSettingsReadSchema = {
  */
 export type AppSettingsRuntimeReadSchema = {
   /**
+   * Time Zone
+   *
+   * IANA zone for inherited displays and newly suggested schedules.
+   */
+  time_zone?: string;
+  /**
+   * Zoned Schedules Enabled
+   *
+   * Allow new local rules and conversions. Existing rules keep running.
+   */
+  zoned_schedules_enabled?: boolean;
+  /**
    * Max Task Duration Sec
    *
    * Maximum task duration in seconds, excluding queue time. Leave empty for no limit. Changes apply to tasks starting after save.
@@ -873,6 +897,18 @@ export type AppSettingsRuntimeReadSchema = {
  * AppSettingsRuntimeUpdateSchema
  */
 export type AppSettingsRuntimeUpdateSchema = {
+  /**
+   * Time Zone
+   *
+   * IANA zone for inherited displays and newly suggested schedules.
+   */
+  time_zone?: string | null;
+  /**
+   * Zoned Schedules Enabled
+   *
+   * Allow new local rules and conversions. Existing rules keep running.
+   */
+  zoned_schedules_enabled?: boolean | null;
   /**
    * Max Task Duration Sec
    *
@@ -2426,6 +2462,64 @@ export type ClickhouseSqlNativeDefaultDriverConnectionUpdateRequest = {
     | string
     | null
     | undefined;
+};
+
+/**
+ * ClockCorrection
+ */
+export type ClockCorrection = {
+  /**
+   * Fingerprint
+   */
+  fingerprint: string;
+  /**
+   * Instant
+   */
+  instant: string;
+  /**
+   * Source Zone
+   */
+  source_zone: string;
+  /**
+   * Evidence
+   *
+   * Evidence reference, no secrets
+   */
+  evidence: string;
+};
+
+/**
+ * ClockHold
+ */
+export type ClockHold = {
+  /**
+   * Project Id
+   */
+  project_id: string;
+  /**
+   * Run Id
+   */
+  run_id: string;
+  /**
+   * Reason
+   */
+  reason: string;
+  /**
+   * Field
+   */
+  field: string;
+  /**
+   * Raw
+   */
+  raw: string | null;
+  /**
+   * Attempt Number
+   */
+  attempt_number: number;
+  /**
+   * Fingerprint
+   */
+  fingerprint: string;
 };
 
 /**
@@ -5124,6 +5218,12 @@ export type ExtensionPackagePreviewSchema = {
  */
 export type ExtensionReadSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Id
    */
   id?: string | null;
@@ -5190,15 +5290,15 @@ export type ExtensionReadSchema = {
   /**
    * Installed At
    */
-  installed_at?: string | null;
+  installed_at?: string | string | null;
   /**
    * Created At
    */
-  created_at?: string | null;
+  created_at?: string | string | null;
   /**
    * Updated At
    */
-  updated_at?: string | null;
+  updated_at?: string | string | null;
 };
 
 /**
@@ -7490,11 +7590,17 @@ export type LogEntriesPageSchema = {
  */
 export type LogEntrySchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Created At
    *
    * Время создания записи
    */
-  created_at: string;
+  created_at: string | string;
   /**
    * Level
    *
@@ -8131,6 +8237,40 @@ export type MasterFormRowReadSchema = {
    * Updated At
    */
   updated_at: string;
+};
+
+/**
+ * MasterFormSchemaPreviewResponse
+ */
+export type MasterFormSchemaPreviewResponse = {
+  /**
+   * Version Number
+   */
+  version_number: number;
+  /**
+   * Schema Rev
+   */
+  schema_rev: number;
+  /**
+   * Data Rev
+   */
+  data_rev: number;
+  /**
+   * Row Count
+   */
+  row_count: number;
+  /**
+   * Invalid Row Count
+   */
+  invalid_row_count: number;
+  /**
+   * Duplicate Row Count
+   */
+  duplicate_row_count: number;
+  /**
+   * Issues
+   */
+  issues: Array<RowValidationIssueSchema>;
 };
 
 /**
@@ -10762,6 +10902,12 @@ export type OrganizationCreateSchema = {
  */
 export type OrganizationReadSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Projects Count
    */
   projects_count?: number;
@@ -10770,13 +10916,13 @@ export type OrganizationReadSchema = {
    *
    * Timestamp when the record was created
    */
-  created_at?: string;
+  created_at?: string | string;
   /**
    * Updated At
    *
    * Timestamp when the record was last updated
    */
-  updated_at?: string;
+  updated_at?: string | string;
   /**
    * Id
    */
@@ -10818,7 +10964,7 @@ export type OrganizationUpdateSchema = {
    *
    * Organization name
    */
-  name?: string | null;
+  name?: string;
   /**
    * Description
    *
@@ -11950,6 +12096,12 @@ export type ProjectFolderItemSchema = {
  */
 export type ProjectFolderReadSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Id
    *
    * ID папки проектов
@@ -11996,13 +12148,13 @@ export type ProjectFolderReadSchema = {
    *
    * Дата создания
    */
-  created_at: string;
+  created_at: string | string;
   /**
    * Updated At
    *
    * Дата обновления
    */
-  updated_at: string;
+  updated_at: string | string;
 };
 
 /**
@@ -12192,6 +12344,26 @@ export type ProjectPreviewSchema = {
    */
   variables: Array<VariablePreviewSchema>;
   /**
+   * Schedule Time Zone
+   */
+  schedule_time_zone?: string | null;
+  /**
+   * Schedule Cron
+   */
+  schedule_cron?: string | null;
+  /**
+   * Schedule Next Runs
+   */
+  schedule_next_runs?: Array<string>;
+  /**
+   * Schedule Preview Token
+   */
+  schedule_preview_token?: string | null;
+  /**
+   * Schedule Error
+   */
+  schedule_error?: string | null;
+  /**
    * Has Schedule In Bundle
    */
   has_schedule_in_bundle: boolean;
@@ -12207,6 +12379,12 @@ export type ProjectPreviewSchema = {
  * Схема для чтения проекта с БД
  */
 export type ProjectReadSchema = {
+  /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
   /**
    * Id
    */
@@ -12248,13 +12426,13 @@ export type ProjectReadSchema = {
    *
    * Timestamp when the record was created
    */
-  created_at?: string;
+  created_at?: string | string;
   /**
    * Updated At
    *
    * Timestamp when the record was last updated
    */
-  updated_at?: string;
+  updated_at?: string | string;
   /**
    * Name
    *
@@ -12318,7 +12496,7 @@ export type ProjectSchedulePatchRequest = {
   /**
    * Cron
    *
-   * Новое выражение CRON для расписания проекта
+   * New five-field cron in UTC on legacy routes
    */
   cron?: string | null;
   /**
@@ -12390,7 +12568,7 @@ export type ProjectScheduleRequest = {
   /**
    * Cron
    *
-   * Выражение CRON для планирования проекта
+   * Five fields, UTC on legacy routes. Monday is 0.
    */
   cron: string;
   /**
@@ -12442,7 +12620,7 @@ export type ProjectScheduleResponse = {
   /**
    * Cron
    *
-   * Выражение CRON для планирования проекта
+   * Five fields, UTC on legacy routes. Monday is 0.
    */
   cron: string;
   /**
@@ -12467,6 +12645,27 @@ export type ProjectScheduleResponse = {
    * Максимальная задержка exponential backoff
    */
   retry_max_delay_seconds?: number;
+  /**
+   * Time Zone
+   */
+  time_zone?: string;
+  /**
+   * Row Version
+   */
+  row_version?: number;
+  /**
+   * Rule Revision
+   */
+  rule_revision?: number;
+  /**
+   * Registration State
+   */
+  registration_state?: string;
+  /**
+   * Suspension Reason
+   */
+  suspension_reason?: string | null;
+  latest_occurrence?: ScheduleOccurrence | null;
   /**
    * Project Name
    *
@@ -12552,6 +12751,17 @@ export type ProjectScheduleResponse = {
  */
 export type ProjectScheduleRunChainResponse = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
+   * Clock Hold Reason
+   */
+  clock_hold_reason?: string | null;
+  occurrence?: ScheduleOccurrence | null;
+  /**
    * Run Id
    *
    * ID цепочки запуска
@@ -12584,7 +12794,7 @@ export type ProjectScheduleRunChainResponse = {
    *
    * Время следующего повтора
    */
-  next_retry_at?: string | null;
+  next_retry_at?: string | string | null;
   /**
    * Last Error
    *
@@ -12596,13 +12806,13 @@ export type ProjectScheduleRunChainResponse = {
    *
    * Время создания цепочки
    */
-  started_at: string;
+  started_at: string | string;
   /**
    * Finished At
    *
    * Время завершения цепочки
    */
-  finished_at?: string | null;
+  finished_at?: string | string | null;
 };
 
 /**
@@ -12690,6 +12900,122 @@ export type ProjectScheduleRunStatus =
   | 'SUCCESS'
   | 'ERROR'
   | 'CANCELLED';
+
+/**
+ * ProjectScheduleV2Patch
+ */
+export type ProjectScheduleV2Patch = {
+  /**
+   * Expected Row Version
+   */
+  expected_row_version: number;
+  /**
+   * Cron
+   */
+  cron?: string | null;
+  /**
+   * Time Zone
+   */
+  time_zone?: string | null;
+  /**
+   * Preview Token
+   */
+  preview_token?: string | null;
+  /**
+   * Instance Revision
+   */
+  instance_revision?: string | null;
+  mode?: PipelineExecutionMode | null;
+  /**
+   * Force Exec
+   */
+  force_exec?: boolean | null;
+  /**
+   * Disabled
+   */
+  disabled?: boolean | null;
+  /**
+   * Max Retries
+   */
+  max_retries?: number | null;
+  /**
+   * Retry Delay Seconds
+   */
+  retry_delay_seconds?: number | null;
+  retry_backoff?: RetryBackoff | null;
+  /**
+   * Retry Max Delay Seconds
+   */
+  retry_max_delay_seconds?: number | null;
+};
+
+/**
+ * ProjectScheduleV2Request
+ */
+export type ProjectScheduleV2Request = {
+  /**
+   * Project Id
+   *
+   * ID проекта
+   */
+  project_id: string;
+  /**
+   * Режим выполнения задачи
+   */
+  mode?: PipelineExecutionMode;
+  /**
+   * Force Exec
+   *
+   * Принудительное выполнение
+   */
+  force_exec?: boolean;
+  /**
+   * Cron
+   */
+  cron: string;
+  /**
+   * Max Retries
+   *
+   * Количество повторов после ошибки
+   */
+  max_retries?: number;
+  /**
+   * Retry Delay Seconds
+   *
+   * Базовая задержка между попытками в секундах
+   */
+  retry_delay_seconds?: number;
+  /**
+   * Стратегия увеличения задержки между попытками
+   */
+  retry_backoff?: RetryBackoff;
+  /**
+   * Retry Max Delay Seconds
+   *
+   * Максимальная задержка exponential backoff
+   */
+  retry_max_delay_seconds?: number;
+  /**
+   * Time Zone
+   */
+  time_zone: string;
+  /**
+   * Instance Revision
+   */
+  instance_revision?: string | null;
+  /**
+   * Preview Token
+   */
+  preview_token: string;
+  /**
+   * Expected Row Version
+   */
+  expected_row_version?: number | null;
+  /**
+   * Disabled
+   */
+  disabled?: boolean;
+};
 
 /**
  * ProjectSearchPageSchema
@@ -13290,17 +13616,23 @@ export type QueueTopicDataSuccessSchema = {
  */
 export type QueueTopicReadSchema = {
   /**
+   * Unresolved Times
+   */
+  unresolved_times?: {
+    [key: string]: UnknownClock;
+  };
+  /**
    * Created At
    *
    * Timestamp when the record was created
    */
-  created_at?: string;
+  created_at?: string | string;
   /**
    * Updated At
    *
    * Timestamp when the record was last updated
    */
-  updated_at?: string;
+  updated_at?: string | string;
   /**
    * Id
    */
@@ -14389,6 +14721,181 @@ export type SaveFormSchemaRequest = {
    * Expected Schema Rev
    */
   expected_schema_rev?: number | null;
+  /**
+   * Expected Data Rev
+   */
+  expected_data_rev?: number | null;
+  /**
+   * Expected Version
+   */
+  expected_version?: number | null;
+};
+
+/**
+ * ScheduleCapabilities
+ */
+export type ScheduleCapabilities = {
+  /**
+   * Zoned Schedules Enabled
+   */
+  zoned_schedules_enabled: boolean;
+  /**
+   * Calculation Version
+   */
+  calculation_version: string;
+  /**
+   * Instance Time Zone
+   */
+  instance_time_zone: string;
+  /**
+   * Instance Time Zone Revision
+   */
+  instance_time_zone_revision: number;
+};
+
+/**
+ * ScheduleForecastItem
+ */
+export type ScheduleForecastItem = {
+  /**
+   * Planned At
+   */
+  planned_at: string;
+  /**
+   * Local Time
+   */
+  local_time: string;
+  /**
+   * Offset Seconds
+   */
+  offset_seconds: number;
+  /**
+   * Ambiguous
+   */
+  ambiguous: boolean;
+};
+
+/**
+ * ScheduleOccurrence
+ */
+export type ScheduleOccurrence = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Rule Revision
+   */
+  rule_revision: number;
+  /**
+   * Cron
+   */
+  cron: string;
+  /**
+   * Time Zone
+   */
+  time_zone: string;
+  /**
+   * Local Slot
+   */
+  local_slot: string;
+  /**
+   * Offset Seconds
+   */
+  offset_seconds: number | null;
+  /**
+   * Planned At
+   */
+  planned_at: string | null;
+  /**
+   * Observed At
+   */
+  observed_at: string;
+  /**
+   * Disposition
+   */
+  disposition: string;
+  /**
+   * Run Id
+   */
+  run_id: string | null;
+  /**
+   * Skipped Until
+   */
+  skipped_until?: string | null;
+};
+
+/**
+ * SchedulePreviewRequest
+ */
+export type SchedulePreviewRequest = {
+  /**
+   * Project Id
+   */
+  project_id: string;
+  /**
+   * Cron
+   */
+  cron: string;
+  /**
+   * Time Zone
+   */
+  time_zone: string;
+  /**
+   * Instance Revision
+   */
+  instance_revision?: string | null;
+};
+
+/**
+ * SchedulePreviewResponse
+ */
+export type SchedulePreviewResponse = {
+  /**
+   * Project Id
+   */
+  project_id: string;
+  /**
+   * Cron
+   */
+  cron: string;
+  /**
+   * Time Zone
+   */
+  time_zone: string;
+  /**
+   * Instance Revision
+   */
+  instance_revision?: string | null;
+  /**
+   * Next Runs
+   */
+  next_runs: Array<ScheduleForecastItem>;
+  /**
+   * Skipped Slots
+   */
+  skipped_slots: Array<string>;
+  /**
+   * Repeated Slots
+   */
+  repeated_slots: Array<string>;
+  seasonal_example?: ScheduleForecastItem | null;
+  /**
+   * Calculation Version
+   */
+  calculation_version: string;
+  /**
+   * Preview Token
+   */
+  preview_token: string;
+  /**
+   * Gap Policy
+   */
+  gap_policy?: string;
+  /**
+   * Fold Policy
+   */
+  fold_policy?: string;
 };
 
 /**
@@ -14414,9 +14921,27 @@ export type ScheduleResponse = {
 };
 
 /**
+ * ScheduleSuspensionRequest
+ */
+export type ScheduleSuspensionRequest = {
+  /**
+   * Expected Row Version
+   */
+  expected_row_version: number;
+  /**
+   * Reason
+   */
+  reason: string | null;
+};
+
+/**
  * ScheduledRunItemSchema
  */
 export type ScheduledRunItemSchema = {
+  /**
+   * Time Zone
+   */
+  time_zone?: string;
   /**
    * Project Id
    */
@@ -14726,6 +15251,14 @@ export type SetupStep = {
  * SetupStepField
  */
 export type SetupStepField = {
+  /**
+   * Time Zone Source
+   */
+  time_zone_source?: string | null;
+  /**
+   * Time Zone Options
+   */
+  time_zone_options?: Array<string> | null;
   /**
    * Key
    *
@@ -15788,6 +16321,24 @@ export type TruncateTableRequest = {
 };
 
 /**
+ * UnknownClock
+ */
+export type UnknownClock = {
+  /**
+   * Status
+   */
+  status?: 'unknown';
+  /**
+   * Raw
+   */
+  raw: string;
+  /**
+   * Instant
+   */
+  instant?: null;
+};
+
+/**
  * UnresolvedPortSchema
  */
 export type UnresolvedPortSchema = {
@@ -15993,7 +16544,7 @@ export type UserFileTreeSchema = {
 /**
  * UserReadSchema
  *
- * Схема для чтения пользователя с БД
+ * Own profile. The separate auth account schema omits personal preferences.
  */
 export type UserReadSchema = {
   /**
@@ -16019,6 +16570,54 @@ export type UserReadSchema = {
    */
   organization_id: string;
   /**
+   * Time Zone Mode
+   */
+  time_zone_mode?: 'device' | 'named' | 'instance' | null;
+  /**
+   * Time Zone
+   */
+  time_zone?: string | null;
+  /**
+   * Master Form Instant Fields Enabled
+   */
+  master_form_instant_fields_enabled?: boolean;
+  /**
+   * Time Zone Preferences Enabled
+   */
+  time_zone_preferences_enabled?: boolean;
+  /**
+   * Server Time
+   */
+  server_time?: string | null;
+  /**
+   * Instance Time Zone
+   */
+  instance_time_zone?: string;
+  /**
+   * Instance Time Zone Revision
+   */
+  instance_time_zone_revision?: number;
+  /**
+   * Instance Time Zone Source
+   */
+  instance_time_zone_source?: string;
+  /**
+   * Time Zone Rules Version
+   */
+  time_zone_rules_version?: string;
+  /**
+   * Zoned Schedules Enabled
+   */
+  zoned_schedules_enabled?: boolean;
+  /**
+   * Instance Time Zone Available
+   */
+  instance_time_zone_available?: boolean;
+  /**
+   * Personal Time Zone Available
+   */
+  personal_time_zone_available?: boolean;
+  /**
    * Permissions
    *
    * Effective module grants computed from the authenticated account.
@@ -16028,6 +16627,20 @@ export type UserReadSchema = {
    * Assignable Roles
    */
   readonly assignable_roles: Array<DvtDefaultRoles>;
+};
+
+/**
+ * UserTimeZoneUpdate
+ */
+export type UserTimeZoneUpdate = {
+  /**
+   * Mode
+   */
+  mode: 'device' | 'named' | 'instance';
+  /**
+   * Time Zone
+   */
+  time_zone?: string | null;
 };
 
 /**
@@ -19363,7 +19976,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectTransferDomainError
+ * TaskExecutionDomainError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel116 =
   {
@@ -19390,7 +20003,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * EmptyExportSelectionError
+ * TaskAdmissionClosed
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel117 =
   {
@@ -19417,7 +20030,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SecretsPassphraseRequiredError
+ * WorkerDrainInProgress
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel118 =
   {
@@ -19444,7 +20057,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * WeakPassphraseError
+ * TaskExecutionFlowError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel119 =
   {
@@ -19498,7 +20111,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidPassphraseError
+ * InvalidReconciliationTerminationReason
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel120 =
   {
@@ -19525,7 +20138,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * UnsupportedBundleFormatError
+ * InvalidPendingExecutionFailureReason
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel121 =
   {
@@ -19552,7 +20165,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidBundleError
+ * ProjectTransferDomainError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel122 =
   {
@@ -19579,7 +20192,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * BundleTooLargeError
+ * EmptyExportSelectionError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel123 =
   {
@@ -19606,7 +20219,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidImportTargetError
+ * SecretsPassphraseRequiredError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel124 =
   {
@@ -19633,7 +20246,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * FolderDepthExceededError
+ * WeakPassphraseError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel125 =
   {
@@ -19660,7 +20273,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidConnectionDecisionError
+ * InvalidPassphraseError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel126 =
   {
@@ -19687,7 +20300,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidMasterFormDecisionError
+ * UnsupportedBundleFormatError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel127 =
   {
@@ -19714,7 +20327,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectTransferFlowError
+ * InvalidBundleError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel128 =
   {
@@ -19741,7 +20354,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ExportSelectionNotFoundError
+ * BundleTooLargeError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel129 =
   {
@@ -19795,7 +20408,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ImportTargetNotFoundError
+ * InvalidImportTargetError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel130 =
   {
@@ -19822,7 +20435,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * TaskExecutionDomainError
+ * FolderDepthExceededError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel131 =
   {
@@ -19849,7 +20462,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * TaskAdmissionClosed
+ * InvalidConnectionDecisionError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel132 =
   {
@@ -19876,7 +20489,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * WorkerDrainInProgress
+ * InvalidMasterFormDecisionError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel133 =
   {
@@ -19903,7 +20516,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * TaskExecutionFlowError
+ * ProjectTransferFlowError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel134 =
   {
@@ -19930,7 +20543,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidReconciliationTerminationReason
+ * ExportSelectionNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel135 =
   {
@@ -19957,7 +20570,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidPendingExecutionFailureReason
+ * ImportTargetNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel136 =
   {
@@ -21928,7 +22541,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * AgentSkillsDomainError
+ * ProjectNotFoundException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel64 =
   {
@@ -21955,7 +22568,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SkillNotFoundError
+ * ProjectAccessForbiddenException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel65 =
   {
@@ -21982,7 +22595,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SkillDocumentNotFoundError
+ * ProjectVariableNotFoundException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel66 =
   {
@@ -22009,7 +22622,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SkillBundleRejectedError
+ * ProjectVariableAlreadyExistsException
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel67 =
   {
@@ -22036,7 +22649,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidSkillBundleError
+ * ProjectVariableAlreadyExists
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel68 =
   {
@@ -22063,7 +22676,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SkillBundleTooLargeError
+ * ProjectVariableNotFound
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel69 =
   {
@@ -22117,7 +22730,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * IncompatibleSkillBundleError
+ * ProjectAccessForbidden
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel70 =
   {
@@ -22144,7 +22757,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * SkillBundleFetchError
+ * ProjectNotFound
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel71 =
   {
@@ -22171,7 +22784,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidSkillDirectoryError
+ * DataFrameMetaNotFound
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel72 =
   {
@@ -22198,7 +22811,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * InvalidSkillFrontmatterError
+ * DataFrameNotFound
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel73 =
   {
@@ -22225,7 +22838,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectNotFoundException
+ * JSONNotFound
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel74 =
   {
@@ -22252,7 +22865,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectAccessForbiddenException
+ * ProjectNotFoundHTTPError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel75 =
   {
@@ -22279,7 +22892,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableNotFoundException
+ * ProjectAccessForbiddenHTTPError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel76 =
   {
@@ -22306,7 +22919,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableAlreadyExistsException
+ * ProjectVariableNotFoundHTTPError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel77 =
   {
@@ -22333,7 +22946,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableAlreadyExists
+ * ProjectVariableAlreadyExistsHTTPError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel78 =
   {
@@ -22360,7 +22973,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableNotFound
+ * AgentSkillsDomainError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel79 =
   {
@@ -22414,7 +23027,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectAccessForbidden
+ * SkillNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel80 =
   {
@@ -22441,7 +23054,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectNotFound
+ * SkillDocumentNotFoundError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel81 =
   {
@@ -22468,7 +23081,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * DataFrameMetaNotFound
+ * SkillBundleRejectedError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel82 =
   {
@@ -22495,7 +23108,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * DataFrameNotFound
+ * InvalidSkillBundleError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel83 =
   {
@@ -22522,7 +23135,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * JSONNotFound
+ * SkillBundleTooLargeError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel84 =
   {
@@ -22549,7 +23162,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectNotFoundHTTPError
+ * IncompatibleSkillBundleError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel85 =
   {
@@ -22576,7 +23189,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectAccessForbiddenHTTPError
+ * SkillBundleFetchError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel86 =
   {
@@ -22603,7 +23216,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableNotFoundHTTPError
+ * InvalidSkillDirectoryError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel87 =
   {
@@ -22630,7 +23243,7 @@ export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubcla
   };
 
 /**
- * ProjectVariableAlreadyExistsHTTPError
+ * InvalidSkillFrontmatterError
  */
 export type SrcExceptionRegistryRegisteredExceptionRegisteredExceptionInitSubclassLocalsModel88 =
   {
@@ -23145,6 +23758,12 @@ export type MergeStrategy = 'replace' | 'append';
  */
 export type ScheduleDecisionSchema = {
   /**
+   * Preview Tokens
+   */
+  preview_tokens?: {
+    [key: string]: string;
+  };
+  /**
    * Import Schedule
    *
    * Импортировать расписание из бандла
@@ -23309,7 +23928,7 @@ export type SetupPairingWritable = {
 /**
  * UserReadSchema
  *
- * Схема для чтения пользователя с БД
+ * Own profile. The separate auth account schema omits personal preferences.
  */
 export type UserReadSchemaWritable = {
   /**
@@ -23334,6 +23953,54 @@ export type UserReadSchemaWritable = {
    * ID организации пользователя
    */
   organization_id: string;
+  /**
+   * Time Zone Mode
+   */
+  time_zone_mode?: 'device' | 'named' | 'instance' | null;
+  /**
+   * Time Zone
+   */
+  time_zone?: string | null;
+  /**
+   * Master Form Instant Fields Enabled
+   */
+  master_form_instant_fields_enabled?: boolean;
+  /**
+   * Time Zone Preferences Enabled
+   */
+  time_zone_preferences_enabled?: boolean;
+  /**
+   * Server Time
+   */
+  server_time?: string | null;
+  /**
+   * Instance Time Zone
+   */
+  instance_time_zone?: string;
+  /**
+   * Instance Time Zone Revision
+   */
+  instance_time_zone_revision?: number;
+  /**
+   * Instance Time Zone Source
+   */
+  instance_time_zone_source?: string;
+  /**
+   * Time Zone Rules Version
+   */
+  time_zone_rules_version?: string;
+  /**
+   * Zoned Schedules Enabled
+   */
+  zoned_schedules_enabled?: boolean;
+  /**
+   * Instance Time Zone Available
+   */
+  instance_time_zone_available?: boolean;
+  /**
+   * Personal Time Zone Available
+   */
+  personal_time_zone_available?: boolean;
 };
 
 /**
@@ -25197,6 +25864,271 @@ export type GetScheduledProjectsProjectsSchedulerScheduledGetResponses = {
 
 export type GetScheduledProjectsProjectsSchedulerScheduledGetResponse =
   GetScheduledProjectsProjectsSchedulerScheduledGetResponses[keyof GetScheduledProjectsProjectsSchedulerScheduledGetResponses];
+
+export type ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/projects/scheduler/v2/capabilities';
+};
+
+export type ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: ScheduleCapabilities;
+};
+
+export type ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponse =
+  ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses];
+
+export type GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/projects/scheduler/v2/scheduled';
+};
+
+export type GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses = {
+  /**
+   * Response Get Scheduled Projects V2 Projects Scheduler V2 Scheduled Get
+   *
+   * Successful Response
+   */
+  200: Array<ProjectScheduleResponse>;
+};
+
+export type GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponse =
+  GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses];
+
+export type PreviewScheduleProjectsSchedulerV2PreviewPostData = {
+  body: SchedulePreviewRequest;
+  path?: never;
+  query?: never;
+  url: '/projects/scheduler/v2/preview';
+};
+
+export type PreviewScheduleProjectsSchedulerV2PreviewPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewScheduleProjectsSchedulerV2PreviewPostError =
+  PreviewScheduleProjectsSchedulerV2PreviewPostErrors[keyof PreviewScheduleProjectsSchedulerV2PreviewPostErrors];
+
+export type PreviewScheduleProjectsSchedulerV2PreviewPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: SchedulePreviewResponse;
+};
+
+export type PreviewScheduleProjectsSchedulerV2PreviewPostResponse =
+  PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses];
+
+export type ScheduleV2ProjectsSchedulerV2SchedulePostData = {
+  body: ProjectScheduleV2Request;
+  path?: never;
+  query?: never;
+  url: '/projects/scheduler/v2/schedule';
+};
+
+export type ScheduleV2ProjectsSchedulerV2SchedulePostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ScheduleV2ProjectsSchedulerV2SchedulePostError =
+  ScheduleV2ProjectsSchedulerV2SchedulePostErrors[keyof ScheduleV2ProjectsSchedulerV2SchedulePostErrors];
+
+export type ScheduleV2ProjectsSchedulerV2SchedulePostResponses = {
+  /**
+   * Successful Response
+   */
+  200: ProjectScheduleResponse;
+};
+
+export type ScheduleV2ProjectsSchedulerV2SchedulePostResponse =
+  ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses];
+
+export type DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData = {
+  body?: never;
+  path: {
+    /**
+     * Project Id
+     */
+    project_id: string;
+  };
+  query: {
+    /**
+     * Expected Row Version
+     */
+    expected_row_version: number;
+  };
+  url: '/projects/scheduler/v2/schedule/{project_id}';
+};
+
+export type DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteError =
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteErrors[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteErrors];
+
+export type DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: ScheduleResponse;
+  };
+
+export type DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponse =
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses];
+
+export type PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData = {
+  body: ProjectScheduleV2Patch;
+  path: {
+    /**
+     * Project Id
+     */
+    project_id: string;
+  };
+  query?: never;
+  url: '/projects/scheduler/v2/schedule/{project_id}';
+};
+
+export type PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchError =
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchErrors[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchErrors];
+
+export type PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: ProjectScheduleResponse;
+  };
+
+export type PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponse =
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses];
+
+export type SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData = {
+  body: ScheduleSuspensionRequest;
+  path: {
+    /**
+     * Project Id
+     */
+    project_id: string;
+  };
+  query?: never;
+  url: '/projects/scheduler/v2/suspend/{project_id}';
+};
+
+export type SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostError =
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostErrors[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostErrors];
+
+export type SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: ProjectScheduleResponse;
+};
+
+export type SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponse =
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses];
+
+export type ListClockHoldsProjectsSchedulerClockHoldsGetData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Limit
+     */
+    limit?: number;
+    /**
+     * After
+     */
+    after?: string | null;
+  };
+  url: '/projects/scheduler/clock-holds';
+};
+
+export type ListClockHoldsProjectsSchedulerClockHoldsGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListClockHoldsProjectsSchedulerClockHoldsGetError =
+  ListClockHoldsProjectsSchedulerClockHoldsGetErrors[keyof ListClockHoldsProjectsSchedulerClockHoldsGetErrors];
+
+export type ListClockHoldsProjectsSchedulerClockHoldsGetResponses = {
+  /**
+   * Response List Clock Holds Projects Scheduler Clock Holds Get
+   *
+   * Successful Response
+   */
+  200: Array<ClockHold>;
+};
+
+export type ListClockHoldsProjectsSchedulerClockHoldsGetResponse =
+  ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses];
+
+export type ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData = {
+  body: ClockCorrection;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: '/projects/scheduler/clock-holds/{run_id}/resolve';
+};
+
+export type ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostErrors =
+  {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+  };
+
+export type ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostError =
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostErrors[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostErrors];
+
+export type ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses =
+  {
+    /**
+     * Successful Response
+     */
+    204: void;
+  };
+
+export type ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponse =
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses];
 
 export type CreateTaskProjectsProjectIdTasksNewPostData = {
   /**
@@ -27868,6 +28800,53 @@ export type ListMasterFormVersionsMasterFormsFormIdVersionsGetResponses = {
 export type ListMasterFormVersionsMasterFormsFormIdVersionsGetResponse =
   ListMasterFormVersionsMasterFormsFormIdVersionsGetResponses[keyof ListMasterFormVersionsMasterFormsFormIdVersionsGetResponses];
 
+export type PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData = {
+  body: SaveFormSchemaRequest;
+  path: {
+    /**
+     * Form Id
+     */
+    form_id: string;
+  };
+  query?: never;
+  url: '/master-forms/{form_id}/schema/preview';
+};
+
+export type PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostErrors = {
+  /**
+   * Forbidden
+   */
+  403: MasterFormErrorSchema;
+  /**
+   * Not Found
+   */
+  404: MasterFormErrorSchema;
+  /**
+   * Conflict
+   */
+  409: MasterFormErrorSchema;
+  /**
+   * Response 422 Preview Master Form Schema Master Forms  Form Id  Schema Preview Post
+   *
+   * Unprocessable Content
+   */
+  422: MasterFormErrorSchema | MasterFormRequestValidationErrorSchema;
+};
+
+export type PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostError =
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostErrors[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostErrors];
+
+export type PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses =
+  {
+    /**
+     * Successful Response
+     */
+    200: MasterFormSchemaPreviewResponse;
+  };
+
+export type PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponse =
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses];
+
 export type SaveMasterFormSchemaMasterFormsFormIdSchemaPostData = {
   body: SaveFormSchemaRequest;
   path: {
@@ -30407,6 +31386,52 @@ export type GetUserInfoUserInfoGetResponses = {
 
 export type GetUserInfoUserInfoGetResponse =
   GetUserInfoUserInfoGetResponses[keyof GetUserInfoUserInfoGetResponses];
+
+export type GetUserTimeZonesUserTimeZonesGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/user/time-zones';
+};
+
+export type GetUserTimeZonesUserTimeZonesGetResponses = {
+  /**
+   * Response Get User Time Zones User Time Zones Get
+   *
+   * Successful Response
+   */
+  200: Array<string>;
+};
+
+export type GetUserTimeZonesUserTimeZonesGetResponse =
+  GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses];
+
+export type UpdateUserTimeZoneUserTimeZonePatchData = {
+  body: UserTimeZoneUpdate;
+  path?: never;
+  query?: never;
+  url: '/user/time-zone';
+};
+
+export type UpdateUserTimeZoneUserTimeZonePatchErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateUserTimeZoneUserTimeZonePatchError =
+  UpdateUserTimeZoneUserTimeZonePatchErrors[keyof UpdateUserTimeZoneUserTimeZonePatchErrors];
+
+export type UpdateUserTimeZoneUserTimeZonePatchResponses = {
+  /**
+   * Successful Response
+   */
+  200: UserReadSchema;
+};
+
+export type UpdateUserTimeZoneUserTimeZonePatchResponse =
+  UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses];
 
 export type GetExceptionsExceptionsGetData = {
   body?: never;

@@ -1,5 +1,4 @@
 import { Box, Skeleton } from '@mui/material';
-import dayjs from 'dayjs';
 
 import { getRoleLabel, normalizeRole } from '@/entities/user';
 
@@ -7,6 +6,7 @@ import type {
   AdminUserReadSchema,
   OrganizationReadSchema,
 } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 import {
   type AvatarColors,
   getHashedAvatarColors,
@@ -43,8 +43,14 @@ const ROLE_STYLES = {
 } as const;
 
 const formatSignedUpAt = (value?: string | null) =>
-  value && dayjs(value).isValid()
-    ? dayjs(value).format('DD.MM.YYYY, HH:mm')
+  value
+    ? displayTime(value, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : '—';
 
 const getOrganizationName = (

@@ -14,6 +14,7 @@ import { TbDecimal } from 'react-icons/tb';
 
 import type { Column as DFColumn, DataFrameData } from '@/shared/gatewayClient';
 import { formatArrowType } from '@/shared/lib/formatArrowType';
+import { previewTime } from '@/shared/lib/previewTime';
 
 import { formatPreviewValue } from '../model/formatPreviewValue';
 
@@ -93,50 +94,6 @@ const iconScale: Record<string, number> = {
   UNKNOWN: 1.0,
 };
 
-function toDateFromMaybeEpoch(v: unknown): Date | null {
-  if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) {
-    const n = typeof v === 'number' ? v : Number(v);
-    if (!Number.isFinite(n)) return null;
-
-    const abs = Math.abs(n);
-    let ms: number;
-
-    if (abs < 1e11) {
-      ms = n * 1000;
-    } else if (abs < 1e14) {
-      ms = n;
-    } else if (abs < 1e17) {
-      ms = Math.floor(n / 1000);
-    } else {
-      ms = Math.floor(n / 1e6);
-    }
-    const d = new Date(ms);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
-  if (typeof v === 'string') {
-    const t = Date.parse(v);
-    if (!Number.isNaN(t)) return new Date(t);
-  }
-
-  return null;
-}
-
-function pad(n: number, len = 2) {
-  return String(n).padStart(len, '0');
-}
-
-function formatLocalDateTime(d: Date): string {
-  const y = d.getFullYear();
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const hh = d.getHours();
-  const mm = d.getMinutes();
-  const ss = d.getSeconds();
-  const ms = d.getMilliseconds();
-  return `${y}-${pad(m)}-${pad(day)} ${pad(hh)}:${pad(mm)}:${pad(ss)}.${pad(ms, 3)}`;
-}
-
 let _measureCanvas: HTMLCanvasElement | null = null;
 
 function measureTextPx(text: string, font: string) {
@@ -202,12 +159,6 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
     [values, columns]
   );
 
-  const dtypeByField = useMemo(() => {
-    const m = new Map<string, DFColumn['dtype']>();
-    for (const c of columns) m.set(c.name, c.dtype);
-    return m;
-  }, [columns]);
-
   const gridColumns: GridColDef[] = useMemo(() => {
     const headerFont = '600 0.875rem Roboto, Helvetica, Arial, sans-serif';
     return columns.map(col => {
@@ -218,9 +169,9 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
       const cellRenderer = (params: GridRenderCellParams<any>) => {
         const v = params.value;
 
-        if (dtypeByField.get(params.field) === 'DATETIME') {
-          const d = toDateFromMaybeEpoch(v);
-          if (d) return formatLocalDateTime(d);
+        if (col.dtype === 'DATETIME') {
+          const text = previewTime(v, col.dtype_metadata?.arrow_type);
+          if (text !== null) return <span title={String(v)}>{text}</span>;
         }
 
         return v === null || v === undefined ? (
@@ -240,7 +191,7 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
         renderCell: cellRenderer,
       };
     });
-  }, [columns, dtypeByField]);
+  }, [columns]);
 
   const MAX_H = calcTargetMaxHeight(rowsOnScreen);
 

@@ -71,6 +71,9 @@ export const useImportProjects = ({
   const [issues, setIssues] = useState<ImportRequestIssue[]>([]);
   const [passphraseInvalid, setPassphraseInvalid] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [recovery, setRecovery] = useState<
+    NonNullable<ImportResultSchema['warnings']>
+  >([]);
   const [importing, setImporting] = useState(false);
   const previewRequestRef = useRef(0);
 
@@ -87,6 +90,7 @@ export const useImportProjects = ({
     previewRequestRef.current += 1;
     setStep('pick');
     setFile(null);
+    setRecovery([]);
     setFileError(null);
     setPreview(null);
     setDecisions(null);
@@ -187,8 +191,12 @@ export const useImportProjects = ({
         group: PROJECT_TRANSFER_NOTIFICATION_GROUP,
         ...(summary.type === 'warning' ? { autoCloseDuration: null } : {}),
       });
+      const failed = (nextResult.warnings ?? []).filter(
+        item => item.code === 'schedule_import_failed'
+      );
+      setRecovery(failed);
       onImportedRef.current?.(nextResult, preview);
-      return true;
+      return !failed.length;
     } catch (error) {
       if (isInvalidPassphraseError(error)) {
         setPassphraseInvalid(true);
@@ -211,6 +219,7 @@ export const useImportProjects = ({
   }, [decisions, file, importing, preview, showNotification]);
 
   return {
+    recovery,
     step,
     file,
     fileError,

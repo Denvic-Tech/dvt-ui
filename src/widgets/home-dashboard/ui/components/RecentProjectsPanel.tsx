@@ -8,6 +8,7 @@ import type {
   ProjectReadSchema,
   ProjectScheduleResponse,
 } from '@/shared/gatewayClient';
+import { displayTime, viewerZone } from '@/shared/lib/time';
 import { homeAppearSx } from '@/shared/ui/home-theme/motion';
 import { hc, homeCardSx } from '@/shared/ui/home-theme/tokens';
 import { Skeleton } from '@/shared/ui/primitives';
@@ -54,15 +55,19 @@ const getScheduleTime = (
   schedule: ProjectScheduleResponse
 ): RecentProjectRowTime => {
   if (schedule.disabled) {
-    return { label: 'отключено', muted: true, title: schedule.cron };
+    return {
+      label: 'отключено',
+      muted: true,
+      title: schedule.cron + ' · ' + (schedule.time_zone ?? 'UTC'),
+    };
   }
 
   return {
     label: schedule.next_run_time ? formatUntil(schedule.next_run_time) : '—',
     title: [
-      schedule.cron,
+      schedule.cron + ' · ' + (schedule.time_zone ?? 'UTC'),
       schedule.next_run_time
-        ? new Date(schedule.next_run_time).toLocaleString('ru-RU')
+        ? displayTime(schedule.next_run_time) + ' · ' + viewerZone()
         : null,
     ]
       .filter(Boolean)

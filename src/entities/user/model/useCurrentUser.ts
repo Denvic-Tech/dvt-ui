@@ -2,6 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import type { UserReadSchema } from '@/shared/gatewayClient';
 import { client } from '@/shared/gatewayClient';
+import { setViewerClock } from '@/shared/lib/time';
+
+import { currentDevice, resolveTimeZone } from './resolveTimeZone';
 
 type Snapshot = { user: UserReadSchema | null; loading: boolean };
 const initial: Snapshot = { user: null, loading: true };
@@ -17,6 +20,10 @@ function subscribe(listener: () => void) {
 }
 
 function publish(next: Snapshot) {
+  setViewerClock(
+    next.user ? resolveTimeZone(next.user, currentDevice()).zone : undefined,
+    next.user?.server_time
+  );
   current = next;
   listeners.forEach(listener => listener());
 }
@@ -56,4 +63,24 @@ export function useCurrentUser(enabled = true) {
   }, [enabled]);
 
   return { ...snapshot, reload: loadUser } as const;
+}
+
+/** A previous focus request must not replace the freshly saved preference. */
+export async function saveTimeZone(
+  body: import('@/shared/gatewayClient').UserTimeZoneUpdate
+) {
+  const before = current.user;
+  if (!before?.time_zone_preferences_enabled)
+    throw new Error('No active profile');
+  const { data } = await client.user.timeZone.patch({ body });
+  if (current.user !== before) {
+    // A focus refresh or logout won the race. Never copy a response across sessions.
+    if (current.user) {
+      pending = undefined;
+      await loadUser({ silent: true });
+    }
+    return;
+  }
+  pending = undefined;
+  publish({ user: data, loading: false });
 }

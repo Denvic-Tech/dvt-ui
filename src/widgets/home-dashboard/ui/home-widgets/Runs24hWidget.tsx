@@ -8,6 +8,7 @@ import type {
   RunsLast24hWidgetSchema,
 } from '@/shared/gatewayClient';
 import { useDismiss } from '@/shared/lib/hooks/useDismiss';
+import { displayTime } from '@/shared/lib/time';
 import { HomePortal } from '@/shared/ui/home-theme/HomePortal';
 import { homePopAppearSx } from '@/shared/ui/home-theme/motion';
 import { hc, homeMonoFont, homePopoverSx } from '@/shared/ui/home-theme/tokens';
@@ -45,6 +46,13 @@ const getBucketColor = (bucket: RunsBucketSchema): string => {
   return hc.brandBorder;
 };
 
+const rangeFormat: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZoneName: 'shortOffset',
+};
 const toTime = (value: string) => new Date(value).getTime();
 
 type SelectedBucket = { index: number; rect: DOMRect };
@@ -203,7 +211,7 @@ const BucketPopover = ({
             component='span'
             sx={{ fontSize: 13.5, fontWeight: 600, fontFamily: homeMonoFont }}
           >
-            {formatClock(start)}–{formatClock(end)}
+            {displayTime(start, rangeFormat)} – {displayTime(end, rangeFormat)}
           </Box>
           <Box component='span' sx={{ fontSize: 12, color: hc.ink3 }}>
             {bucket.total}{' '}

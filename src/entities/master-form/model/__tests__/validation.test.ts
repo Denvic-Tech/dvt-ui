@@ -214,3 +214,32 @@ describe('validateTableRows', () => {
     ]);
   });
 });
+
+it('requires explicit offsets for instant fields, normalizes defaults and detects key collisions', () => {
+  const instant = field('DATETIME', {
+    type_params: { time_semantics: 'instant_v1' },
+    has_default: true,
+    default_value: '2026-01-05T00:30:00+03:00',
+  });
+  for (const invalid of [
+    '2026-01-05',
+    '2026-01-05T00:30:00',
+    '2026-01-05T00:30:00.333Z',
+    '2026-01-05T00:30:00+00:70',
+  ]) {
+    expect(validateCell(instant, invalid).issue?.code).toBe('INVALID_INSTANT');
+  }
+  const result = validateTableRows(
+    { fields: [instant], unique_key_field_ids: ['datetime'] },
+    [
+      { values_by_field_id: {} },
+      { values_by_field_id: { datetime: '2026-01-04T21:30:00Z' } },
+    ],
+    { applyDefaults: true }
+  );
+  expect(result.canonicalRows[0]?.['datetime']).toBe('2026-01-04T21:30:00Z');
+  expect(result.issues.map(x => x.code)).toEqual([
+    'DUPLICATE_UNIQUE_KEY',
+    'DUPLICATE_UNIQUE_KEY',
+  ]);
+});

@@ -5,6 +5,7 @@ import {
   type AgentConnectLink,
 } from '@/features/profile/agent-connect';
 
+import { serverNow } from '@/shared/lib/time';
 import { resolveTokenExpiresAt } from '@/shared/lib/token/tokenExpiryForm';
 
 import {
@@ -45,7 +46,7 @@ export const useConnectAgentState = () => {
 
     const timeoutId = window.setTimeout(
       () => setLink(null),
-      new Date(link.expiresAt).getTime() - Date.now()
+      Math.max(0, Date.parse(link.expiresAt) - serverNow())
     );
 
     return () => window.clearTimeout(timeoutId);

@@ -1,13 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
-import * as S from './styles.ts';
+
+import {
+  type CronGrid,
+  defaultGrid,
+  type GridMode,
+  parseGrid,
+  serializeGrid,
+} from '../model/cron';
+
+import * as S from './styles';
 
 interface CronBuilderProps {
+  zone?: string;
   value: string;
   onChange: (cron: string) => void;
 }
 
-type Mode = 'hourly' | 'daily' | 'weekly' | 'custom';
+type Mode = GridMode | 'custom';
 
 const range = (start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -25,100 +35,99 @@ const daysOfWeek = [
 export const CronBuilder: React.FC<CronBuilderProps> = ({
   value,
   onChange,
+  zone = 'UTC',
 }) => {
-  const [mode, setMode] = useState<Mode>('daily');
-
-  // Раздельные состояния для каждого компонента времени
-  const [minutes, setMinutes] = useState<number[]>([0]);
-  const [hours, setHours] = useState<number[]>([12]);
-  const [weekDays, setWeekDays] = useState<string[]>(['MON']);
-  const [rawCron, setRawCron] = useState(value);
-
-  // Сборка итоговой строки Cron
-  const buildAndPush = (
-    currentMode: Mode,
-    mins: number[],
-    hrs: number[],
-    days: string[]
-  ) => {
-    const fmt = (arr: (number | string)[]) =>
-      arr.length === 0
-        ? '*'
-        : arr.sort((a, b) => Number(a) - Number(b)).join(',');
-
-    let result = '* * * * *';
-    switch (currentMode) {
-      case 'hourly':
-        result = `${fmt(mins)} * * * *`;
-        break;
-      case 'daily':
-        result = `${fmt(mins)} ${fmt(hrs)} * * *`;
-        break;
-      case 'weekly':
-        result = `${fmt(mins)} ${fmt(hrs)} * * ${fmt(days)}`;
-        break;
-      case 'custom':
-        result = rawCron;
-        break;
-    }
-    onChange(result);
-  };
-
-  // Обработчики кликов с явным указанием типа
-  const handleMinuteClick = (m: number) => {
-    const next = [m]; // Single select для простоты
-    setMinutes(next);
-    buildAndPush(mode, next, hours, weekDays);
-  };
-
-  const handleHourClick = (h: number) => {
-    const next = [h]; // Single select
-    setHours(next);
-    buildAndPush(mode, minutes, next, weekDays);
-  };
-
+  const [custom, setCustom] = useState(false);
+  const [lossy, setLossy] = useState<GridMode | null>(null);
+  const parsed = parseGrid(value);
+  const grid = parsed ?? defaultGrid;
+  const mode: Mode = custom || !parsed ? 'custom' : grid.mode;
+  const update = (change: Partial<CronGrid>) =>
+    onChange(serializeGrid({ ...grid, ...change }));
+  const handleMinuteClick = (minute: number) => update({ minute });
+  const handleHourClick = (hour: number) => update({ hour });
   const handleDayClick = (day: string) => {
-    const next = weekDays.includes(day)
-      ? weekDays.filter(d => d !== day)
-      : [...weekDays, day];
-    const finalDays = next.length === 0 ? ['MON'] : next;
-    setWeekDays(finalDays);
-    buildAndPush(mode, minutes, hours, finalDays);
+    const days = grid.days.includes(day)
+      ? grid.days.filter(d => d !== day)
+      : [...grid.days, day];
+    if (days.length) update({ days });
   };
-
-  const handleModeToggle = (newMode: Mode) => {
-    setMode(newMode);
-    buildAndPush(newMode, minutes, hours, weekDays);
+  const changeMode = (next: GridMode) => {
+    setLossy(null);
+    setCustom(false);
+    if (parsed?.mode !== next)
+      update({
+        mode: next,
+        minute: next !== 'hourly' && grid.minute % 15 !== 0 ? 0 : grid.minute,
+      });
+  };
+  const handleModeToggle = (next: Mode) => {
+    setLossy(null);
+    if (next === 'custom') setCustom(true);
+    else if (
+      !parsed ||
+      (grid.mode !== next &&
+        (custom || (next !== 'hourly' && grid.minute % 15 !== 0)))
+    )
+      setLossy(next);
+    else changeMode(next);
   };
 
   return (
     <S.CronContainer>
+      <Typography variant='caption'>Время запуска · {zone}</Typography>
       <S.TabsContainer>
         <S.Tab
+          type='button'
+          aria-pressed={mode === 'hourly'}
           active={mode === 'hourly'}
           onClick={() => handleModeToggle('hourly')}
         >
           Ежечасно
         </S.Tab>
         <S.Tab
+          type='button'
+          aria-pressed={mode === 'daily'}
           active={mode === 'daily'}
           onClick={() => handleModeToggle('daily')}
         >
           Ежедневно
         </S.Tab>
         <S.Tab
+          type='button'
+          aria-pressed={mode === 'weekly'}
           active={mode === 'weekly'}
           onClick={() => handleModeToggle('weekly')}
         >
           Еженедельно
         </S.Tab>
         <S.Tab
+          type='button'
+          aria-pressed={mode === 'custom'}
           active={mode === 'custom'}
           onClick={() => handleModeToggle('custom')}
         >
           Custom
         </S.Tab>
       </S.TabsContainer>
+      {lossy && (
+        <Box role='alert'>
+          При переходе к сетке выражение изменится на{' '}
+          {serializeGrid({
+            ...grid,
+            mode: lossy,
+            minute:
+              lossy !== 'hourly' && grid.minute % 15 !== 0 ? 0 : grid.minute,
+          })}
+          .
+          <button type='button' onClick={() => changeMode(lossy)}>
+            Заменить
+          </button>
+          <button type='button' onClick={() => setLossy(null)}>
+            Оставить
+          </button>
+        </Box>
+      )}
 
       {/* Выбор времени для Daily и Weekly */}
       {(mode === 'daily' || mode === 'weekly') && (
@@ -129,7 +138,9 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
               {range(0, 23).map(h => (
                 <S.GridItem
                   key={h}
-                  selected={hours.includes(h)}
+                  type='button'
+                  aria-pressed={grid.hour === h}
+                  selected={grid.hour === h}
                   onClick={() => handleHourClick(h)}
                 >
                   {h.toString().padStart(2, '0')}
@@ -143,7 +154,9 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
               {[0, 15, 30, 45].map(m => (
                 <S.GridItem
                   key={m}
-                  selected={minutes.includes(m)}
+                  type='button'
+                  aria-pressed={grid.minute === m}
+                  selected={grid.minute === m}
                   onClick={() => handleMinuteClick(m)}
                 >
                   {m.toString().padStart(2, '0')}
@@ -164,7 +177,9 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
               .map(m => (
                 <S.GridItem
                   key={m}
-                  selected={minutes.includes(m)}
+                  type='button'
+                  aria-pressed={grid.minute === m}
+                  selected={grid.minute === m}
                   onClick={() => handleMinuteClick(m)}
                 >
                   {m.toString().padStart(2, '0')}
@@ -182,7 +197,9 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
             {daysOfWeek.map(d => (
               <S.GridItem
                 key={d.val}
-                selected={weekDays.includes(d.val)}
+                type='button'
+                aria-pressed={grid.days.includes(d.val)}
+                selected={grid.days.includes(d.val)}
                 onClick={() => handleDayClick(d.val)}
               >
                 {d.label}
@@ -197,13 +214,17 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
         <Box>
           <S.Label>CRON ВЫРАЖЕНИЕ</S.Label>
           <S.Input
-            value={rawCron}
+            aria-label='CRON'
+            value={value}
             onChange={e => {
-              setRawCron(e.target.value);
+              setLossy(null);
               onChange(e.target.value);
             }}
             placeholder='* * * * *'
           />
+          <Typography variant='caption'>
+            Пять полей. 0 — понедельник. Используйте MON–SUN.
+          </Typography>
         </Box>
       )}
 

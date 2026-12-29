@@ -171,44 +171,50 @@ export const GridContainer = styled('div')(() => ({
   marginTop: 8,
 }));
 
-export const GridItem = styled('button')<{ selected?: boolean }>(
-  ({ selected }) => ({
-    height: 32,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 12,
-    fontWeight: 500,
-    borderRadius: 6,
-    border: `1px solid ${selected ? colors.indigo500 : colors.gray200}`,
-    backgroundColor: selected ? colors.indigo500 : colors.white,
-    color: selected ? colors.white : colors.gray700,
-    cursor: 'pointer',
-    transition: 'all 0.1s ease',
-    '&:hover': {
-      borderColor: colors.indigo500,
-      backgroundColor: selected ? colors.indigo600 : colors.indigo100,
-      color: selected ? colors.white : colors.indigo600,
-    },
-  })
-);
+export const GridItem = styled('button', {
+  shouldForwardProp: name => name !== 'selected',
+})<{ selected?: boolean }>(({ selected }) => ({
+  height: 32,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: 12,
+  fontWeight: 500,
+  borderRadius: 6,
+  border: `1px solid ${selected ? colors.indigo500 : colors.gray200}`,
+  backgroundColor: selected ? colors.indigo500 : colors.white,
+  color: selected ? colors.white : colors.gray700,
+  cursor: 'pointer',
+  transition: 'all 0.1s ease',
+  '&:hover': {
+    borderColor: colors.indigo500,
+    backgroundColor: selected ? colors.indigo600 : colors.indigo100,
+    color: selected ? colors.white : colors.indigo600,
+  },
+}));
 
 export const TabsContainer = styled('div')(() => ({
-  display: 'flex',
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4,minmax(0,1fr))',
+  '@media (max-width:480px)': {
+    gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
+  },
   gap: 4,
   padding: 4,
   backgroundColor: colors.gray100,
   borderRadius: 8,
-  marginBottom: 12,
+  marginBottom: 0,
   minWidth: 0,
   overflow: 'hidden',
 }));
 
-export const Tab = styled('button')<{ active?: boolean }>(({ active }) => ({
+export const Tab = styled('button', {
+  shouldForwardProp: name => name !== 'active',
+})<{ active?: boolean }>(({ active }) => ({
   flex: '1 1 0',
   minWidth: 0,
-  padding: '6px 12px',
-  fontSize: 12,
+  padding: '7px 2px',
+  fontSize: 11.5,
   fontWeight: 600,
   border: 'none',
   borderRadius: 6,
@@ -429,6 +435,18 @@ export const ScheduleRowRoot = styled('div')({
   height: 48,
   flexShrink: 0,
   padding: '0 8px 0 14px',
+  '@media (max-width: 760px)': {
+    gap: 6,
+    display: 'grid',
+    gridTemplateColumns: '24px minmax(0,1fr) minmax(0,1fr) 26px',
+    height: 'auto',
+    minHeight: 72,
+    padding: '6px 8px',
+    '& > button:last-child': { gridColumn: 4, gridRow: 1 },
+    '& > span': { width: 'auto', fontSize: 11 },
+    '& > div:nth-of-type(2)': { display: 'none' },
+  },
+
   borderBottom: ROW_DIVIDER,
   backgroundColor: '#fff',
   '&:last-of-type': { borderBottom: 'none' },

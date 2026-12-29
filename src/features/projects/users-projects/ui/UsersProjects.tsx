@@ -48,6 +48,7 @@ import type {
   TaskExecutionStatus,
 } from '@/shared/gatewayClient';
 import { isApiError } from '@/shared/lib/errors';
+import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
 import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
 
 import { OrganizationSwitcherBar } from './OrganizationSwitcherBar';
@@ -209,7 +210,7 @@ const formatProjectDate = (value: string | null | undefined): string => {
     return '-';
   }
 
-  return new Date(value).toLocaleDateString('ru-RU', {
+  return displayTime(value, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -226,7 +227,8 @@ const formatProjectDateTooltip = (value: string | null | undefined): string => {
     return 'Дата недоступна';
   }
 
-  return new Date(value).toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -294,7 +296,7 @@ const toTimestamp = (value: string | null | undefined): number => {
   if (!value) {
     return Number.NEGATIVE_INFINITY;
   }
-  const timestamp = new Date(value).getTime();
+  const timestamp = instantMs(value);
   return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp;
 };
 
@@ -407,15 +409,14 @@ const formatRunDateTime = (value: string | null | undefined): string => {
     return value;
   }
 
-  return date
-    .toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
-    .replace(',', '');
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).replace(',', '');
 };
 
 const getErrorStatus = (error: unknown): number | undefined => {
@@ -2021,7 +2022,7 @@ export const UsersProjects: React.FC = () => {
 
   const handleOpenRunGroup = (group: RunGroup) => {
     setRunDetailsGroup(group);
-    setRunDetailsOpenedAtMs(Date.now());
+    setRunDetailsOpenedAtMs(serverNow());
   };
 
   const handleCloseRunGroup = () => {

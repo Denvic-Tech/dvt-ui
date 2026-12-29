@@ -3,6 +3,8 @@ import { Box, Stack, Typography } from '@mui/material';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
+import { TimeZonePreference } from '@/features/profile/time-zone';
+
 import { useListMasterFormsQuery } from '@/entities/master-form';
 import { useCurrentUser } from '@/entities/user';
 
@@ -85,6 +87,7 @@ export default function MasterFormsPage() {
             <Typography component='h1' variant='h5'>
               Мастер-формы
             </Typography>
+            {!showProjects && <TimeZonePreference compact />}
             {visibleForms && (
               <Badge aria-label='Показано форм'>{visibleForms.length}</Badge>
             )}

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { useCurrentUser } from '@/entities/user/model/useCurrentUser';
+
 import { toApiErrorPayload } from '@/shared/lib/errors';
 
 import { appSettingsApi } from '../../api/appSettingsApi';
@@ -18,6 +20,7 @@ import type { AppSettingsFormValues, AppSettingsRecord } from '../types';
 import { useAppSettings } from './useAppSettings';
 
 export function useRuntimeDrafts() {
+  const { reload } = useCurrentUser(false);
   const {
     definitions,
     definitionsStatus,
@@ -98,6 +101,15 @@ export function useRuntimeDrafts() {
         buildAppSettingsPageUpdatePayload({ fields: changes, values })
       );
       setConfirmed(updated as AppSettingsRecord);
+      if (
+        changes.some(
+          ({ key }) =>
+            key === 'runtime.time_zone' ||
+            key === 'runtime.zoned_schedules_enabled'
+        )
+      ) {
+        await reload({ silent: true });
+      }
       discard(section);
       setSaved(section);
     } catch (e) {

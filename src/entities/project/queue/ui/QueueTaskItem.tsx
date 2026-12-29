@@ -31,6 +31,7 @@ import type {
   TaskExecutionStatus,
   TaskSource,
 } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 
 const spin = keyframes`
   from { transform: rotate(0deg); }
@@ -144,11 +145,11 @@ export const QueueTaskItem: React.FC<QueueTaskItemProps> = memo(
       if (Number.isNaN(date.getTime()))
         return { queuedAt: task.queued_at, fullDate: task.queued_at };
       return {
-        queuedAt: date.toLocaleTimeString([], {
+        queuedAt: displayTime(task.queued_at, {
           hour: '2-digit',
           minute: '2-digit',
         }),
-        fullDate: date.toLocaleString(),
+        fullDate: displayTime(task.queued_at),
       };
     }, [task.queued_at]);
 

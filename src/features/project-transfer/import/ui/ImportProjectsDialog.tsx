@@ -9,6 +9,7 @@ import type {
   ImportPreviewSchema,
   ImportResultSchema,
 } from '@/shared/gatewayClient';
+import { formatInstant } from '@/shared/lib/time';
 
 import type {
   ImportDecisionsState,
@@ -41,6 +42,7 @@ import {
   MessageList,
 } from './importSettingsParts';
 import { MasterFormsMappingDialog } from './MasterFormsMappingDialog';
+import { ScheduleRecovery } from './ScheduleRecovery';
 
 export interface ImportProjectsDialogProps {
   open: boolean;
@@ -81,6 +83,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
   const [mappingOpen, setMappingOpen] = useState(false);
   const [masterFormsOpen, setMasterFormsOpen] = useState(false);
   const {
+    recovery,
     step,
     file,
     fileError,
@@ -157,6 +160,27 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
       onClose();
     }
   };
+
+  if (recovery?.length)
+    return (
+      <Dialog open={open} onClose={handleClose} aria-labelledby={titleId}>
+        <Box sx={{ p: 3 }}>
+          <h3 id={titleId}>Проекты импортированы. Проверьте расписания</h3>
+          Повторный импорт графа не требуется.
+          {recovery.map(issue => (
+            <ScheduleRecovery key={issue.project_ref} issue={issue} />
+          ))}
+          <Box
+            component='button'
+            type='button'
+            sx={ghostButtonSx}
+            onClick={handleClose}
+          >
+            Закрыть
+          </Box>
+        </Box>
+      </Dialog>
+    );
 
   return (
     <Dialog
@@ -444,6 +468,25 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
               }))
             }
           />
+          {canManageSchedules &&
+            preview.projects
+              .filter(p => p.schedule_cron)
+              .map(p => (
+                <Box key={p.ref} sx={{ fontSize: 12, px: 2, py: 1 }}>
+                  <strong>
+                    {p.name} · {p.schedule_cron} · {p.schedule_time_zone}
+                  </strong>
+                  {(p.schedule_next_runs ?? []).map(t => (
+                    <div key={t}>
+                      {formatInstant(t, p.schedule_time_zone ?? 'UTC')} ·{' '}
+                      {formatInstant(t, 'UTC')} UTC
+                    </div>
+                  ))}
+                  {p.schedule_error && (
+                    <div role='alert'>{p.schedule_error}</div>
+                  )}
+                </Box>
+              ))}
           {canManageSchedules && decisions.schedule.importSchedule ? (
             <OptionItem
               title='Включить расписание после импорта'

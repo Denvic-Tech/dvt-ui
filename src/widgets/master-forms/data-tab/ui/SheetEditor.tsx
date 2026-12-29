@@ -76,6 +76,7 @@ export function SheetEditor({
     );
   }
   const date =
+    !field.type_params.time_semantics &&
     !session.typed &&
     (!issue || !cellText(value)) &&
     (field.kind === 'DATE' || field.kind === 'DATETIME');
@@ -96,6 +97,9 @@ export function SheetEditor({
         inputProps={{
           'aria-label': label,
           'aria-invalid': !!issue,
+          ...(field.type_params.time_semantics
+            ? { placeholder: '2026-01-05T06:00:00Z' }
+            : {}),
           title: issue?.message ?? '',
           inputMode:
             field.kind === 'INT'

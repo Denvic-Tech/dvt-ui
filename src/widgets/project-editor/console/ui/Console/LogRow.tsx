@@ -3,6 +3,7 @@ import { Box, ListItem, ListItemText, Typography } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 
 import type { LogEntrySchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 
 import { levelColor } from '../../model/levelColor';
 
@@ -13,7 +14,7 @@ interface LogRowProps {
 
 const LogRowComponent: React.FC<LogRowProps> = ({ log, theme }) => {
   const formattedTimestamp = useMemo(
-    () => new Date(log.created_at).toLocaleString(),
+    () => displayTime(log.created_at),
     [log.created_at]
   );
 

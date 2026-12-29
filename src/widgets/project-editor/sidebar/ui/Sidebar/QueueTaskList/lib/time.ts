@@ -1,3 +1,5 @@
+import { displayTime } from '@/shared/lib/time';
+
 const parseIsoDate = (value: string | null | undefined) => {
   if (!value) {
     return null;
@@ -38,9 +40,7 @@ export const formatTime = (value: string | null | undefined): string => {
     return '';
   }
 
-  return `${String(date.getHours()).padStart(2, '0')}:${String(
-    date.getMinutes()
-  ).padStart(2, '0')}`;
+  return displayTime(value, { hour: '2-digit', minute: '2-digit' });
 };
 
 export const diffSec = (

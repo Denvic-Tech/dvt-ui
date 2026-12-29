@@ -229,7 +229,9 @@ export function SheetGrid(props: SheetProps) {
               const unique = unique_key_field_ids.includes(fieldId);
               const hint = [
                 name,
-                typeLabels[kind],
+                field.type_params.time_semantics
+                  ? 'Точный момент · UTC (Z или смещение ±ЧЧ:ММ)'
+                  : typeLabels[kind],
                 field.description,
                 !field.nullable ? 'Обязательное поле' : '',
                 unique ? 'Уникальный ключ' : '',

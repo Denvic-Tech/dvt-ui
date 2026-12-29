@@ -29,13 +29,10 @@ import { useTaskExecutionStatus } from '@/entities/project/task-execution-status
 
 import type { Column as DFColumn } from '@/shared/gatewayClient';
 import { formatArrowType } from '@/shared/lib/formatArrowType';
+import { previewTime } from '@/shared/lib/previewTime';
 import { NodeIcon } from '@/shared/ui/node-icon/NodeIcon';
 
-import {
-  calcHeaderWidth,
-  formatLocalDateTime,
-  toDateFromMaybeEpoch,
-} from './helpers.ts';
+import { calcHeaderWidth } from './helpers';
 import {
   CloseButton,
   ColumnResizer,
@@ -76,7 +73,7 @@ import {
   ToolbarGroup,
   TypeIcon,
   ViewerContainer,
-} from './styles.ts';
+} from './styles';
 
 const PAGE_SIZE = 100;
 
@@ -237,12 +234,6 @@ const DataFrameBody: React.FC<DataFrameBodyProps> = ({
     () => new Map(columns.map((col, idx) => [col.name, idx])),
     [columns]
   );
-
-  const dtypeByName = useMemo(() => {
-    const m = new Map<string, DFColumn['dtype']>();
-    for (const col of columns) m.set(col.name, col.dtype);
-    return m;
-  }, [columns]);
 
   const defaultColumnWidths = useMemo(() => {
     const headerFont = '600 11px Roboto, Helvetica, Arial, sans-serif';
@@ -472,9 +463,11 @@ const DataFrameBody: React.FC<DataFrameBodyProps> = ({
   const formatCellValue = (value: unknown, columnName: string) => {
     if (value === null || value === undefined) return null;
 
-    if (dtypeByName.get(columnName) === 'DATETIME') {
-      const d = toDateFromMaybeEpoch(value);
-      if (d) return formatLocalDateTime(d);
+    const index = columnIndexByName.get(columnName);
+    const col = index === undefined ? undefined : columns[index];
+    if (col?.dtype === 'DATETIME') {
+      const text = previewTime(value, col.dtype_metadata?.arrow_type);
+      if (text !== null) return <span title={String(value)}>{text}</span>;
     }
 
     return formatPreviewValue(value);

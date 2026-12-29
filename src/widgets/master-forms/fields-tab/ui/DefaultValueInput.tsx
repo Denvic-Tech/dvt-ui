@@ -50,7 +50,7 @@ export function DefaultValueInput({
     );
   }
 
-  if (field.kind === 'DATETIME') {
+  if (field.kind === 'DATETIME' && !field.type_params.time_semantics) {
     return (
       <Field label={LABEL} htmlFor={id} error={error}>
         <DateTimeField
@@ -75,7 +75,12 @@ export function DefaultValueInput({
       <Input
         id={id}
         type={field.kind === 'DATE' ? 'date' : 'text'}
-        inputProps={{ inputMode }}
+        inputProps={{
+          inputMode,
+          ...(field.type_params.time_semantics
+            ? { placeholder: '2026-01-05T06:00:00Z' }
+            : {}),
+        }}
         value={value}
         disabled={disabled}
         error={Boolean(error)}

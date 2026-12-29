@@ -114,7 +114,7 @@ const ScheduledRunsView = ({ data }: { data: ScheduledRunsWidgetSchema }) => {
                   color: hc.ink3,
                 }}
               >
-                {item.cron}
+                {item.cron} · {item.time_zone ?? 'UTC'}
               </Box>
             </Box>
             <Box

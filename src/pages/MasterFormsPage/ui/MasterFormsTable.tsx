@@ -1,9 +1,11 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { IconCopy, IconTrash } from '@tabler/icons-react';
-import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 
+import { useTimeZone } from '@/entities/user/model/useTimeZone';
+
 import type { MasterFormSummarySchema } from '@/shared/gatewayClient';
+import { formatInstant } from '@/shared/lib/time';
 import {
   Badge,
   Button,
@@ -28,6 +30,7 @@ export function MasterFormsTable({
   onClone: (source: MasterFormSummarySchema) => void;
   onDelete: (form: MasterFormSummarySchema['form']) => void;
 }) {
+  const { zone } = useTimeZone();
   return (
     <Table aria-label='Список мастер-форм' sx={{ minWidth: 760 }}>
       <TableHeader>
@@ -45,7 +48,9 @@ export function MasterFormsTable({
               Проекты
             </TableHead>
           )}
-          <TableHead scope='col'>Обновлено</TableHead>
+          <TableHead scope='col'>
+            Обновлено <small>({zone})</small>
+          </TableHead>
           <TableHead scope='col' align='right'>
             Действия
           </TableHead>
@@ -145,7 +150,13 @@ export function MasterFormsTable({
                   dateTime={form.updated_at}
                   variant='body2'
                 >
-                  {dayjs(form.updated_at).format('DD.MM.YYYY HH:mm')}
+                  {formatInstant(form.updated_at, zone, {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </Typography>
               </TableCell>
               <TableCell>

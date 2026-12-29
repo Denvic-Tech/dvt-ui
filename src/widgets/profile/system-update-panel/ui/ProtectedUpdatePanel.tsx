@@ -29,6 +29,7 @@ import {
   zOperationView,
 } from '@/shared/gatewayClient';
 import { toApiErrorPayload } from '@/shared/lib/errors';
+import { displayTime } from '@/shared/lib/time';
 import { PageLayout } from '@/shared/ui/page-layout';
 
 import { OperationDetails } from './OperationDetails';
@@ -340,8 +341,7 @@ export function ProtectedUpdatePanel({
             </TextField>
             {catalog?.catalog_fetched_at && (
               <Typography variant='body2'>
-                Каталог от{' '}
-                {new Date(catalog.catalog_fetched_at).toLocaleString()}
+                Каталог от {displayTime(catalog.catalog_fetched_at)}
               </Typography>
             )}
             {catalog?.catalog_error && (

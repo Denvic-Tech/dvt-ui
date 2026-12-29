@@ -1,5 +1,7 @@
 import type { AIAnalysisRequest } from '@/entities/ai-analysis';
 
+import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
+
 export const AI_RUNNING_PHRASES = [
   'AI анализирует ошибку',
   'Смотрим что пошло не так',
@@ -28,13 +30,13 @@ export const getAnalysisNode = (item: AIAnalysisRequest): string | null =>
   item.result?.context?.target_nodes?.[0] ?? null;
 
 export const formatAnalysisRelativeTime = (value: string) => {
-  const timestamp = new Date(value).getTime();
+  const timestamp = instantMs(value);
 
   if (Number.isNaN(timestamp)) {
     return value;
   }
 
-  const diff = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  const diff = Math.max(0, Math.floor((serverNow() - timestamp) / 1000));
 
   if (diff < 60) {
     return 'только что';
@@ -48,7 +50,8 @@ export const formatAnalysisRelativeTime = (value: string) => {
     return `${Math.floor(diff / 3600)} ч назад`;
   }
 
-  return new Date(value).toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import { classifySchemaChange } from '@/entities/master-form';
 
 import type { MasterFormVersionReadSchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 import {
   Badge,
   Button,
@@ -27,11 +28,6 @@ const STATUS = {
   MIGRATING: { label: 'Миграция', variant: 'warning' },
   LOCKED: { label: 'Заблокирована', variant: 'default' },
 } as const;
-
-const DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 interface VersionCardProps {
   version: MasterFormVersionReadSchema;
@@ -99,7 +95,12 @@ export function VersionCard({
             {Number.isFinite(date.getTime()) && (
               <Typography variant='body2' color='text.secondary'>
                 {version.published_at ? 'Публикация' : 'Создание'}{' '}
-                <time dateTime={dateTime}>{DATE_FORMAT.format(date)}</time>
+                <time dateTime={dateTime}>
+                  {displayTime(dateTime, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </time>
               </Typography>
             )}
             <Typography variant='body2' color='text.secondary'>

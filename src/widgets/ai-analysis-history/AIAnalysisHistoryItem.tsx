@@ -6,6 +6,7 @@ import { keyframes, styled } from '@mui/material/styles';
 
 import type { AIAnalysisRequest } from '@/entities/ai-analysis';
 
+import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
 import { Button } from '@/shared/ui';
 
 import { AIAnalysisStatusBadge } from './AIAnalysisStatusBadge';
@@ -118,13 +119,13 @@ const ProgressGlow = styled('div')({
 });
 
 const formatRelativeTime = (value: string) => {
-  const timestamp = new Date(value).getTime();
+  const timestamp = instantMs(value);
 
   if (Number.isNaN(timestamp)) {
     return value;
   }
 
-  const diff = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  const diff = Math.max(0, Math.floor((serverNow() - timestamp) / 1000));
 
   if (diff < 60) {
     return 'только что';
@@ -138,7 +139,8 @@ const formatRelativeTime = (value: string) => {
     return `${Math.floor(diff / 3600)} ч назад`;
   }
 
-  return new Date(value).toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -159,7 +161,7 @@ const useElapsedTime = (startedAt: string | null, active: boolean) => {
     const tick = () => {
       const diff = Math.max(
         0,
-        Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)
+        Math.floor((serverNow() - instantMs(startedAt)) / 1000)
       );
       const minutes = Math.floor(diff / 60);
       const seconds = diff % 60;

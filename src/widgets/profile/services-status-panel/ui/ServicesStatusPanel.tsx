@@ -5,21 +5,22 @@ import { useServicesStatus } from '@/features/profile/services-status';
 
 import type { ServicesStatus } from '@/shared/gatewayClient';
 import { useDelayedLoading } from '@/shared/lib/hooks/useDelayedLoading';
+import { serverNow } from '@/shared/lib/time';
 import { PageLayout } from '@/shared/ui/page-layout';
 import { Alert } from '@/shared/ui/primitives';
 import { TokenListMessage } from '@/shared/ui/token-list';
 
-import { getElapsedSeconds } from './lib/formatters.ts';
-import { normalizeTimestamp } from './lib/normalizeTimestamp.ts';
-import { ServiceRow, ServiceRowSkeleton } from './ServiceRow.tsx';
+import { getElapsedSeconds } from './lib/formatters';
+import { normalizeTimestamp } from './lib/normalizeTimestamp';
+import { ServiceRow, ServiceRowSkeleton } from './ServiceRow';
 import {
   RefreshButton,
   ServicesBox,
   ServicesStack,
   ShowAllButton,
   UpdatedText,
-} from './styles.ts';
-import type { ServiceRowItem } from './types.ts';
+} from './styles';
+import type { ServiceRowItem } from './types';
 
 const REFRESH_INTERVAL_MS = 5000;
 const WORKERS_LIMIT = 8;
@@ -165,7 +166,7 @@ export const ServicesStatusPanel: React.FC = () => {
           <>
             <ServicesBox aria-label='Сервисы'>
               {serviceItems.map(item => (
-                <ServiceRow key={item.key} item={item} now={now} />
+                <ServiceRow key={item.key} item={item} now={serverNow()} />
               ))}
             </ServicesBox>
 
@@ -176,7 +177,7 @@ export const ServicesStatusPanel: React.FC = () => {
                 </TokenListMessage>
               ) : (
                 visibleWorkers.map(item => (
-                  <ServiceRow key={item.key} item={item} now={now} />
+                  <ServiceRow key={item.key} item={item} now={serverNow()} />
                 ))
               )}
               {workerItems.length > WORKERS_LIMIT ? (

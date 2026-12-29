@@ -43,6 +43,7 @@ import {
   makeVariableExpressionValue,
 } from '@/shared/lib/node-input-values';
 import type { VariableOutput } from '@/shared/lib/variables';
+import { DateTimePolicyField } from '@/shared/ui/DateTimePolicyField';
 import { HighlightedSingleLineFieldV2 } from '@/shared/ui/node-input';
 import {
   buildExpressionAutocompleteCatalog,
@@ -1375,7 +1376,6 @@ export const DataFrameFilterEditor: React.FC<
       removeNode,
       rulesSpec,
       setConditionColumn,
-      setConditionLiteralValue,
       setConditionOperator,
     ]
   );
@@ -1811,6 +1811,21 @@ export const DataFrameFilterEditor: React.FC<
       >
         {selectedConditionForPopover && (
           <Box onClick={event => event.stopPropagation()}>
+            {popoverLeftColumnType === 'DATETIME' &&
+              (rawRulesSpec?.datetime_policy_versions?.includes(2) ||
+                selectedConditionForPopover.datetime_policy) && (
+                <Box sx={{ p: 1.5 }}>
+                  <DateTimePolicyField
+                    value={selectedConditionForPopover.datetime_policy}
+                    onChange={datetime_policy =>
+                      updateCondition(
+                        selectedConditionForPopover.id,
+                        current => ({ ...current, datetime_policy })
+                      )
+                    }
+                  />
+                </Box>
+              )}
             {popoverAllowsExpression && (
               <Box sx={{ p: 1, borderBottom: '1px solid #f3f4f6' }}>
                 <Typography
@@ -1891,6 +1906,7 @@ export const DataFrameFilterEditor: React.FC<
                   }}
                 >
                   Литеральное значение
+                  {popoverShowsDateTimeLiteralPicker ? ' · UTC' : ''}
                 </Typography>
                 <Box
                   sx={{

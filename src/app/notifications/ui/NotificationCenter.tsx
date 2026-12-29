@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import { Drawer, IconButton, styled, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
-import { useAppSelector } from '@/app/providers/store/hooks.ts';
-import { useAlertCenter } from '@/app/notifications/hooks/useAlertCenter.ts';
 import { getNotificationIcon } from '@/app/notifications';
-import type { AlertType } from '@/app/notifications/model/types.ts';
+import { useAlertCenter } from '@/app/notifications/hooks/useAlertCenter';
+import type { AlertType } from '@/app/notifications/model/types';
+import { useAppSelector } from '@/app/providers/store/hooks';
+
+import { displayTime } from '@/shared/lib/time';
 
 const PANEL_WIDTH = 320;
 const PANEL_PADDING = 16;
@@ -412,7 +414,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       <NotificationDetail>{n.detail}</NotificationDetail>
                     )}
                     <NotificationTime>
-                      {new Date(n.createdAt).toLocaleTimeString()}
+                      {displayTime(n.createdAt, { timeStyle: 'medium' })}
                     </NotificationTime>
                   </NotificationBody>
                 </NotificationItem>

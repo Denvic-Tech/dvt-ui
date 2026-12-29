@@ -14,6 +14,7 @@ export type VersionRestoreMode = 'keep_current_rows' | 'restore_version_rows';
 export type SchemaChangeKind = 'none' | 'in_place' | 'new_version';
 
 export interface MasterFormFieldTypeParams {
+  time_semantics?: 'instant_v1';
   max_length?: number | null;
   min_value?: number | string | null;
   max_value?: number | string | null;

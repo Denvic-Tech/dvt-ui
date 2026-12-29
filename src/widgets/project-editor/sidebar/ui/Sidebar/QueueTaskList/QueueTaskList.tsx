@@ -27,6 +27,7 @@ import type {
   QueueTask,
   TaskExecutionStatus,
 } from '@/shared/gatewayClient';
+import { displayTime, serverNow } from '@/shared/lib/time';
 import { LogViewer } from '@/shared/ui/log-viewer';
 import { Dialog, DialogContent } from '@/shared/ui/primitives';
 
@@ -696,7 +697,8 @@ const formatTooltipDate = (value: string) => {
     return value;
   }
 
-  return date.toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -1550,7 +1552,7 @@ export const QueueTaskList: React.FC<QueueTaskListProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [filterMode, setFilterMode] = useState<FilterMode>('full');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-  const [snapshotMs, setSnapshotMs] = useState(() => Date.now());
+  const [snapshotMs, setSnapshotMs] = useState(() => serverNow());
   const [logsTask, setLogsTask] = useState<QueueTask | null>(null);
   const hasActiveAIAnalysis = useAppSelector(state =>
     selectHasActiveAIAnalysis(state, projectId ?? undefined)
@@ -1569,7 +1571,7 @@ export const QueueTaskList: React.FC<QueueTaskListProps> = ({
       'QUEUED',
       'CANCEL_REQUESTED',
     ]);
-    setSnapshotMs(Date.now());
+    setSnapshotMs(serverNow());
   }, [loadQueue, projectId]);
 
   useEffect(() => {

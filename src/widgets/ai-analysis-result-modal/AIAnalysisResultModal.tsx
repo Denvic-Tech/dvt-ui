@@ -25,6 +25,7 @@ import {
 } from '@/entities/ai-analysis';
 import { selectIsAIAnalysisEnabled } from '@/entities/config/runtime-config';
 
+import { displayTime } from '@/shared/lib/time';
 import { Button, Dialog } from '@/shared/ui';
 
 const HeaderBlock = styled('div')({
@@ -394,9 +395,7 @@ export const AIAnalysisResultModal = () => {
             </HeaderTitleRow>
             <HeaderSubtitle>
               задача {item.task_id ?? 'не указана'} ·{' '}
-              {new Date(item.finished_at ?? item.created_at).toLocaleString(
-                'ru-RU'
-              )}
+              {displayTime(item.finished_at ?? item.created_at)}
             </HeaderSubtitle>
           </div>
         </HeaderLeft>
