@@ -148,10 +148,16 @@ export type ExtensionSqlConnectionPickerProps = {
   prefill?: SqlConnectionPrefill;
 };
 
+// An empty address field is unknown to the editor, for example stored as a secret.
 export type ExtensionSqlConnection = {
   id: string;
   name: string;
   type: string;
+  updated: string | null;
+  host: string;
+  port: string;
+  database: string;
+  schema: string;
 };
 
 export type ExtensionSqlConnections = {

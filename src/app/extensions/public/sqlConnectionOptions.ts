@@ -76,6 +76,25 @@ const publicField = (
     : '';
 };
 
+// Addresses for editors that compare connections themselves. Never credentials.
+export function publicAddresses(
+  rows: DBConnectionRecord[],
+  types: DBConnectionCatalogTypeInfo[]
+) {
+  const byType = new Map(
+    types.filter(t => t.kind === 'sql').map(t => [t.name, displayFields(t)])
+  );
+  return rows.map(row => {
+    const fields = byType.get(row.type);
+    return {
+      host: publicField(row, fields, 'host'),
+      port: publicField(row, fields, 'port'),
+      database: publicField(row, fields, 'database'),
+      schema: publicField(row, fields, 'schema'),
+    };
+  });
+}
+
 function compareTarget(
   target: SqlConnectionPrefill | undefined,
   sameType: boolean,
@@ -103,16 +122,10 @@ export function sqlConnectionOptions(
     typeof target?.type === 'string' && target.type.trim()
       ? sqlTypeForDraft(types, target)
       : null;
-  const byType = new Map(
-    types.filter(t => t.kind === 'sql').map(t => [t.name, displayFields(t)])
-  );
+  const addresses = publicAddresses(rows, types);
   const labels = new Map<string, number>();
-  const entries = rows.map(row => {
-    const fields = byType.get(row.type);
-    const host = publicField(row, fields, 'host');
-    const port = publicField(row, fields, 'port');
-    const database = publicField(row, fields, 'database');
-    const schema = publicField(row, fields, 'schema');
+  const entries = rows.map((row, index) => {
+    const { host, port, database, schema } = addresses[index]!;
     const label = `${row.name} (${row.type})`;
     labels.set(label, (labels.get(label) ?? 0) + 1);
     const address = host && port ? `${host}:${port}` : host;

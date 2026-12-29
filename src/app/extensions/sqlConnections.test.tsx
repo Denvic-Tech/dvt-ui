@@ -384,13 +384,54 @@ describe('SQL connections for editors with their own select', () => {
   it('lists usable records without properties and refreshes on demand', () => {
     const { result } = renderHook(() => useSqlConnections());
     expect(result.current.items).toEqual([
-      { id: 'a', name: 'Warehouse', type: 'postgres' },
+      {
+        id: 'a',
+        name: 'Warehouse',
+        type: 'postgres',
+        host: '',
+        port: '',
+        database: '',
+        schema: '',
+      },
     ]);
     expect(result.current.canCreate({ type: 'PostgreSQL' })).toBe(true);
     expect(result.current.canCreate({ type: 'Kafka' })).toBe(false);
     expect(catalogState.fetchConnections).toHaveBeenCalledTimes(1);
     result.current.refresh();
     expect(catalogState.fetchConnections).toHaveBeenCalledTimes(2);
+  });
+
+  it('adds public addresses only', () => {
+    const records = catalogState.connections;
+    catalogState.connections = [
+      {
+        ...records[0]!,
+        updated_at: '2026-12-01T12:00:00',
+        properties: {
+          host: 'user:forbidden@server.local',
+          port: 5433,
+          database: 'warehouse',
+          schema: 'undeclared',
+          username: 'forbidden',
+        },
+        secrets: { password: 'forbidden' },
+      },
+    ];
+    try {
+      const { result } = renderHook(() => useSqlConnections());
+      expect(result.current.items[0]).toEqual({
+        id: 'a',
+        name: 'Warehouse',
+        type: 'postgres',
+        updated: '2026-12-01T12:00:00',
+        host: '',
+        port: '5433',
+        database: 'warehouse',
+        schema: '',
+      });
+    } finally {
+      catalogState.connections = records;
+    }
   });
 
   it('waits until the list is needed', () => {

@@ -24,6 +24,7 @@ import { sqlTypeForDraft } from '@/entities/data/db-connection/model/sqlPrefill'
 
 import {
   matchSummary,
+  publicAddresses,
   type SqlConnectionOption,
   sqlConnectionOptions,
 } from './sqlConnectionOptions';
@@ -95,16 +96,23 @@ const useSqlCatalog = (enabled: boolean) => {
 export const useSqlConnections = (enabled = true): ExtensionSqlConnections => {
   const {
     rows,
+    types,
     isFetching,
     listFailed,
     catalogFailed,
     refresh,
     canCreate,
   } = useSqlCatalog(enabled);
-  const items = useMemo(
-    () => rows.map(({ id, name, type }) => ({ id, name, type })),
-    [rows]
-  );
+  const items = useMemo(() => {
+    const addresses = publicAddresses(rows, types);
+    return rows.map(({ id, name, type, updated_at }, index) => ({
+      id,
+      name,
+      type,
+      updated: updated_at,
+      ...addresses[index]!,
+    }));
+  }, [rows, types]);
 
   return {
     items,
