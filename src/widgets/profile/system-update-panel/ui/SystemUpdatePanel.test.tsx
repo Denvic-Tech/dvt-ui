@@ -55,7 +55,9 @@ describe('SystemUpdatePanel', () => {
   it('starts with the latest tag and the current version', () => {
     renderPanel();
 
-    expect(screen.getByLabelText('Tag образов')).toHaveValue('latest');
+    expect(screen.getByLabelText('Версия или тег образов')).toHaveValue(
+      'latest'
+    );
     expect(screen.getByText('1.19.0')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Обновить' })).toBeEnabled();
   });
@@ -77,7 +79,7 @@ describe('SystemUpdatePanel', () => {
   it('starts the update to a typed tag', async () => {
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText('Tag образов'), {
+    fireEvent.change(screen.getByLabelText('Версия или тег образов'), {
       target: { value: ' 1.20.0 ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Обновить' }));
@@ -93,7 +95,7 @@ describe('SystemUpdatePanel', () => {
   it('disables the button while the tag is empty', () => {
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText('Tag образов'), {
+    fireEvent.change(screen.getByLabelText('Версия или тег образов'), {
       target: { value: '   ' },
     });
 

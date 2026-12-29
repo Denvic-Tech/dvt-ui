@@ -74,7 +74,7 @@ describe('app/ui/common/Header', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Настройки' })).toHaveAttribute(
       'href',
-      '/settings'
+      '/project-editor/project-1#settings/general'
     );
     expect(screen.getByText('v1.19.0rc5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Профиль' })).toBeInTheDocument();

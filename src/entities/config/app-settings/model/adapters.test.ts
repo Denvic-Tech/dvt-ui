@@ -284,7 +284,7 @@ describe('app-settings adapters', () => {
         },
       })
     ).toEqual({
-      'runtime.timeout': 'runtime.timeout должно быть не больше 10.',
+      'runtime.timeout': 'Не больше 10',
     });
   });
 

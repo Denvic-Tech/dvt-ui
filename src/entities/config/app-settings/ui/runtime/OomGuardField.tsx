@@ -3,11 +3,7 @@ import type {
   AppSettingsNumericFormValue,
   OomGuardSettingsFormValue,
 } from '../../model/types';
-import {
-  SettingsFieldError,
-  SettingsInput,
-  SettingsInputBox,
-} from '../settings-form/styles';
+import { SettingsInput, SettingsInputBox } from '../settings-form/styles';
 
 import {
   applyOomGuardMode,
@@ -34,9 +30,9 @@ import {
 } from './styles';
 
 const THRESHOLD_HINTS = {
-  host: 'Порог общей памяти — % от лимита хоста или контейнера.',
-  workerPercent: 'Порог памяти воркера — % от лимита памяти.',
-  workerMb: 'Абсолютный лимит памяти воркера в мегабайтах.',
+  host: 'От лимита памяти хоста или контейнера',
+  workerPercent: 'От лимита памяти воркера',
+  workerMb: 'Память, занятая воркером',
 };
 
 type ThresholdInputProps = {
@@ -82,6 +78,7 @@ const ThresholdInput = ({
 );
 
 type OomGuardFieldProps = {
+  label: string;
   value: OomGuardSettingsFormValue;
   error?: string | undefined;
   disabled: boolean;
@@ -89,6 +86,7 @@ type OomGuardFieldProps = {
 };
 
 export const OomGuardField = ({
+  label,
   value,
   error,
   disabled,
@@ -145,7 +143,7 @@ export const OomGuardField = ({
                   ? value.worker_threshold_percent
                   : value.worker_threshold_mb
               }
-              unit={isPercent ? '%' : 'MB'}
+              unit={isPercent ? '%' : 'МБ'}
               error={Boolean(thresholdError)}
               disabled={disabled}
               min={0}
@@ -192,49 +190,46 @@ export const OomGuardField = ({
   };
 
   return (
-    <>
-      <RuntimeRadioList role='radiogroup'>
-        {OOM_GUARD_MODE_OPTIONS.map(option => {
-          const checked = value.mode === option.value;
+    <RuntimeRadioList role='radiogroup' aria-label={label}>
+      {OOM_GUARD_MODE_OPTIONS.map(option => {
+        const checked = value.mode === option.value;
 
-          return (
-            <div key={option.value}>
-              <RuntimeRadioOption
-                disableRipple
-                role='radio'
-                aria-checked={checked}
-                disabled={disabled}
-                onClick={() => {
-                  if (!checked) {
-                    onChange(applyOomGuardMode(value, option.value));
-                  }
-                }}
-              >
-                <RuntimeRadioMark
-                  className={RUNTIME_RADIO_MARK_CLASS}
-                  data-checked={checked}
-                  checked={checked}
-                  aria-hidden
-                />
-                <RuntimeRadioText>
-                  <RuntimeRadioName>{option.label}</RuntimeRadioName>
-                  <RuntimeRadioDescription>
-                    {option.description}
-                  </RuntimeRadioDescription>
-                </RuntimeRadioText>
-              </RuntimeRadioOption>
+        return (
+          <div key={option.value}>
+            <RuntimeRadioOption
+              disableRipple
+              role='radio'
+              aria-checked={checked}
+              disabled={disabled}
+              onClick={() => {
+                if (!checked) {
+                  onChange(applyOomGuardMode(value, option.value));
+                }
+              }}
+            >
+              <RuntimeRadioMark
+                className={RUNTIME_RADIO_MARK_CLASS}
+                data-checked={checked}
+                checked={checked}
+                aria-hidden
+              />
+              <RuntimeRadioText>
+                <RuntimeRadioName>{option.label}</RuntimeRadioName>
+                <RuntimeRadioDescription>
+                  {option.description}
+                </RuntimeRadioDescription>
+              </RuntimeRadioText>
+            </RuntimeRadioOption>
 
-              {checked && option.value === 'HOST_PRESSURE'
-                ? renderHostThreshold()
-                : null}
-              {checked && option.value === 'WORKER_THRESHOLD'
-                ? renderWorkerThreshold()
-                : null}
-            </div>
-          );
-        })}
-      </RuntimeRadioList>
-      {error ? <SettingsFieldError>{error}</SettingsFieldError> : null}
-    </>
+            {checked && option.value === 'HOST_PRESSURE'
+              ? renderHostThreshold()
+              : null}
+            {checked && option.value === 'WORKER_THRESHOLD'
+              ? renderWorkerThreshold()
+              : null}
+          </div>
+        );
+      })}
+    </RuntimeRadioList>
   );
 };

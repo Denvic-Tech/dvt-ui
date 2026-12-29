@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { Box, CircularProgress, FormControlLabel, Stack } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { CircularProgress, FormControlLabel, Stack } from '@mui/material';
+import { IconPlugConnectedX } from '@tabler/icons-react';
 
-import { Alert, Button, Checkbox } from '@/shared/ui/primitives';
+import type { SettingsSectionId } from '@/shared/lib/settings-modal';
+import { MONO_FONT_FAMILY, tokens } from '@/shared/ui/clean-minimal/tokens';
+import { Checkbox } from '@/shared/ui/primitives';
+import {
+  SettingButton,
+  SettingDiff,
+  SettingNote,
+  SettingsBody,
+} from '@/shared/ui/settings-layout';
 
 import {
+  describeChanges,
   type Group,
   hasDrift,
   validNetwork,
@@ -15,144 +24,197 @@ import type { Deployment } from '../../model/hooks/useDeployment';
 import { SettingsActions } from '../SettingsActions';
 
 import { NetworkEditor, WorkerEditor } from './Editors';
-import { ConfigurationDiff } from './Operation';
 
-export function ManagerUnavailable({
-  deployment: d,
-}: {
-  deployment: Deployment;
-}) {
-  if (!d.readError) return null;
+type Go = (section: SettingsSectionId) => void;
+
+function ManagerUnavailable({ deployment: d, go }: DeploymentProps) {
   return (
-    <Alert variant='warning'>
-      Не удалось получить конфигурацию. {d.readError} Проверьте подключение к
-      менеджеру установки или{' '}
-      <Link to='/settings/maintenance'>обновите DVT</Link>. Настройки приложения
-      доступны отдельно.
-      <Button variant='ghost' size='sm' onClick={() => void d.refresh()}>
-        Повторить
-      </Button>
-    </Alert>
+    <SettingsBody
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
+      }}
+    >
+      <IconPlugConnectedX size={28} stroke={1.5} color={tokens.textMuted} />
+      <h3
+        style={{
+          margin: '14px 0 0',
+          fontSize: 14,
+          lineHeight: '20px',
+          fontWeight: 600,
+        }}
+      >
+        Менеджер установки не подключён
+      </h3>
+      <p style={{ maxWidth: 380, margin: '4px 0 0', color: tokens.textMuted }}>
+        Без него нельзя изменить сеть и воркеры. Проверьте подключение или
+        обновите DVT.
+      </p>
+      <p
+        style={{
+          maxWidth: 480,
+          margin: '12px 0 0',
+          fontFamily: MONO_FONT_FAMILY,
+          fontSize: 12,
+          lineHeight: '18px',
+          color: tokens.textMuted,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {d.readError}
+      </p>
+      <Stack direction='row' gap='8px' mt='20px' mb='16px'>
+        <SettingButton onClick={() => go('maintenance')}>
+          Открыть обслуживание
+        </SettingButton>
+        <SettingButton primary onClick={() => void d.refresh()}>
+          Повторить
+        </SettingButton>
+      </Stack>
+    </SettingsBody>
   );
+}
+
+interface DeploymentProps {
+  deployment: Deployment;
+  go: Go;
 }
 
 export function DeploymentEditor({
   deployment: d,
   group,
-}: {
-  deployment: Deployment;
-  group: Group;
-}) {
+  go,
+  oomWarning = false,
+}: DeploymentProps & { group: Group; oomWarning?: boolean }) {
   const [ack, setAck] = useState('');
   const { state, live, drafts } = d;
   if (!state || !live)
-    return d.readError ? null : <CircularProgress size={20} />;
+    return d.readError ? (
+      <ManagerUnavailable deployment={d} go={go} />
+    ) : (
+      <SettingsBody sx={{ pt: '16px' }}>
+        <CircularProgress size={20} />
+      </SettingsBody>
+    );
   const network = drafts.network ?? live.network;
   const workers = drafts.workers ?? live.workers;
   const drift = state.observed && hasDrift(group, state.config, state.observed);
+  const other: Group = group === 'workers' ? 'network' : 'workers';
   const otherDrift =
-    state.observed &&
-    hasDrift(
-      group === 'workers' ? 'network' : 'workers',
-      state.config,
-      state.observed
-    );
+    state.observed && hasDrift(other, state.config, state.observed);
   const fingerprint = JSON.stringify([state.revision, group, state.observed]);
   const reconcile = !!drift && ack === fingerprint;
+  const stale = d.stale(group);
+  const locked = !!state.active || !!state.blocked_reason || stale;
   const invalid =
     group === 'network'
       ? !validNetwork(network)
       : workerKeys.some(key => !!workerError(key, workers[key]));
+  const retry = (
+    <button type='button' className='link' onClick={() => void d.refresh()}>
+      Повторить
+    </button>
+  );
   return (
-    <Stack gap={2} flex={1}>
-      {state.blocked_reason && (
-        <Alert variant='warning'>
-          {state.blocked_reason}{' '}
-          <Button size='xs' variant='ghost' onClick={() => void d.refresh()}>
-            Обновить
-          </Button>
-        </Alert>
-      )}
-      {otherDrift && (
-        <Alert variant='warning'>
-          {drift
-            ? 'После применения останутся локальные изменения в разделе '
-            : 'Сначала согласуйте локальные настройки в разделе '}
-          <Link
-            to={
-              group === 'workers' ? '/settings/network' : '/settings/execution'
-            }
-          >
-            {group === 'workers' ? 'Сеть' : 'Воркеры'}
-          </Link>
-          .
-        </Alert>
-      )}
-      {drift && state.observed && (
-        <Alert variant='warning'>
-          Обнаружены локальные изменения. Сравните их перед применением.
-          <ConfigurationDiff
-            group={group}
-            before={state.config}
-            after={state.observed}
-            headings={['Подтверждено', 'На хосте']}
-          />
-          <FormControlLabel
-            label='Разрешаю заменить локальные настройки этой группы'
-            control={
-              <Checkbox
-                checked={reconcile}
-                onCheckedChange={checked => setAck(checked ? fingerprint : '')}
+    <>
+      <SettingsBody>
+        {d.readError && (
+          <SettingNote>
+            Нет связи с менеджером установки. {d.readError} {retry}
+          </SettingNote>
+        )}
+        {state.blocked_reason && (
+          <SettingNote>
+            {state.blocked_reason} {retry}
+          </SettingNote>
+        )}
+        {otherDrift && (
+          <SettingNote>
+            {drift
+              ? 'После применения на сервере останутся локальные изменения в разделе '
+              : 'Сначала согласуйте локальные изменения в разделе '}
+            <button type='button' className='link' onClick={() => go(other)}>
+              {other === 'network' ? 'Сеть' : 'Воркеры'}
+            </button>
+            .
+          </SettingNote>
+        )}
+        {drift && state.observed && (
+          <>
+            <SettingNote>
+              Настройки на сервере изменили в обход DVT. Сравните их перед
+              применением.
+            </SettingNote>
+            {describeChanges(
+              group,
+              state.config,
+              state.observed,
+              state.interfaces
+            ).map(({ label, from, to }) => (
+              <SettingDiff
+                key={label}
+                label={label}
+                from={'В DVT: ' + from}
+                to={'На сервере: ' + to}
               />
-            }
-          />
-        </Alert>
-      )}
-      {d.stale(group) && (
-        <Alert variant='warning'>
-          Конфигурация изменилась после начала редактирования. Сбросьте черновик
-          и повторите изменения с актуальными значениями.
-        </Alert>
-      )}
-      <Box
-        component='fieldset'
-        sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
-        disabled={
-          d.pending ||
-          !!state.active ||
-          !!state.blocked_reason ||
-          d.stale(group)
-        }
-      >
+            ))}
+            <FormControlLabel
+              label='Заменить настройки на сервере'
+              slotProps={{
+                typography: { fontSize: 13, fontFamily: 'inherit' },
+              }}
+              control={
+                <Checkbox
+                  checked={reconcile}
+                  onCheckedChange={checked =>
+                    setAck(checked ? fingerprint : '')
+                  }
+                />
+              }
+            />
+          </>
+        )}
+        {stale && (
+          <SettingNote>
+            Настройки изменились, пока вы их правили. Сбросьте свои изменения и
+            внесите их заново.
+          </SettingNote>
+        )}
         {group === 'network' ? (
           <NetworkEditor
             interfaces={state.interfaces}
             initial={d.base.network ?? live.network}
             value={network}
             change={value => d.edit('network', value)}
+            disabled={d.pending || locked}
           />
         ) : (
           <WorkerEditor
             initial={d.base.workers ?? live.workers}
             value={workers}
             change={value => d.edit('workers', value)}
+            disabled={d.pending || locked}
+            oomWarning={oomWarning}
           />
         )}
-      </Box>
-      {d.error && !d.review && !state.active && (
-        <Alert variant='destructive'>{d.error}</Alert>
-      )}
-      <Box flex={1} />
+      </SettingsBody>
       <SettingsActions
+        hint={
+          group === 'network'
+            ? 'Перезапустится прокси'
+            : 'Затронет только контейнеры воркеров'
+        }
+        error={d.review || state.active ? undefined : d.error || undefined}
         dirty={!!drafts[group] || reconcile}
         pending={d.pending}
         disabled={
           invalid ||
           (!!otherDrift && !drift) ||
-          !!state.active ||
-          !!state.blocked_reason ||
+          locked ||
           !!d.readError ||
-          d.stale(group) ||
           (!!drift && !reconcile)
         }
         onDiscard={() => {
@@ -161,11 +223,7 @@ export function DeploymentEditor({
         }}
         onSubmit={() => void d.prepare(group, reconcile)}
         action='Проверить изменения'
-      >
-        {group === 'network'
-          ? 'Перезапуск прокси'
-          : 'Только контейнеры воркеров'}
-      </SettingsActions>
-    </Stack>
+      />
+    </>
   );
 }

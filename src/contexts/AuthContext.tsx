@@ -13,6 +13,7 @@ import { resetConnectionSession } from '@/entities/data/db-connection';
 import { resetCurrentUserCache } from '@/entities/user';
 
 import { client } from '@/shared/gatewayClient';
+import { keepSettingsHash } from '@/shared/lib/settings-modal';
 
 interface AuthContextType {
   isAuthLoading: boolean;
@@ -102,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handleAuthStateChange = (event: Event) => {
-      const { pathname, search } = window.location;
+      const { pathname, search, hash } = window.location;
       const isSetupRoute =
         pathname === '/setup' || pathname.startsWith('/setup/');
 
@@ -117,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const providedReturnUrl = customEvent.detail?.returnUrl;
       const shouldShowNotification =
         customEvent.detail?.showNotification === true;
-      const fallbackReturnUrl = `${pathname}${search}`;
+      const fallbackReturnUrl = `${pathname}${search}${keepSettingsHash(hash)}`;
       const returnUrl =
         providedReturnUrl?.startsWith('/') === true
           ? providedReturnUrl

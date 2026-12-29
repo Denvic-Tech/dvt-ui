@@ -5,7 +5,7 @@ import { SETTINGS_ACCENT } from '../settings-form/styles';
 export const RuntimeRadioList = styled('div')({
   display: 'flex',
   flexDirection: 'column',
-  gap: 4,
+  gap: 2,
 });
 
 // Marks the radio circle, so the option can restyle it on hover and focus.
@@ -52,7 +52,7 @@ export const RuntimeRadioText = styled('span')({
 });
 
 export const RuntimeRadioName = styled('span')({
-  fontSize: 13.5,
+  fontSize: 13,
   lineHeight: '18px',
   fontWeight: 500,
 });
@@ -68,7 +68,7 @@ export const RuntimeThreshold = styled('div')({
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
-  margin: '10px 0 4px 28px',
+  margin: '2px 0 8px 28px',
 });
 
 export const RuntimeThresholdRow = styled('div')({
@@ -84,8 +84,8 @@ export const RuntimeThresholdInputBoxSx = {
 
 export const RuntimeThresholdUnit = styled('span')({
   flexShrink: 0,
-  fontSize: 13,
-  color: '#9AA0AD',
+  fontSize: 12.5,
+  color: '#6B7385',
 });
 
 export const RuntimeThresholdHint = styled('div', {
@@ -93,7 +93,7 @@ export const RuntimeThresholdHint = styled('div', {
 })<{ error: boolean }>(({ error }) => ({
   fontSize: 12.5,
   lineHeight: '18px',
-  color: error ? '#B42318' : '#9AA0AD',
+  color: error ? '#B42318' : '#6B7385',
 }));
 
 export const RuntimeUnitSegments = styled('div')({

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, CircularProgress } from '@mui/material';
+import { CircularProgress } from '@mui/material';
 
 import { client, type UserReadSchema } from '@/shared/gatewayClient';
+import { SettingNote, SettingsBody } from '@/shared/ui/settings-layout';
 
 import { ProtectedUpdatePanel } from './ProtectedUpdatePanel';
 import { SystemUpdatePanel } from './SystemUpdatePanel';
@@ -31,12 +32,19 @@ export function OperatorUpdatePanel({
 
   if (error) {
     return (
-      <Alert severity='error'>
-        Не удалось получить адрес мастера обновлений.
-      </Alert>
+      <SettingsBody>
+        <SettingNote tone='error'>
+          Не удалось получить адрес мастера обновлений.
+        </SettingNote>
+      </SettingsBody>
     );
   }
-  if (origin === undefined) return <CircularProgress size={24} />;
+  if (origin === undefined)
+    return (
+      <SettingsBody sx={{ pt: '16px' }}>
+        <CircularProgress size={20} />
+      </SettingsBody>
+    );
   if (origin === null) return <SystemUpdatePanel currentUser={currentUser} />;
   return <ProtectedUpdatePanel managerOrigin={origin} />;
 }

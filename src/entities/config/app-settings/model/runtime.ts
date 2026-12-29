@@ -8,47 +8,58 @@ import type {
   AppSettingsFormValues,
 } from './types';
 
+// Label for search and history, then the description in the settings window.
 const copy: Record<string, [string, string]> = {
   'runtime.datetime_precision': [
     'Точность даты и времени',
-    'Точность представления даты и времени при обработке данных в Dask.',
-  ],
-  'runtime.oom_guard': [
-    'Защита от нехватки памяти',
-    'Останавливает задачу при превышении порога. Лимит памяти контейнера задаётся отдельно.',
-  ],
-  'runtime.max_task_duration_sec': [
-    'Максимальное время задачи',
-    'Отсчёт начинается при запуске, без времени в очереди. Пустое поле отключает ограничение. Уже запущенные задачи сохранят свой лимит.',
+    'Как хранить дату и время при обработке в Dask',
   ],
   'master_forms.max_rows_per_form': [
     'Лимит строк мастер-формы',
-    'Максимальное число активных строк в одной мастер-форме.',
+    'Активных строк в одной форме',
   ],
   'master_forms.max_excel_upload_mb': [
     'Размер файла Excel',
-    'Максимальный размер файла .xlsx для импорта в мастер-форму.',
+    'Для импорта .xlsx в мастер-форму',
   ],
+  'runtime.max_task_duration_sec': [
+    'Максимальное время задачи',
+    'Считается с момента запуска, без очереди. Уже запущенные задачи сохранят свой лимит',
+  ],
+  'runtime.oom_guard': ['Защита от нехватки памяти', ''],
+  'dcc.url': ['Адрес DCC', ''],
   'dcc.connector_id': ['ID коннектора DCC', ''],
-  'dcc.url': ['Адрес DCC', 'URL для подключения к DCC.'],
-  'dcc.username': ['Пользователь', 'Имя пользователя DCC.'],
-  'dcc.password': ['Пароль', 'Введите новый пароль только для его замены.'],
-  'ai_mcp.enabled': [
-    'MCP-сервер для AI-агентов',
-    'AI-агенты работают с проектами и данными через MCP-токены. Когда сервер выключен, агенты не могут подключиться, а токены нельзя выпустить.',
-  ],
+  'dcc.username': ['Пользователь DCC', ''],
+  'dcc.password': ['Пароль DCC', ''],
+  'ai_mcp.enabled': ['MCP-сервер', 'Доступ AI-агентов к проектам и данным DVT'],
   'ai_mcp.skills_fetch_enabled': [
-    'Загрузка навыков агентов',
-    'Автоматически загружать обновления навыков, если в системе задан адрес загрузки.',
+    'Загрузка навыков',
+    'Автоматически обновлять навыки агентов',
   ],
-  'ai_mcp.skills_fetch_interval_sec': [
-    'Интервал проверки навыков',
-    'Как часто проверять обновления.',
-  ],
+  'ai_mcp.skills_fetch_interval_sec': ['Интервал проверки навыков', ''],
+};
+// Other words people search these settings by.
+const synonyms: Record<string, string> = {
+  'runtime.datetime_precision': 'datetime dask',
+  'master_forms.max_rows_per_form': 'строки формы',
+  'master_forms.max_excel_upload_mb': 'xlsx импорт',
+  'runtime.max_task_duration_sec': 'timeout таймаут',
+  'runtime.oom_guard': 'oom память ram',
+  'dcc.connector_id': 'connector',
+  'dcc.username': 'логин учётная запись',
+  'dcc.password': 'password учётная запись',
+  'ai_mcp.enabled': 'ai агенты токены',
+};
+const order = Object.keys(copy);
+/** Known settings in the order of the window, then the rest. */
+export const compareFields = (a: { key: string }, b: { key: string }) => {
+  const place = (key: string) =>
+    order.includes(key) ? order.indexOf(key) : order.length;
+  return place(a.key) - place(b.key);
 };
 export const runtimeSections = [
-  'execution',
   'general',
+  'rules',
   'integrations',
   'ai',
 ] as const;
@@ -60,13 +71,15 @@ export function runtimeField(definition: AppSettingsDefinition) {
     field.description,
   ];
   const section =
-    runtimeSections.find(id => id === definition.section) ??
+    (definition.section === 'execution'
+      ? 'rules'
+      : runtimeSections.find(id => id === definition.section)) ??
     (field.namespace === 'dcc'
       ? 'integrations'
       : field.namespace === 'ai_mcp'
         ? 'ai'
         : field.kind === 'oom_guard'
-          ? 'execution'
+          ? 'rules'
           : 'general');
   return {
     ...field,
@@ -74,6 +87,7 @@ export function runtimeField(definition: AppSettingsDefinition) {
     description,
     section,
     keywords: [
+      synonyms[field.key],
       definition.description,
       definition.setup_label,
       ...(definition.keywords ?? []),
@@ -88,25 +102,33 @@ export function runtimeField(definition: AppSettingsDefinition) {
 }
 export type RuntimeField = ReturnType<typeof runtimeField>;
 export function display(
-  field: AppSettingsFieldDescriptor,
+  field: AppSettingsFieldDescriptor & { unit?: string | null | undefined },
   value: AppSettingsFormValues[string]
 ) {
   if (field.secret || field.kind === 'password')
     return value ? 'пароль задан' : 'пароль не задан';
-  if (value === undefined || value === '') return 'не задано';
+  if (value === undefined || value === '')
+    return field.kind === 'number' && field.nullable
+      ? 'без ограничения'
+      : 'не задано';
   if (typeof value === 'boolean') return value ? 'включено' : 'выключено';
   if (typeof value === 'object') {
     if (value.mode === 'HOST_PRESSURE')
-      return 'Хост · ' + value.host_threshold_percent + '%';
+      return 'хост · ' + value.host_threshold_percent + '%';
     if (value.mode === 'WORKER_THRESHOLD')
       return (
-        'Воркер · ' +
+        'воркер · ' +
         (value.worker_threshold_type === 'PERCENT'
           ? value.worker_threshold_percent + '%'
           : value.worker_threshold_mb + ' МБ')
       );
-    return 'выключено';
+    return 'выключена';
   }
+  if (field.kind === 'number' && Number.isFinite(Number(value)))
+    return (
+      Number(value).toLocaleString('ru-RU') +
+      (field.unit ? ' ' + field.unit : '')
+    );
   return (
     field.enumOptions.find(item => item.value === value)?.label ?? String(value)
   );

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type {
   DeploymentConfig,
+  HostInterface,
   NetworkSettings,
   SettingsOperation,
   WorkerSettings,
@@ -16,8 +17,8 @@ export interface NetworkDraft {
 export type Drafts = { network: NetworkDraft; workers: WorkerDraft };
 export const workerLabels = {
   count: 'Количество воркеров',
-  cpu_limit: 'Ядра CPU на воркер',
-  memory_mib: 'Память на воркер, МиБ',
+  cpu_limit: 'CPU на воркер',
+  memory_mib: 'Память на воркер',
 };
 export const workerKeys = Object.keys(workerLabels) as (keyof WorkerDraft)[];
 export function toDraft(config: DeploymentConfig): Drafts {
@@ -42,15 +43,13 @@ export function workerError(key: keyof WorkerDraft, value: string) {
   const n = Number(value);
   if (key === 'cpu_limit') {
     if (!/^\d*(\.\d+)?$/.test(value) || !Number.isFinite(n) || n < 0.01)
-      return 'Укажите не меньше 0,01 ядра.';
+      return 'Не меньше 0.01';
   } else if (
     !/^\d+$/.test(value) ||
     !Number.isSafeInteger(n) ||
     n < (key === 'count' ? 1 : 6)
   ) {
-    return key === 'count'
-      ? 'Укажите целое число от 1.'
-      : 'Укажите целое число от 6 МиБ.';
+    return key === 'count' ? 'Целое число от 1' : 'Целое число от 6';
   }
   return undefined;
 }
@@ -85,12 +84,13 @@ export function browserOrigin(value: string) {
 }
 
 const addressSchema = z.union([z.ipv4(), z.ipv6()]);
+export const validAddress = (address: string) =>
+  addressSchema.safeParse(address.trim()).success;
 export function bindingError(values: NetworkDraft, index: number) {
   const { address, port } = values.bindings[index];
-  if (!addressSchema.safeParse(address.trim()).success)
-    return 'Выберите адрес интерфейса или введите IPv4 или IPv6.';
+  if (!validAddress(address)) return 'Введите IPv4 или IPv6';
   if (!/^\d{1,5}$/.test(port) || +port < 1 || +port > 65535)
-    return 'Укажите порт от 1 до 65535.';
+    return 'Порт — от 1 до 65535';
   if (
     values.bindings
       .slice(0, index)
@@ -104,24 +104,24 @@ export function bindingError(values: NetworkDraft, index: number) {
               )))
       )
   )
-    return 'Привязки на этом порту пересекаются.';
+    return 'Этот порт уже занят другой сетью';
   return undefined;
 }
 export function urlError(values: NetworkDraft, index: number) {
   const origin = browserOrigin(values.public_urls[index]);
-  if (!origin) return 'Укажите адрес HTTP или HTTPS без пути, логина и пароля.';
+  if (!origin) return 'Адрес с http:// или https://, без пути';
   if (
     index === 0 &&
     origin.startsWith('http:') &&
     values.public_urls.some(url => browserOrigin(url)?.startsWith('https:'))
   )
-    return 'Выберите HTTPS для основного адреса, чтобы браузер мог передавать защищённые cookie.';
+    return 'Основной адрес должен быть HTTPS, как и один из других';
   if (
     values.public_urls
       .slice(0, index)
       .some(url => browserOrigin(url) === origin)
   )
-    return 'Этот адрес уже указан.';
+    return 'Этот адрес уже указан';
   return undefined;
 }
 export function parseNetwork(values: NetworkDraft): NetworkSettings {
@@ -163,15 +163,117 @@ export function hasDrift(
   );
 }
 
+const isLocal = (address: string) =>
+  address.startsWith('127.') || address === '::1';
+export const isAnyAddress = (address: string) =>
+  address === '0.0.0.0' || address === '::';
+
+/** Networks to choose from: interfaces of the host, then the special ones. */
+export function networkOptions(interfaces: HostInterface[]) {
+  const options = new Map<string, string>();
+  interfaces
+    .filter(({ address }) => !isLocal(address) && !isAnyAddress(address))
+    .forEach(({ address, name }) =>
+      options.set(address, name ? name + ' · ' + address : address)
+    );
+  options.set('127.0.0.1', 'Только этот сервер');
+  options.set('0.0.0.0', 'Все сети');
+  if (interfaces.some(({ address }) => address.includes(':'))) {
+    options.set('::1', 'Только этот сервер, IPv6');
+    options.set('::', 'Все сети, IPv6');
+  }
+  return Array.from(options, ([value, label]) => ({ value, label }));
+}
+export function bindingName(
+  { address, port }: { address: string; port: string | number },
+  interfaces: HostInterface[]
+) {
+  const name = isAnyAddress(address)
+    ? 'Все сети'
+    : isLocal(address)
+      ? 'Только этот сервер'
+      : [interfaces.find(i => i.address === address)?.name, address]
+          .filter(Boolean)
+          .join(' ');
+  return name + ', порт ' + port;
+}
+/** Warns about an address of this host whose port no network opens. */
+export function closedPortWarning(
+  url: string,
+  { bindings }: NetworkDraft,
+  interfaces: HostInterface[]
+) {
+  const match = /^http:\/\/([\d.]+)(?::(\d+))?\/?$/.exec(url);
+  if (!match || !interfaces.some(({ address }) => address === match[1])) return;
+  const port = match[2] ?? '80';
+  return bindings.some(
+    row =>
+      (row.address === match[1] || row.address === '0.0.0.0') &&
+      Number(row.port) === Number(port)
+  )
+    ? undefined
+    : 'Порт ' + port + ' на ' + match[1] + ' не открыт';
+}
+
+const cores = new Intl.PluralRules('ru-RU');
+export const formatCores = (value: number) =>
+  value.toLocaleString('ru-RU') +
+  ({ one: ' ядро', few: ' ядра', many: ' ядер' }[
+    cores.select(value) as string
+  ] ?? ' ядра');
+export const formatMib = (value: number) =>
+  value.toLocaleString('ru-RU') + ' МиБ';
+/** Changed settings of a group in words, or all of them when none changed. */
+export function describeChanges(
+  group: Group,
+  before: DeploymentConfig,
+  after: DeploymentConfig,
+  interfaces: HostInterface[]
+) {
+  const worker = (config: DeploymentConfig, key: keyof WorkerSettings) => {
+    const value = config.workers[key];
+    if (value == null) return 'без ограничения';
+    if (key === 'cpu_limit') return formatCores(value);
+    return key === 'memory_mib'
+      ? formatMib(value)
+      : value.toLocaleString('ru-RU');
+  };
+  const rows =
+    group === 'workers'
+      ? workerKeys.map(key => ({
+          label: workerLabels[key],
+          from: worker(before, key),
+          to: worker(after, key),
+        }))
+      : [
+          {
+            label: 'Адрес DVT',
+            from: before.network.public_urls.join('\n'),
+            to: after.network.public_urls.join('\n'),
+          },
+          {
+            label: 'Сеть и порт',
+            from: before.network.bindings
+              .map(row => bindingName(row, interfaces))
+              .join('\n'),
+            to: after.network.bindings
+              .map(row => bindingName(row, interfaces))
+              .join('\n'),
+          },
+        ];
+  const changed = rows.filter(({ from, to }) => from !== to);
+  return changed.length ? changed : rows;
+}
+
 export const stages: Record<SettingsOperation['stage'], string> = {
   waiting: 'Ожидание завершения задач',
-  applying: 'Применение и проверка',
+  applying: 'Применяем и проверяем',
   confirming: 'Подтвердите доступ',
-  succeeded: 'Изменения применены и проверены',
-  cancelled: 'Операция отменена',
-  rolled_back: 'Восстановлены предыдущие настройки',
-  failed: 'Операция завершилась с ошибкой',
-  recovery_required: 'Требуется восстановление через менеджер установки',
+  succeeded: 'Применено',
+  cancelled: 'Отменено',
+  rolled_back: 'Вернулись прежние настройки',
+  failed: 'Не удалось применить',
+  recovery_required: 'Нужно восстановление через менеджер установки',
 };
 
 export const groupLabel = { workers: 'Воркеры', network: 'Сеть' };

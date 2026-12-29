@@ -1,93 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Box, Link, Stack, Typography } from '@mui/material';
-import { IconArrowRight } from '@tabler/icons-react';
+import { Link, Stack } from '@mui/material';
+import { IconExternalLink, IconX } from '@tabler/icons-react';
 
-import type {
-  DeploymentConfig,
-  SettingsOperation,
-} from '@/shared/gatewayClient';
-import { HeaderCopyChip } from '@/shared/ui/header-copy-chip';
+import type { DeploymentConfig } from '@/shared/gatewayClient';
 import {
-  Alert,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/primitives';
+  SettingButton,
+  SettingDialog,
+  SettingDiff,
+  SettingIconButton,
+  SettingLinkButton,
+  SettingNote,
+  SettingsBanner,
+} from '@/shared/ui/settings-layout';
 
 import {
   browserOrigin,
-  type Group,
+  describeChanges,
   groupLabel,
   stages,
-  workerKeys,
-  workerLabels,
 } from '../../model/deployment';
 import type { Deployment } from '../../model/hooks/useDeployment';
-
-export function ConfigurationDiff({
-  before,
-  after,
-  group,
-  headings = ['Было', 'Станет'],
-}: {
-  before: DeploymentConfig;
-  after: DeploymentConfig;
-  group: Group;
-  headings?: string[];
-}) {
-  const side = (config: DeploymentConfig, heading: string) => (
-    <Stack gap={0.5} sx={{ minWidth: 0 }}>
-      <Typography variant='caption' color='text.secondary'>
-        {heading}
-      </Typography>
-      {group === 'network' ? (
-        <>
-          {config.network.bindings.map(({ address, port }, i) => (
-            <Typography variant='body2' key={i}>
-              {address.includes(':') ? '[' + address + ']' : address}:{port} →
-              80
-            </Typography>
-          ))}
-          {config.network.public_urls.map((url, i) => (
-            <Typography variant='body2' key={i}>
-              {i === 0 ? 'Основной' : 'Дополнительный'} · {url}
-            </Typography>
-          ))}
-        </>
-      ) : (
-        workerKeys.map(key => (
-          <Typography
-            key={key}
-            variant='body2'
-            fontWeight={before.workers[key] === after.workers[key] ? 400 : 600}
-          >
-            {workerLabels[key]} · {config.workers[key] ?? 'без ограничения'}
-          </Typography>
-        ))
-      )}
-    </Stack>
-  );
-  return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', sm: '1fr 20px 1fr' },
-        alignItems: 'center',
-        gap: 1.5,
-        overflowWrap: 'anywhere',
-        fontVariantNumeric: 'tabular-nums',
-        '& svg': { transform: { xs: 'rotate(90deg)', sm: 'none' } },
-      }}
-    >
-      {side(before, headings[0])}
-      <IconArrowRight size={18} />
-      {side(after, headings[1])}
-    </Box>
-  );
-}
 
 function Countdown({ deadline }: { deadline: string }) {
   const [now, setNow] = useState(Date.now);
@@ -96,40 +28,50 @@ function Countdown({ deadline }: { deadline: string }) {
     return () => window.clearInterval(timer);
   }, []);
   const left = Math.ceil((Date.parse(deadline) - now) / 1000);
-  return (
-    <Typography fontWeight={600} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {left > 0
-        ? 'До автоматического возврата ' +
-          Math.floor(left / 60) +
-          ':' +
-          String(left % 60).padStart(2, '0')
-        : 'Окно подтверждения истекло. Проверяем результат…'}
-    </Typography>
-  );
+  return left > 0
+    ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+    : 'время вышло, проверяем результат';
 }
 
-function AccessPaths({
+const mainOrigin = (config: DeploymentConfig) =>
+  browserOrigin(config.network.public_urls[0]);
+
+/** Opens the settings right away, so access can be confirmed there. */
+const settingsUrl = (origin: string) => origin + '/settings/network';
+
+function AccessLinks({
   config,
   manager,
 }: {
   config: DeploymentConfig;
   manager?: string | null | undefined;
 }) {
-  const origin = browserOrigin(config.network.public_urls[0]);
+  const origin = mainOrigin(config);
   return (
-    <Stack gap={0.5} sx={{ overflowWrap: 'anywhere' }}>
+    <Stack
+      direction='row'
+      flexWrap='wrap'
+      columnGap='16px'
+      sx={{ overflowWrap: 'anywhere' }}
+    >
       {origin && (
         <Link
-          href={origin + '/settings/network'}
+          href={settingsUrl(origin)}
           target='_blank'
           rel='noopener noreferrer'
+          underline='hover'
         >
-          Открыть {origin} в новой вкладке
+          {origin}
         </Link>
       )}
       {manager && browserOrigin(manager) && (
-        <Link href={manager} target='_blank' rel='noopener noreferrer'>
-          Независимый менеджер установки · {manager}
+        <Link
+          href={manager}
+          target='_blank'
+          rel='noopener noreferrer'
+          underline='hover'
+        >
+          Менеджер установки
         </Link>
       )}
     </Stack>
@@ -140,100 +82,125 @@ const warningLabels: Record<string, string> = {
   network_drift:
     'Локальные изменения сети сохранятся. Согласуйте их отдельно в разделе «Сеть».',
   workers_drift:
-    'Локальные изменения воркеров сохранятся. Согласуйте их отдельно в разделе «Выполнение и ресурсы».',
-  wildcard_binding:
-    'Прокси будет принимать подключения на всех интерфейсах выбранного семейства IP, включая внешние.',
-  loopback_only: 'Прямой доступ будет возможен только с этого сервера.',
+    'Локальные изменения воркеров сохранятся. Согласуйте их отдельно в разделе «Воркеры».',
+  wildcard_binding: 'DVT будет виден и из внешних сетей.',
+  loopback_only: 'Напрямую DVT откроется только на этом сервере.',
   new_binding:
-    'Проверьте правила межсетевого экрана для новых адресов и портов.',
+    'Проверьте, что межсетевой экран пропускает новые адреса и порты.',
   single_worker:
-    'Одному воркеру недоступен синхронный запуск вложенного конвейера.',
+    'При одном воркере вложенная задача не начнётся, пока родительская ждёт её завершения.',
 };
 
-export function OperationStatus({ deployment: d }: { deployment: Deployment }) {
+/** Progress of applying the network or worker settings. */
+export function OperationBanner({ deployment: d }: { deployment: Deployment }) {
+  const [dismissed, setDismissed] = useState('');
   const op = d.operation;
-  if (!op) return null;
-  const canConfirm =
-    browserOrigin(op.after.network.public_urls[0]) === window.location.origin;
-  const failed = op.stage === 'failed' || op.stage === 'recovery_required';
-  const switching =
-    op.group === 'network' &&
-    (op.stage === 'applying' || op.stage === 'confirming');
-  return (
-    <Alert
-      variant={
-        failed ? 'destructive' : op.stage === 'succeeded' ? 'success' : 'info'
-      }
-      sx={{ '& .MuiAlert-message': { minWidth: 0, width: '100%' } }}
-    >
-      <Stack gap={1} alignItems='start'>
-        <Typography fontWeight={600}>
-          {groupLabel[op.group]} · {stages[op.stage]}
-        </Typography>
-        <HeaderCopyChip
-          label='Операция'
-          value={op.id}
-          copyLabel='Скопировать номер операции'
-        />
-        {op.detail && <Typography variant='body2'>{op.detail}</Typography>}
-        {op.stage === 'waiting' && (
+  // Success and a cancelled wait are reported in the window header.
+  if (!op || op.stage === 'succeeded' || op.stage === 'cancelled') return null;
+  const manager = d.state?.manager_url;
+  const error = d.review || !d.state?.active ? undefined : d.error || undefined;
+  const title = groupLabel[op.group] + ' · ' + stages[op.stage];
+
+  if (op.stage === 'waiting')
+    return (
+      <SettingsBanner
+        title={stages.waiting}
+        error={error}
+        actions={
+          <SettingButton
+            disabled={d.pending}
+            onClick={() => void d.act('cancel')}
+          >
+            Отменить ожидание
+          </SettingButton>
+        }
+      >
+        Воркеры обновятся, когда закончатся текущие задачи. Новые запуски
+        приостановлены.
+      </SettingsBanner>
+    );
+
+  if (op.stage === 'applying')
+    return (
+      <SettingsBanner title={title} error={error}>
+        {op.group === 'network' ? (
           <>
-            Задачи и их вложенные запуски могут завершиться. Отмена ожидания
-            сохраняет текущих воркеров.
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => void d.act('cancel')}
-              disabled={d.pending}
-            >
-              Отменить ожидание
-            </Button>
+            Соединение может прерваться. Новый адрес нужно будет подтвердить.
+            <AccessLinks config={op.after} manager={manager} />
           </>
+        ) : (
+          'Воркеры перезапускаются с новыми настройками.'
         )}
-        {switching && (
+      </SettingsBanner>
+    );
+
+  if (op.stage === 'confirming') {
+    const origin = mainOrigin(op.after);
+    // Access counts only when confirmed from the new address itself.
+    const onNewAddress = origin === window.location.origin;
+    return (
+      <SettingsBanner
+        title={stages.confirming}
+        aside={op.deadline ? <Countdown deadline={op.deadline} /> : undefined}
+        error={error}
+        actions={
           <>
-            Откройте новый адрес и при необходимости войдите как
-            суперадминистратор. Без подтверждения менеджер вернёт предыдущие
-            настройки.
-            <AccessPaths config={op.after} manager={d.state?.manager_url} />
-            {op.stage === 'confirming' && (
-              <>
-                {op.deadline && <Countdown deadline={op.deadline} />}
-                <Stack direction='row' gap={1} flexWrap='wrap'>
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    onClick={() => void d.act('rollback')}
-                    disabled={d.pending}
-                  >
-                    Вернуть прежний адрес
-                  </Button>
-                  {canConfirm && (
-                    <Button
-                      size='sm'
-                      onClick={() => void d.act('confirm')}
-                      disabled={d.pending}
-                    >
-                      Подтвердить доступ
-                    </Button>
-                  )}
-                </Stack>
-              </>
+            <SettingButton
+              disabled={d.pending}
+              onClick={() => void d.act('rollback')}
+            >
+              Вернуть прежние
+            </SettingButton>
+            {onNewAddress ? (
+              <SettingButton
+                primary
+                disabled={d.pending}
+                onClick={() => void d.act('confirm')}
+              >
+                Подтвердить
+              </SettingButton>
+            ) : (
+              origin && (
+                <SettingLinkButton primary href={settingsUrl(origin)}>
+                  Открыть новый адрес
+                  <IconExternalLink size={15} />
+                </SettingLinkButton>
+              )
             )}
           </>
-        )}
-        {failed && (
-          <>
-            Проверьте состояние сервисов и параметры установки перед повторной
-            попыткой.
-            <AccessPaths config={op.before} manager={d.state?.manager_url} />
-          </>
-        )}
-        {d.error && !d.review && d.state?.active && (
-          <Typography color='error'>{d.error}</Typography>
-        )}
-      </Stack>
-    </Alert>
+        }
+      >
+        {onNewAddress
+          ? 'Новый адрес работает. Подтвердите его, иначе вернутся прежние настройки сети.'
+          : 'Откройте DVT по новому адресу и подтвердите там. Иначе вернутся прежние настройки сети.'}
+      </SettingsBanner>
+    );
+  }
+
+  if (dismissed === op.id) return null;
+  return (
+    <SettingsBanner
+      title={title}
+      error={error}
+      actions={
+        op.stage === 'recovery_required' ? undefined : (
+          <SettingIconButton
+            aria-label='Скрыть сообщение'
+            onClick={() => setDismissed(op.id)}
+          >
+            <IconX size={16} />
+          </SettingIconButton>
+        )
+      }
+    >
+      {op.detail}
+      {op.stage !== 'rolled_back' && (
+        <>
+          <div>Проверьте состояние сервисов, прежде чем пробовать снова.</div>
+          <AccessLinks config={op.before} manager={manager} />
+        </>
+      )}
+    </SettingsBanner>
   );
 }
 
@@ -241,69 +208,59 @@ export function ReviewDialog({ deployment: d }: { deployment: Deployment }) {
   const review = d.review;
   if (!review) return null;
   const { group, preview } = review;
+  const network = group === 'network';
   return (
-    <Dialog
-      open
+    <SettingDialog
+      width={520}
+      title={
+        network ? 'Применить настройки сети?' : 'Применить настройки воркеров?'
+      }
       onClose={d.closeReview}
-      aria-labelledby='review-heading'
-      slotProps={{ paper: { sx: { overflow: 'auto' } } }}
+      actions={
+        <>
+          <SettingButton disabled={d.pending} onClick={d.closeReview}>
+            Назад
+          </SettingButton>
+          <SettingButton
+            primary
+            disabled={d.pending || !!d.state?.active}
+            onClick={() => void d.apply()}
+          >
+            {d.uncertain ? 'Повторить запрос' : 'Применить'}
+          </SettingButton>
+        </>
+      }
     >
-      <DialogHeader>
-        <DialogTitle id='review-heading'>
-          Проверка изменений · {groupLabel[group]}
-        </DialogTitle>
-        <Typography variant='body2' color='text.secondary'>
-          Сервисы · {preview.services.join(', ')}
-        </Typography>
-      </DialogHeader>
-      <DialogContent>
-        <ConfigurationDiff {...preview} group={group} />
-        {group === 'network' ? (
-          <>
-            <Alert variant='warning'>
-              При перезапуске прокси соединение может прерваться. Подтвердите
-              доступ по основному адресу в течение двух минут после запуска.
-              Иначе менеджер вернёт предыдущие настройки.
-            </Alert>
-            <AccessPaths
-              config={preview.after}
-              manager={d.state?.manager_url}
-            />
-          </>
-        ) : (
-          <Alert variant={preview.wait_for_tasks ? 'warning' : 'info'}>
-            {preview.wait_for_tasks
-              ? 'Перед заменой или удалением воркеров DVT дождётся завершения текущих задач. Новые запуски приостанавливаются, задания по расписанию откладываются. Совпадающие запуски пропускаются по обычным правилам. Ожидание можно отменить.'
-              : 'Дополнительные воркеры смогут принимать задачи без перезапуска занятых воркеров.'}
-          </Alert>
-        )}
-        {preview.warnings?.map((warning, i) => (
-          <Alert key={i} variant='warning'>
-            {warningLabels[warning] ?? warning}
-          </Alert>
-        ))}
-        <Typography variant='body2' color='text.secondary'>
-          Изменится только эта группа. Остальные правки останутся в черновике.
-        </Typography>
-        {d.error && <Alert variant='destructive'>{d.error}</Alert>}
-        {d.uncertain && (
-          <Alert variant='warning'>
-            Ответ не получен. Проверяем состояние операции. При повторной
-            отправке будет использован тот же ключ.
-          </Alert>
-        )}
-      </DialogContent>
-      <DialogFooter>
-        <Button variant='ghost' onClick={d.closeReview} disabled={d.pending}>
-          Назад
-        </Button>
-        <Button
-          onClick={() => void d.apply()}
-          disabled={d.pending || !!d.state?.active}
-        >
-          {d.uncertain ? 'Повторить запрос' : 'Применить'}
-        </Button>
-      </DialogFooter>
-    </Dialog>
+      {describeChanges(
+        group,
+        preview.before,
+        preview.after,
+        d.state?.interfaces ?? []
+      ).map(row => (
+        <SettingDiff key={row.label} {...row} />
+      ))}
+      <p style={{ margin: 0, padding: '14px 0 6px' }}>
+        {network
+          ? 'Прокси перезапустится, соединение может прерваться. Подтвердите доступ по новому адресу за две минуты, иначе вернутся прежние настройки.'
+          : preview.wait_for_tasks
+            ? 'DVT дождётся завершения текущих задач и заменит воркеры. Новые запуски приостановятся, ожидание можно отменить.'
+            : 'Новые воркеры начнут принимать задачи сразу. Текущие продолжат работу без перезапуска.'}
+      </p>
+      {network && (
+        <AccessLinks config={preview.after} manager={d.state?.manager_url} />
+      )}
+      {preview.warnings?.map(warning => (
+        <SettingNote key={warning}>
+          {warningLabels[warning] ?? warning}
+        </SettingNote>
+      ))}
+      {d.error && <SettingNote tone='error'>{d.error}</SettingNote>}
+      {d.uncertain && (
+        <SettingNote>
+          Ответ не получен. Проверяем, началось ли применение. Повторный запрос
+          не применит изменения дважды.
+        </SettingNote>
+      )}
+    </SettingDialog>
   );
 }

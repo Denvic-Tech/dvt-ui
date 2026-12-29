@@ -1,24 +1,99 @@
 import { useEffect, useState } from 'react';
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { CircularProgress, styled } from '@mui/material';
 
 import type { AppSettingHistoryItemSchema } from '@/shared/gatewayClient';
-import { HeaderCopyChip } from '@/shared/ui/header-copy-chip';
-import { Alert, Button } from '@/shared/ui/primitives';
+import type { SettingsSectionId } from '@/shared/lib/settings-modal';
+import { tokens } from '@/shared/ui/clean-minimal/tokens';
+import {
+  SettingButton,
+  SettingDescription,
+  SettingGroup,
+  SettingLabel,
+  SettingNote,
+  SettingsBody,
+} from '@/shared/ui/settings-layout';
 
 import { appSettingsApi } from '../api/appSettingsApi';
 import { normalizeFieldValue } from '../model/adapters';
-import { groupLabel, stages, toDraft } from '../model/deployment';
+import {
+  describeChanges,
+  groupLabel,
+  stages,
+  toDraft,
+} from '../model/deployment';
 import type { Deployment } from '../model/hooks/useDeployment';
 import type { RuntimeDrafts } from '../model/hooks/useRuntimeDrafts';
 import { runtimeHistoryValue } from '../model/runtime';
 
-import { ConfigurationDiff } from './deployment/Operation';
-
 interface Props {
   deployment: Deployment;
   runtime: RuntimeDrafts;
-  go: (section: string, key?: string) => void;
+  go: (section: SettingsSectionId, field?: string) => void;
 }
+
+interface Entry {
+  id: string;
+  time: Date;
+  actor: string;
+  label: string;
+  /** Empty when the old value must stay hidden. */
+  from?: string;
+  to: string;
+  /** Why the change did not stay in force. */
+  note?: string | undefined;
+  action?: { label: string; hint: string; disabled: boolean; run: () => void };
+}
+
+const Row = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(200px, 1fr) auto 88px',
+  columnGap: 16,
+  alignItems: 'center',
+  padding: '12px 0',
+  borderTop: `1px solid ${tokens.divider}`,
+  '&:first-of-type': { borderTop: 0 },
+  '@media (max-width: 720px)': {
+    gridTemplateColumns: 'minmax(0, 1fr) 88px',
+    rowGap: 6,
+    '& > :nth-of-type(2)': {
+      gridRow: 2,
+      gridColumn: '1 / -1',
+      justifyContent: 'start',
+    },
+  },
+});
+const Values = styled('div')({
+  maxWidth: 360,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: 8,
+  fontSize: 13,
+  lineHeight: '20px',
+  whiteSpace: 'pre-line',
+  overflowWrap: 'anywhere',
+  fontVariantNumeric: 'tabular-nums',
+  '& > span': { minWidth: 0 },
+});
+
+function dayLabel(date: Date) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Сегодня';
+  if (date.toDateString() === yesterday.toDateString()) return 'Вчера';
+  return date.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    ...(date.getFullYear() !== today.getFullYear() && { year: 'numeric' }),
+  });
+}
+
+const RESTORE = {
+  label: 'Вернуть',
+  hint: 'Подставить прежнее значение. Его нужно будет сохранить',
+};
+
 export function History({ deployment: d, runtime, go }: Props) {
   const [rows, setRows] = useState<AppSettingHistoryItemSchema[]>();
   const [error, setError] = useState(false);
@@ -36,133 +111,157 @@ export function History({ deployment: d, runtime, go }: Props) {
       disposed = true;
     };
   }, []);
-  const events = [
-    ...(d.state?.history ?? []).map(op => ({
-      time: op.created_at,
+
+  const operations = (d.state?.history ?? []).map((op): Entry => {
+    const { group } = op;
+    const changes = describeChanges(
+      group,
+      op.before,
+      op.after,
+      d.state?.interfaces ?? []
+    );
+    const single = changes.length === 1;
+    const text = (side: 'from' | 'to') =>
+      changes
+        .map(row => (single ? '' : row.label + ': ') + row[side])
+        .join('\n');
+    const applied = op.stage === 'succeeded';
+    return {
+      id: op.id,
+      time: new Date(op.created_at),
       actor: op.actor,
-      op,
-    })),
-    ...(rows ?? []).map(row => ({
-      time: row.changed_at,
-      actor: row.changed_by,
-      row,
-    })),
-  ].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+      label: single ? changes[0].label : groupLabel[group],
+      from: text('from'),
+      to: text('to'),
+      ...(applied
+        ? {
+            action: {
+              ...RESTORE,
+              disabled:
+                !!d.drafts[group] || !!d.state?.active || d.pending || !d.live,
+              run: () => {
+                d.edit(group, toDraft(op.before)[group]);
+                go(group);
+              },
+            },
+          }
+        : {
+            note: [stages[op.stage], op.detail].filter(Boolean).join('. '),
+          }),
+    };
+  });
+  const values = (rows ?? []).flatMap((row, index): Entry[] => {
+    const field = runtime.fields.find(item => item.key === row.key);
+    // Unknown or removed definitions might have been secret.
+    if (!field) return [];
+    const secret = field.secret || field.kind === 'password';
+    return [
+      {
+        id: row.key + index,
+        time: new Date(row.changed_at),
+        actor: row.changed_by ?? '',
+        label: field.label,
+        to: secret
+          ? 'Пароль изменён'
+          : runtimeHistoryValue(field, row.new_value),
+        ...(!secret && { from: runtimeHistoryValue(field, row.old_value) }),
+        ...(field.runtimeEditable && {
+          action: {
+            ...(secret
+              ? { label: 'Заменить', hint: 'Ввести пароль заново' }
+              : RESTORE),
+            disabled:
+              field.key in runtime.draft ||
+              runtime.saving ||
+              runtime.loading ||
+              !!runtime.error,
+            run: () => {
+              if (!secret)
+                runtime.edit(field, normalizeFieldValue(row.old_value, field));
+              go(field.section, field.key);
+            },
+          },
+        }),
+      },
+    ];
+  });
+  const days = new Map<string, Entry[]>();
+  [...operations, ...values]
+    .sort((a, b) => b.time.getTime() - a.time.getTime())
+    .forEach(entry => {
+      const day = dayLabel(entry.time);
+      days.set(day, [...(days.get(day) ?? []), entry]);
+    });
+  const loading = (!rows && !error) || runtime.loading;
+
   return (
-    <Stack gap={2}>
+    <SettingsBody>
       {(error || runtime.error) && (
-        <Alert variant='warning'>
-          Не удалось загрузить историю параметров приложения.
-        </Alert>
+        <SettingNote>
+          Не удалось загрузить историю настроек приложения.
+        </SettingNote>
       )}
-      {!rows && !error && <CircularProgress size={20} />}
-      {rows && !events.length && (
-        <Typography color='text.secondary'>Изменений пока нет.</Typography>
+      {d.readError && !d.state && (
+        <SettingNote>
+          Менеджер установки не подключён. История сети и воркеров недоступна.
+        </SettingNote>
       )}
-      {events.map((event, index) => {
-        const meta = (
-          <Typography variant='caption' color='text.secondary'>
-            {new Date(event.time).toLocaleString()} · {event.actor || 'Система'}
-          </Typography>
-        );
-        if ('op' in event) {
-          const { op } = event;
-          const { group } = op;
-          const previous = toDraft(op.before);
-          return (
-            <Stack
-              key={op.id}
-              gap={1}
-              sx={{ bgcolor: 'action.hover', borderRadius: 2, p: 2 }}
-            >
-              <Typography variant='subtitle2'>
-                {groupLabel[group]} · {stages[op.stage]}
-              </Typography>
-              {meta}
-              <HeaderCopyChip
-                label='Операция'
-                value={op.id}
-                copyLabel='Скопировать номер операции'
-              />
-              <ConfigurationDiff {...op} headings={['Было', 'Предложено']} />
-              {op.detail && (
-                <Typography variant='body2'>{op.detail}</Typography>
-              )}
-              {op.stage === 'succeeded' && (
-                <Box>
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    disabled={
-                      !!d.drafts[group] ||
-                      !!d.state?.active ||
-                      d.pending ||
-                      !d.live
-                    }
-                    onClick={() => {
-                      d.edit(group, previous[group]);
-                      go(group === 'workers' ? 'execution' : 'network');
-                    }}
-                  >
-                    Загрузить прежние значения
-                  </Button>
-                </Box>
-              )}
-            </Stack>
-          );
-        }
-        const row = event.row;
-        const field = runtime.fields.find(item => item.key === row.key);
-        // Unknown or removed definitions might have been secret.
-        if (!field) return null;
-        const secret = field.secret || field.kind === 'password';
-        return (
-          <Stack
-            key={index}
-            gap={1}
-            sx={{ bgcolor: 'action.hover', borderRadius: 2, p: 2 }}
-          >
-            <Typography variant='subtitle2'>
-              {field.label} · Сохранено
-            </Typography>
-            {meta}
-            {secret ? (
-              <Typography variant='body2'>
-                Секрет изменён. Для замены введите его заново.
-              </Typography>
-            ) : (
-              <Typography variant='body2'>
-                {runtimeHistoryValue(field, row.old_value)} →{' '}
-                {runtimeHistoryValue(field, row.new_value)}
-              </Typography>
+      {loading ? (
+        <CircularProgress size={20} sx={{ mt: '14px' }} />
+      ) : (
+        !days.size &&
+        !error && <SettingNote tone='info'>Изменений пока нет.</SettingNote>
+      )}
+      {!loading &&
+        Array.from(days, ([day, entries]) => (
+          <SettingGroup key={day} title={day}>
+            {entries.map(
+              ({ id, time, actor, label, from, to, note, action }) => (
+                <Row key={id}>
+                  <div style={{ minWidth: 0 }}>
+                    <SettingLabel>{label}</SettingLabel>
+                    <SettingDescription>
+                      {time.toLocaleTimeString('ru-RU', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                      , {actor || 'Система'}
+                    </SettingDescription>
+                    {note && (
+                      <SettingDescription style={{ color: tokens.warningText }}>
+                        {note}
+                      </SettingDescription>
+                    )}
+                  </div>
+                  <Values>
+                    {from !== undefined && (
+                      <>
+                        <span style={{ color: tokens.textMuted }}>{from}</span>
+                        <span aria-hidden style={{ color: tokens.iconMuted }}>
+                          →
+                        </span>
+                      </>
+                    )}
+                    <span>{to}</span>
+                  </Values>
+                  <div>
+                    {action && (
+                      <SettingButton
+                        title={action.hint}
+                        aria-label={action.label + ' · ' + label}
+                        disabled={action.disabled}
+                        sx={{ width: '100%', height: 32, p: 0 }}
+                        onClick={action.run}
+                      >
+                        {action.label}
+                      </SettingButton>
+                    )}
+                  </div>
+                </Row>
+              )
             )}
-            {field.runtimeEditable && (
-              <Box>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  disabled={
-                    field.key in runtime.draft ||
-                    runtime.saving ||
-                    runtime.loading ||
-                    !!runtime.error
-                  }
-                  onClick={() => {
-                    if (!secret)
-                      runtime.edit(
-                        field,
-                        normalizeFieldValue(row.old_value, field)
-                      );
-                    go(field.section, field.key);
-                  }}
-                >
-                  {secret ? 'Ввести заново' : 'Загрузить прежнее значение'}
-                </Button>
-              </Box>
-            )}
-          </Stack>
-        );
-      })}
-    </Stack>
+          </SettingGroup>
+        ))}
+    </SettingsBody>
   );
 }

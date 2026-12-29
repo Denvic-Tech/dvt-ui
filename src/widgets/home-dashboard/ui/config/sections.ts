@@ -19,6 +19,8 @@ import type { ElementType } from 'react';
 
 import { PROFILE_SECTION_PATHS } from '@/features/profile/user-profile-navigation';
 
+import { settingsHash } from '@/shared/lib/settings-modal';
+
 export type HomeRole = 'user' | 'admin' | 'superadmin';
 
 export type HomeSection = {
@@ -112,7 +114,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     label: 'Настройки',
     group: 'Система',
     icon: IconSettings,
-    to: '/settings',
+    to: `/${settingsHash()}`,
     roles: SUPERADMINS,
   },
   {
@@ -128,7 +130,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     label: 'Обновление',
     group: 'Система',
     icon: IconCircleArrowUp,
-    to: '/settings/maintenance',
+    to: `/${settingsHash('maintenance')}`,
     roles: SUPERADMINS,
   },
   {

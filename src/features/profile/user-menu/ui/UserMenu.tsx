@@ -8,12 +8,18 @@ import {
   Typography,
 } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
-import { IconChevronRight, IconLogout } from '@tabler/icons-react';
+import {
+  IconChevronRight,
+  IconLogout,
+  IconSettings,
+} from '@tabler/icons-react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import { getAvailableProfileSectionGroups } from '@/features/profile/user-profile-navigation';
 
-import { useCurrentUser } from '@/entities/user';
+import { normalizeRole, useCurrentUser } from '@/entities/user';
+
+import { useSettingsLink } from '@/shared/lib/settings-modal';
 
 import { useAuth } from '@/contexts/AuthContext.tsx';
 
@@ -73,6 +79,7 @@ export const UserMenu: React.FC = () => {
   const { user } = useCurrentUser();
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const settingsLink = useSettingsLink();
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const close = () => setAnchor(null);
 
@@ -222,6 +229,18 @@ export const UserMenu: React.FC = () => {
         ])}
 
         <Box role='separator' sx={separatorSx} />
+        {normalizeRole(user?.role) === 'superadmin' && (
+          <MenuItem
+            component={RouterLink}
+            {...settingsLink}
+            disableRipple
+            onClick={close}
+            sx={itemSx}
+          >
+            <IconSettings size={ITEM_ICON_SIZE} />
+            Настройки
+          </MenuItem>
+        )}
         <MenuItem
           disableRipple
           onClick={() => void handleLogout()}

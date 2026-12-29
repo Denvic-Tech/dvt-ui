@@ -16,6 +16,7 @@ import { useTaskExecutionStatus } from '@/entities/project/task-execution-status
 import { normalizeRole, useCurrentUser } from '@/entities/user';
 
 import { TaskExecutionStatus } from '@/shared/gatewayClient';
+import { useSettingsLink } from '@/shared/lib/settings-modal';
 import { Button, IconButton, Panel, Tooltip } from '@/shared/ui/primitives';
 
 import {
@@ -47,11 +48,12 @@ import {
 
 function SettingsLink() {
   const { user } = useCurrentUser();
+  const link = useSettingsLink();
   if (normalizeRole(user?.role) !== 'superadmin') return null;
   return (
     <Button
       component={RouterLink as React.ElementType}
-      {...({ to: '/settings' } as { to: string })}
+      {...link}
       variant='outline'
       size='xs'
       startIcon={<SettingsOutlinedIcon />}

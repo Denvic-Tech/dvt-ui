@@ -103,12 +103,8 @@ describe('protected update', () => {
 
     render(<ProtectedUpdatePanel managerOrigin='https://localhost:19169' />);
 
-    expect(
-      await screen.findByText('Работает DVT 1.25.0, схема базы aabbcc.')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Подготовить обновление' })
-    ).toBeEnabled();
+    expect(await screen.findByText('DVT 1.25.0')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Подготовить' })).toBeEnabled();
   });
 
   it('submits the final release when a compatible intermediate is required', async () => {
@@ -136,9 +132,7 @@ describe('protected update', () => {
     });
     api.prepare.mockResolvedValue({ data: operation });
     render(<ProtectedUpdatePanel managerOrigin='https://localhost:19169' />);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Подготовить обновление' })
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Подготовить' }));
     await waitFor(() =>
       expect(api.prepare).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -157,9 +151,9 @@ describe('protected update', () => {
     const apply = await screen.findByRole('button', {
       name: 'Применить обновление',
     });
-    expect(screen.getByText('Работает 1.25.0, схема aabbcc.')).toBeTruthy();
+    expect(screen.getByText('1.25.0 → 1.25.1rc1')).toBeTruthy();
     const link = screen.getByRole('link', {
-      name: 'Открыть защищённый мастер обновлений',
+      name: 'Открыть',
     });
     expect(link.getAttribute('href')).toBe(
       `https://localhost:19169/#operation=${operation.id}`

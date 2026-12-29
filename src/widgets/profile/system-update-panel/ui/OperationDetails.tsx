@@ -1,14 +1,12 @@
-import {
-  Alert,
-  Box,
-  Card,
-  CardContent,
-  Stack,
-  Typography,
-} from '@mui/material';
 import type { ReactNode } from 'react';
 
 import type { OperationView } from '@/shared/gatewayClient';
+import { MONO_FONT_FAMILY } from '@/shared/ui/clean-minimal/tokens';
+import {
+  SettingGroup,
+  SettingNote,
+  SettingRow,
+} from '@/shared/ui/settings-layout';
 
 import { updateFailureMessage } from './updateFailureMessage';
 
@@ -40,71 +38,80 @@ export function OperationDetails({
   children: ReactNode;
 }) {
   const plan = operation.plan;
+  const list = (names: string[]) => (
+    <div style={{ textAlign: 'right' }}>{names.join(', ')}</div>
+  );
+  const code = { fontFamily: MONO_FONT_FAMILY, fontSize: 12 };
   return (
-    <Card
-      component='section'
-      aria-label='Операция обновления'
-      variant='outlined'
-    >
-      <CardContent>
-        <Stack spacing={1.5}>
-          <Typography variant='h6'>
-            Обновление до {operation.version}
-          </Typography>
-          <Typography>
-            ID операции <Box component='code'>{operation.id}</Box>
-          </Typography>
-          <Typography role='status'>{stages[operation.stage]}</Typography>
-          {operation.failure && (
-            <Alert severity='error'>
-              {updateFailureMessage(operation.failure)}
-            </Alert>
+    <SettingGroup title={'Обновление до ' + operation.version}>
+      <SettingRow label='Состояние'>
+        <span role='status'>{stages[operation.stage]}</span>
+      </SettingRow>
+      {operation.failure && (
+        <SettingNote tone='error'>
+          {updateFailureMessage(operation.failure)}
+        </SettingNote>
+      )}
+      {operation.actions.includes('restore_start') && (
+        <SettingNote>
+          Запуск восстановленного DVT подтверждается в мастере обновлений.
+        </SettingNote>
+      )}
+      {plan && (
+        <>
+          <SettingRow label='Версия'>
+            {plan.source_version} → {plan.target_version}
+          </SettingRow>
+          <SettingRow label='Схема базы'>
+            {plan.source_revision} → {plan.target_revision}
+          </SettingRow>
+          {plan.add.length > 0 && (
+            <SettingRow label='Добавятся' width={320}>
+              {list(plan.add)}
+            </SettingRow>
           )}
-          {plan && (
-            <>
-              <Typography variant='subtitle1'>План обновления</Typography>
-              <Typography>
-                Работает {plan.source_version}, схема {plan.source_revision}.
-              </Typography>
-              <Typography>
-                Цель {plan.target_version}, схема {plan.target_revision}.
-              </Typography>
-              <Typography sx={{ overflowWrap: 'anywhere' }}>
-                Манифест <Box component='code'>{operation.manifest_digest}</Box>
-              </Typography>
-              {plan.add.length > 0 && (
-                <Typography>Будут добавлены {plan.add.join(', ')}.</Typography>
-              )}
-              {plan.recreate.length > 0 && (
-                <Typography>
-                  Будут пересозданы {plan.recreate.join(', ')}.
-                </Typography>
-              )}
-              {plan.retire.length > 0 && (
-                <Typography>Будут удалены {plan.retire.join(', ')}.</Typography>
-              )}
-              <Typography>
-                Образы с распаковкой до {gib(plan.pull_and_unpack_bytes)} ГиБ.
-                Резерв под данные {gib(plan.data_reserve_bytes)} ГиБ.
-              </Typography>
-              <Typography>
-                Окно включает ожидание активных задач до{' '}
-                {plan.maintenance_drain_seconds} с, создание копии, миграцию и
-                проверку готовности. Активные задачи завершаются, непринятые
-                корневые запуски отменяются. Запуски по расписанию в окне
-                пропускаются, существующие повторы сохраняются.
-              </Typography>
-              {plan.rollback === 'restore_backup' && (
-                <Typography>
-                  Для отката после миграции потребуется резервная копия. Записи
-                  после её создания будут потеряны.
-                </Typography>
-              )}
-            </>
+          {plan.recreate.length > 0 && (
+            <SettingRow label='Пересоздадутся' width={320}>
+              {list(plan.recreate)}
+            </SettingRow>
           )}
-          {children}
-        </Stack>
-      </CardContent>
-    </Card>
+          {plan.retire.length > 0 && (
+            <SettingRow label='Удалятся' width={320}>
+              {list(plan.retire)}
+            </SettingRow>
+          )}
+          <SettingRow
+            label='Место на диске'
+            description='Образы с распаковкой и резерв под данные'
+          >
+            {gib(plan.pull_and_unpack_bytes)} + {gib(plan.data_reserve_bytes)}{' '}
+            ГиБ
+          </SettingRow>
+          <SettingRow
+            label='Ожидание задач'
+            description='Активные задачи завершатся, непринятые запуски отменятся, запуски по расписанию пропустятся. Повторы сохранятся'
+          >
+            до {plan.maintenance_drain_seconds} с
+          </SettingRow>
+          {plan.rollback === 'restore_backup' && (
+            <SettingNote>
+              Для отката после миграции понадобится резервная копия. Записи,
+              сделанные после её создания, пропадут.
+            </SettingNote>
+          )}
+        </>
+      )}
+      <SettingRow label='ID операции'>
+        <span style={code}>{operation.id}</span>
+      </SettingRow>
+      <SettingRow label='Манифест' width={320}>
+        <div style={{ ...code, textAlign: 'right' }}>
+          {operation.manifest_digest}
+        </div>
+      </SettingRow>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 8 }}>
+        {children}
+      </div>
+    </SettingGroup>
   );
 }

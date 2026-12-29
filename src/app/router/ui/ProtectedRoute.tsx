@@ -1,6 +1,9 @@
 import React, { memo } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+
+import { keepSettingsHash } from '@/shared/lib/settings-modal';
+
 import { useAuth } from '@/contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -44,7 +47,8 @@ export const ProtectedRoute = memo(function ProtectedRoute({
   }
 
   if (requireAuth && !isAuthenticated) {
-    const returnUrl = location.pathname + location.search;
+    const returnUrl =
+      location.pathname + location.search + keepSettingsHash(location.hash);
     const signInUrl = `/sign_in?returnUrl=${encodeURIComponent(returnUrl)}`;
     return <Navigate to={signInUrl} replace />;
   }
