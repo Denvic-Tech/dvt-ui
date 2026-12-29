@@ -1,4 +1,9 @@
-import { calendarDay, serverNow, viewerZone } from '@/shared/lib/time';
+import {
+  calendarDay,
+  displayTime,
+  serverNow,
+  viewerZone,
+} from '@/shared/lib/time';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -7,11 +12,7 @@ export const startOfDay = (time: number): number => {
 };
 
 export const formatClock = (time: number): string =>
-  new Intl.DateTimeFormat('ru-RU', {
-    timeZone: viewerZone(),
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(time);
+  displayTime(time, { hour: '2-digit', minute: '2-digit' });
 
 /** Day label for run lists: «сегодня», «вчера», «3 дн. назад». */
 export const formatRunDay = (

@@ -365,18 +365,13 @@ const formatDuration = (
     return null;
   }
 
-  const startMs = new Date(start).getTime();
+  const startMs = instantMs(start);
   if (Number.isNaN(startMs)) {
     return null;
   }
 
-  const endMs =
-    end == null
-      ? fallbackEndMs
-      : Number.isNaN(new Date(end).getTime())
-        ? null
-        : new Date(end).getTime();
-  if (endMs == null) {
+  const endMs = end == null ? fallbackEndMs : instantMs(end);
+  if (endMs == null || !Number.isFinite(endMs)) {
     return null;
   }
 
@@ -386,7 +381,7 @@ const formatDuration = (
   }
 
   if (durationMs < 1000) {
-    return `${durationMs}мс`;
+    return `${Math.floor(durationMs)}мс`;
   }
 
   if (durationMs < 60000) {
@@ -941,9 +936,9 @@ const RunDetailsDialog: React.FC<{
           {group.runs.map(run => {
             const runStatus = normalizeRunStatus(run.status);
             const duration = formatDuration(
-              run.started_at ?? run.queued_at,
+              run.started_at,
               run.finished_at,
-              openedAtMs ?? undefined
+              runStatus === 'RUNNING' ? (openedAtMs ?? undefined) : undefined
             );
 
             return (
@@ -1007,7 +1002,9 @@ const RunDetailsDialog: React.FC<{
                   }}
                 >
                   <Box>
-                    <Box sx={{ color: '#9ca3af', mb: 0.25 }}>Started:</Box>
+                    <Box sx={{ color: '#9ca3af', mb: 0.25 }}>
+                      {run.started_at ? 'Started:' : 'Queued:'}
+                    </Box>
                     <Box sx={{ color: '#111827', fontWeight: 500 }}>
                       {formatRunDateTime(run.started_at ?? run.queued_at)}
                     </Box>

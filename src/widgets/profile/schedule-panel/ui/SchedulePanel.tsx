@@ -131,15 +131,16 @@ const buildSchedulePatchPayload = (
   retry: RetrySettingsFormData
 ): SchedulePatchData => {
   const { project_id: _id, ...current } = buildSchedulePayload(entry);
-  const previous = {
-    ...current,
-    ...buildRetryPayload(buildRetrySettings(entry)),
-  };
+  const savedRetry = buildRetryPayload(buildRetrySettings(entry));
+  const previous = { ...current, ...savedRetry };
   const desired = {
     cron: form.cron,
     mode: form.mode ?? 'full',
     force_exec: form.force_exec ?? false,
-    ...buildRetryPayload(retry),
+    // Hidden inputs are not part of a disable request.
+    ...(retry.enabled
+      ? buildRetryPayload(retry)
+      : { ...savedRetry, max_retries: 0 }),
   };
   return Object.fromEntries(
     Object.entries(desired).filter(
@@ -180,6 +181,8 @@ export const SchedulePanel: React.FC = () => {
     null
   );
   const [zone, setZone] = useState('UTC');
+  const [draftV2, setDraftV2] = useState(false);
+  const latestRequest = useRef(0);
   const [instanceRevision, setInstanceRevision] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -192,8 +195,24 @@ export const SchedulePanel: React.FC = () => {
     !editingEntry ||
     (editingEntry.time_zone ?? 'UTC') !== zone ||
     formData.cron !== editingEntry.cron;
+  const protocolChanged =
+    draftV2 !== viewer.supported || draftV2 !== Boolean(capability);
+  const lockedRule =
+    ruleChanged &&
+    !allowZones &&
+    (zone !== 'UTC' || (editingEntry?.time_zone ?? 'UTC') !== 'UTC');
+  const defaultChanged =
+    instanceRevision !== undefined &&
+    capability &&
+    (instanceRevision !== String(capability.instance_time_zone_revision) ||
+      zone !== capability.instance_time_zone);
   const forecast = useSchedulePreview(
-    dialogOpen && capability && formData.project_id && formData.cron.trim()
+    dialogOpen &&
+      capability &&
+      !protocolChanged &&
+      !defaultChanged &&
+      formData.project_id &&
+      formData.cron.trim()
       ? {
           project_id: formData.project_id,
           cron: formData.cron,
@@ -201,7 +220,7 @@ export const SchedulePanel: React.FC = () => {
           ...(instanceRevision ? { instance_revision: instanceRevision } : {}),
         }
       : null,
-    recheck
+    JSON.stringify([recheck, capability?.calculation_version, allowZones])
   );
   const preview = forecast?.preview;
   const changingZone = Boolean(
@@ -221,11 +240,11 @@ export const SchedulePanel: React.FC = () => {
   const filteredProjects = useMemo(() => {
     const normalizedQuery = projectSearch.trim().toLowerCase();
 
-    if (!normalizedQuery) {
-      return projects;
-    }
-
+    // Legacy POST replaces the entire schedule. Existing rules must use edit.
+    const scheduled = new Set(schedules.map(entry => entry.project_id));
     return projects.filter(project => {
+      if (scheduled.has(project.id)) return false;
+      if (!normalizedQuery) return true;
       const name = (project.name || project.id).toLowerCase();
       const email = project.user_email?.toLowerCase() ?? '';
       const id = project.id.toLowerCase();
@@ -236,13 +255,14 @@ export const SchedulePanel: React.FC = () => {
         id.includes(normalizedQuery)
       );
     });
-  }, [projectSearch, projects]);
+  }, [projectSearch, projects, schedules]);
 
   const fetchData = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
-    setSchedulerUnavailableMessage(null);
     try {
       const projResp = await client.projects.get();
+      if (request !== latestRequest.current) return;
       const projectsList = (projResp as { data?: unknown })?.data ?? projResp;
       const validProjects = Array.isArray(projectsList) ? projectsList : [];
       setProjects(validProjects as ProjectOption[]);
@@ -259,7 +279,7 @@ export const SchedulePanel: React.FC = () => {
             : null;
           if (viewer.supported && !features?.calculation_version)
             throw new Error('Scheduler capability missing');
-          setCapability(features);
+          if (request !== latestRequest.current) return;
           const resp = await (
             features
               ? client.projects.scheduler.v2.scheduled
@@ -272,11 +292,15 @@ export const SchedulePanel: React.FC = () => {
             }
           );
 
+          if (request !== latestRequest.current) return;
+          setCapability(features);
+          setSchedulerUnavailableMessage(null);
           const taskData = (resp as { data?: unknown })?.data ?? resp;
           setSchedules(
             Array.isArray(taskData) ? (taskData as ScheduleEntry[]) : []
           );
         } catch (error) {
+          if (request !== latestRequest.current) return;
           setSchedules([]);
           setCapability(null);
           setSchedulerUnavailableMessage(
@@ -294,14 +318,17 @@ export const SchedulePanel: React.FC = () => {
         }
       } else {
         setSchedules([]);
+        setCapability(null);
+        setSchedulerUnavailableMessage(null);
       }
     } catch (error) {
+      if (request !== latestRequest.current) return;
       console.error('Ошибка загрузки данных:', error);
       setSchedulerUnavailableMessage(
         'Не удалось получить данные планировщика.'
       );
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [viewer.supported]);
 
@@ -310,7 +337,12 @@ export const SchedulePanel: React.FC = () => {
   }, [fetchData, viewer.zonedSchedulesEnabled, viewer.instanceRevision]);
 
   const handleOpenDialog = (entry?: ScheduleEntry) => {
-    if (!entry && schedulerUnavailableMessage) {
+    if (
+      loading ||
+      saving ||
+      schedulerUnavailableMessage ||
+      viewer.supported !== Boolean(capability)
+    ) {
       return;
     }
 
@@ -324,12 +356,24 @@ export const SchedulePanel: React.FC = () => {
       setRetrySettings(buildRetrySettings());
     }
     setSaveError('');
+    setDraftV2(Boolean(capability));
     setConfirmed('');
-    setZone(entry?.time_zone ?? (entry || !allowZones ? 'UTC' : viewer.zone));
+    const inherit =
+      !entry &&
+      allowZones &&
+      viewer.mode === 'instance' &&
+      !viewer.fallback &&
+      capability;
+    setZone(
+      entry?.time_zone ??
+        (entry || !allowZones
+          ? 'UTC'
+          : inherit
+            ? inherit.instance_time_zone
+            : viewer.zone)
+    );
     setInstanceRevision(
-      !entry && allowZones && viewer.mode === 'instance' && !viewer.fallback
-        ? String(viewer.instanceRevision)
-        : undefined
+      inherit ? String(inherit.instance_time_zone_revision) : undefined
     );
     setDialogOpen(true);
   };
@@ -357,7 +401,7 @@ export const SchedulePanel: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (saveBlocked) return;
     setSaving(true);
     setSaveError('');
     try {
@@ -393,7 +437,12 @@ export const SchedulePanel: React.FC = () => {
         } else if (Object.keys(body).length)
           await api.schedule.projectId(editingEntry.project_id).patch({ body });
       } else {
-        const body = { ...formData, ...buildRetryPayload(retrySettings) };
+        const body = {
+          ...formData,
+          ...buildRetryPayload(
+            retrySettings.enabled ? retrySettings : DEFAULT_RETRY_SETTINGS
+          ),
+        };
         if (capability) {
           if (!preview) return;
           await api.v2.schedule.post({
@@ -569,9 +618,31 @@ export const SchedulePanel: React.FC = () => {
   const latest = schedules.find(
     item => item.project_id === formData.project_id
   );
-  const stale = Boolean(
-    saveError && latest && latest.row_version !== editingEntry?.row_version
-  );
+  const stale =
+    !loading &&
+    !schedulerUnavailableMessage &&
+    (editingEntry
+      ? !latest ||
+        latest.row_version !== editingEntry.row_version ||
+        (!draftV2 &&
+          (latest.cron !== editingEntry.cron ||
+            latest.disabled !== editingEntry.disabled ||
+            JSON.stringify(buildRetrySettings(latest)) !==
+              JSON.stringify(buildRetrySettings(editingEntry))))
+      : Boolean(latest));
+  const saveBlocked =
+    saving ||
+    loading ||
+    stale ||
+    protocolChanged ||
+    lockedRule ||
+    Boolean(schedulerUnavailableMessage) ||
+    (draftV2 &&
+      ruleChanged &&
+      (!preview || (changingZone && confirmed !== preview.preview_token))) ||
+    !formData.project_id ||
+    !formData.cron.trim() ||
+    !isRetrySettingsValid(retrySettings);
 
   // Reloads after saving must not bring the skeleton back over the list.
   const hasLoadedRef = useRef(false);
@@ -590,7 +661,12 @@ export const SchedulePanel: React.FC = () => {
         headerActions={
           <TokenListCreateButton
             disableRipple
-            disabled={Boolean(schedulerUnavailableMessage)}
+            disabled={
+              loading ||
+              saving ||
+              Boolean(schedulerUnavailableMessage) ||
+              projects.length === 0
+            }
             onClick={() => handleOpenDialog()}
           >
             <AddRoundedIcon sx={{ fontSize: 16 }} />
@@ -605,7 +681,14 @@ export const SchedulePanel: React.FC = () => {
               Сервис расписаний недоступен
             </S.SchedulerWarningTitle>
             <S.SchedulerWarningText>
-              {schedulerUnavailableMessage}
+              {schedulerUnavailableMessage}{' '}
+              <button
+                type='button'
+                onClick={() => void fetchData()}
+                disabled={loading}
+              >
+                Обновить
+              </button>
             </S.SchedulerWarningText>
           </S.SchedulerWarning>
         ) : null}
@@ -632,6 +715,10 @@ export const SchedulePanel: React.FC = () => {
             <TokenListEmptyState title='Список недоступен'>
               Пока невозможно загрузить список расписаний.
             </TokenListEmptyState>
+          ) : projects.length === 0 ? (
+            <TokenListEmptyState title='Проектов пока нет'>
+              Для создания расписания нужен доступный проект.
+            </TokenListEmptyState>
           ) : schedules.length === 0 ? (
             <TokenListEmptyState title='Расписаний пока нет'>
               <TokenListEmptyLink
@@ -651,7 +738,14 @@ export const SchedulePanel: React.FC = () => {
                   name={
                     projectNames[schedule.project_id] || schedule.project_id
                   }
-                  isPending={pendingByProjectId[schedule.project_id] === true}
+                  isPending={
+                    loading ||
+                    Boolean(schedulerUnavailableMessage) ||
+                    pendingByProjectId[schedule.project_id] === true ||
+                    (!allowZones &&
+                      Boolean(schedule.disabled) &&
+                      (schedule.time_zone ?? 'UTC') !== 'UTC')
+                  }
                   onSuspend={
                     capability && currentUserRole === 'superadmin'
                       ? () => void suspend(schedule)
@@ -680,24 +774,17 @@ export const SchedulePanel: React.FC = () => {
         }
         actions={
           <>
-            <CancelButton type='button' onClick={() => setDialogOpen(false)}>
+            <CancelButton
+              type='button'
+              disabled={saving}
+              onClick={() => setDialogOpen(false)}
+            >
               Отмена
             </CancelButton>
             <CreateButton
               type='button'
               onClick={() => void handleSave()}
-              disabled={
-                saving ||
-                stale ||
-                Boolean(schedulerUnavailableMessage) ||
-                (Boolean(capability) &&
-                  ruleChanged &&
-                  (!preview ||
-                    (changingZone && confirmed !== preview.preview_token))) ||
-                !formData.project_id ||
-                !formData.cron.trim() ||
-                !isRetrySettingsValid(retrySettings)
-              }
+              disabled={saveBlocked}
             >
               {editingEntry ? 'Сохранить изменения' : 'Создать'}
             </CreateButton>
@@ -807,7 +894,9 @@ export const SchedulePanel: React.FC = () => {
                     ))
                   ) : (
                     <S.ProjectMenuEmptyState>
-                      Ничего не найдено
+                      {projectSearch.trim()
+                        ? 'Ничего не найдено'
+                        : 'У всех проектов уже есть расписание'}
                     </S.ProjectMenuEmptyState>
                   )}
                 </S.ProjectMenuScrollArea>
@@ -948,6 +1037,14 @@ export const SchedulePanel: React.FC = () => {
                 ) : null}
               </S.RetrySettingsGrid>
             ) : null}
+            {retrySettings.enabled &&
+              retrySettings.backoff === 'exponential' &&
+              Number(retrySettings.maxDelaySeconds) <
+                Number(retrySettings.delaySeconds) && (
+                <Box role='alert'>
+                  Максимальная задержка не может быть меньше первой.
+                </Box>
+              )}
           </S.RetrySection>
           <Box>
             {capability && (
@@ -963,11 +1060,14 @@ export const SchedulePanel: React.FC = () => {
                   }}
                 />
                 {allowZones &&
-                  (zone !== capability.instance_time_zone || changingZone) && (
+                  (zone !== capability.instance_time_zone ||
+                    defaultChanged ||
+                    changingZone) && (
                     <Box
                       sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}
                     >
-                      {zone !== capability.instance_time_zone && (
+                      {(zone !== capability.instance_time_zone ||
+                        defaultChanged) && (
                         <Button
                           size='small'
                           sx={{ textTransform: 'none', fontSize: 12 }}
@@ -1008,43 +1108,81 @@ export const SchedulePanel: React.FC = () => {
               onChange={newCron => setFormData({ ...formData, cron: newCron })}
             />
           </Box>
-          {capability && formData.project_id && (
-            <Box>
-              {preview ? (
-                <ScheduleForecast
-                  data={preview}
-                  viewer={viewer.zone}
-                  previous={editingEntry}
-                />
-              ) : forecast?.failed ? (
-                <Box role='alert'>
-                  Не удалось рассчитать время. Проверьте пояс и CRON.{' '}
-                  <button type='button' onClick={() => setRecheck(i => i + 1)}>
-                    Обновить
-                  </button>
-                </Box>
-              ) : (
-                'Расчёт времени…'
-              )}
-              {changingZone && preview && (
-                <label>
-                  <input
-                    type='checkbox'
-                    checked={confirmed === preview.preview_token}
-                    onChange={e =>
-                      setConfirmed(
-                        e.target.checked ? preview.preview_token : ''
-                      )
-                    }
-                  />
-                  Подтверждаю новые даты и время запусков
-                </label>
-              )}
-            </Box>
-          )}
-          {saveError && (
+          {protocolChanged || schedulerUnavailableMessage ? (
             <Box role='alert'>
-              {saveError}{' '}
+              Сервис расписаний недоступен или его версия изменилась. Проверьте
+              соединение и откройте расписание заново.{' '}
+              <button
+                type='button'
+                disabled={loading}
+                onClick={() => void fetchData()}
+              >
+                Обновить
+              </button>
+            </Box>
+          ) : lockedRule ? (
+            <Box role='alert'>
+              Изменение расписаний с часовым поясом временно отключено. Черновик
+              сохранён в этом окне.
+            </Box>
+          ) : defaultChanged ? (
+            <Box role='alert'>
+              Часовой пояс DVT изменился. Выберите актуальный пояс DVT или{' '}
+              <button
+                type='button'
+                onClick={() => setInstanceRevision(undefined)}
+              >
+                оставить {zone}
+              </button>
+            </Box>
+          ) : (
+            capability &&
+            formData.project_id && (
+              <Box>
+                {preview ? (
+                  <ScheduleForecast
+                    data={preview}
+                    viewer={viewer.zone}
+                    previous={editingEntry}
+                  />
+                ) : forecast?.failed ? (
+                  <Box role='alert'>
+                    Не удалось рассчитать время. Проверьте пояс и CRON.{' '}
+                    <button
+                      type='button'
+                      disabled={loading}
+                      onClick={() => {
+                        void fetchData();
+                        setRecheck(i => i + 1);
+                      }}
+                    >
+                      Обновить
+                    </button>
+                  </Box>
+                ) : (
+                  'Расчёт времени…'
+                )}
+                {changingZone && preview && (
+                  <label>
+                    <input
+                      type='checkbox'
+                      checked={confirmed === preview.preview_token}
+                      onChange={e =>
+                        setConfirmed(
+                          e.target.checked ? preview.preview_token : ''
+                        )
+                      }
+                    />
+                    Подтверждаю новые даты и время запусков
+                  </label>
+                )}
+              </Box>
+            )
+          )}
+          {(saveError || stale) && (
+            <Box role='alert'>
+              {saveError ||
+                'Расписание изменилось. Обновите данные перед сохранением.'}{' '}
               {latest && (
                 <>
                   Сейчас сохранено: {latest.cron} · {latest.time_zone ?? 'UTC'}{' '}

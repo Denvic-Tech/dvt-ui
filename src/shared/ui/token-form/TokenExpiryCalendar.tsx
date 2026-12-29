@@ -41,7 +41,7 @@ export const TokenExpiryCalendar = <T extends TokenExpiryValue>({
   onChange,
   onClose,
 }: TokenExpiryCalendarProps<T>) => {
-  const zone = viewerZone();
+  const [zone] = React.useState(() => form.expiryZone ?? viewerZone());
   const today = dayjs.utc(calendarDay(serverNow(), zone) * 86400000);
   const selectedDate = form.expiryMode === 'date' ? form.expiryDate : null;
   const [month, setMonth] = React.useState(() =>

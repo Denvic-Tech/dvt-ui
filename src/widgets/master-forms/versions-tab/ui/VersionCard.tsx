@@ -6,7 +6,8 @@ import Typography from '@mui/material/Typography';
 import { classifySchemaChange } from '@/entities/master-form';
 
 import type { MasterFormVersionReadSchema } from '@/shared/gatewayClient';
-import { displayTime } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   Badge,
   Button,
@@ -49,6 +50,7 @@ export function VersionCard({
   onRestore,
 }: VersionCardProps) {
   const titleId = useId();
+  const zone = useViewerZone();
   const status = STATUS[version.status];
   const { fields, unique_key_field_ids: keyIds = [] } = version.schema_snapshot;
   const namesById = new Map(fields.map(field => [field.field_id, field.name]));
@@ -96,7 +98,7 @@ export function VersionCard({
               <Typography variant='body2' color='text.secondary'>
                 {version.published_at ? 'Публикация' : 'Создание'}{' '}
                 <time dateTime={dateTime}>
-                  {displayTime(dateTime, {
+                  {formatInstant(dateTime, zone, {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   })}

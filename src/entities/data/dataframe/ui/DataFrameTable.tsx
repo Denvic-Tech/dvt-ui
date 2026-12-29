@@ -14,6 +14,7 @@ import { TbDecimal } from 'react-icons/tb';
 
 import type { Column as DFColumn, DataFrameData } from '@/shared/gatewayClient';
 import { formatArrowType } from '@/shared/lib/formatArrowType';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
 import { previewTime } from '@/shared/lib/previewTime';
 
 import { formatPreviewValue } from '../model/formatPreviewValue';
@@ -146,6 +147,7 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
   rowsOnScreen = 25,
 }) => {
   const { columns, values } = data;
+  const zone = useViewerZone();
 
   const rows = useMemo(
     () =>
@@ -170,7 +172,7 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
         const v = params.value;
 
         if (col.dtype === 'DATETIME') {
-          const text = previewTime(v, col.dtype_metadata?.arrow_type);
+          const text = previewTime(v, col.dtype_metadata?.arrow_type, zone);
           if (text !== null) return <span title={String(v)}>{text}</span>;
         }
 
@@ -191,7 +193,7 @@ export const DataFrameTable: React.FC<DataFrameTableProps> = ({
         renderCell: cellRenderer,
       };
     });
-  }, [columns]);
+  }, [columns, zone]);
 
   const MAX_H = calcTargetMaxHeight(rowsOnScreen);
 

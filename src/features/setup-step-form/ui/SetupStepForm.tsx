@@ -17,6 +17,7 @@ import {
   validateSetupFormValues,
 } from '@/app/setup';
 
+import { currentDevice } from '@/shared/lib/time';
 import { TimeZoneSelect } from '@/shared/ui/time-zone-select';
 import { zoneSources } from '@/shared/ui/time-zone-select/sources';
 
@@ -214,8 +215,7 @@ export const SetupStepForm: React.FC<SetupStepFormProps> = ({
                   field.key === 'instance_time_zone' &&
                   field.timeZoneOptions
                 ) {
-                  const device =
-                    Intl.DateTimeFormat().resolvedOptions().timeZone;
+                  const device = currentDevice();
                   const pick = (zone: string) => {
                     const nextValues = { ...values, [field.key]: zone };
                     setValues(nextValues);
@@ -235,15 +235,17 @@ export const SetupStepForm: React.FC<SetupStepFormProps> = ({
                         Предложено · {String(field.value)} (
                         {zoneSources[field.timeZoneSource ?? 'default']})
                       </Typography>
-                      {device && device !== values[field.key] && (
-                        <Button
-                          disabled={loading}
-                          size='small'
-                          onClick={() => pick(device)}
-                        >
-                          Использовать пояс устройства · {device}
-                        </Button>
-                      )}
+                      {device &&
+                        field.timeZoneOptions.includes(device) &&
+                        device !== values[field.key] && (
+                          <Button
+                            disabled={loading}
+                            size='small'
+                            onClick={() => pick(device)}
+                          >
+                            Использовать пояс устройства · {device}
+                          </Button>
+                        )}
                     </Stack>
                   );
                 }

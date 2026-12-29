@@ -29,6 +29,7 @@ import { useTaskExecutionStatus } from '@/entities/project/task-execution-status
 
 import type { Column as DFColumn } from '@/shared/gatewayClient';
 import { formatArrowType } from '@/shared/lib/formatArrowType';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
 import { previewTime } from '@/shared/lib/previewTime';
 import { NodeIcon } from '@/shared/ui/node-icon/NodeIcon';
 
@@ -185,6 +186,7 @@ const DataFrameBody: React.FC<DataFrameBodyProps> = ({
     outputName
   );
   const downloadCsv = useDataFrameCsvDownload();
+  const zone = useViewerZone();
   const { status: taskStatus, taskId } = useTaskExecutionStatus();
   const lastFetchedTaskIdRef = useRef<string | null>(null);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -466,7 +468,7 @@ const DataFrameBody: React.FC<DataFrameBodyProps> = ({
     const index = columnIndexByName.get(columnName);
     const col = index === undefined ? undefined : columns[index];
     if (col?.dtype === 'DATETIME') {
-      const text = previewTime(value, col.dtype_metadata?.arrow_type);
+      const text = previewTime(value, col.dtype_metadata?.arrow_type, zone);
       if (text !== null) return <span title={String(value)}>{text}</span>;
     }
 

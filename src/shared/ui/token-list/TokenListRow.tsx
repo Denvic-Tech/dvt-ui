@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { Tooltip } from '@mui/material';
 
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import { getTokenAvatarColors } from '@/shared/lib/token/tokenAvatar';
 import {
   getTokenExpiry,
@@ -50,6 +52,7 @@ export const TokenListRow = ({
   actions,
 }: TokenListRowProps) => {
   const [isNameTruncated, setIsNameTruncated] = React.useState(false);
+  const zone = useViewerZone();
   const expiry = getTokenExpiry(expiresAt);
   const expiryStyle = EXPIRY_STYLES[expiry.tone];
   const isExpired = expiry.tone === 'expired';
@@ -83,7 +86,13 @@ export const TokenListRow = ({
         {details ? <RowDetails noWrap>{details}</RowDetails> : null}
       </RowMain>
 
-      <RowExpiry>
+      <RowExpiry
+        title={
+          expiresAt
+            ? formatInstant(expiresAt * 1000, zone) + ' · ' + zone
+            : undefined
+        }
+      >
         {expiryStyle.dot ? (
           <RowExpiryDot sx={{ bgcolor: expiryStyle.dot }} />
         ) : null}

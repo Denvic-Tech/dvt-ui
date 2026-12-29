@@ -4,7 +4,7 @@ import type {
   ProjectScheduleResponse,
   SchedulePreviewResponse,
 } from '@/shared/gatewayClient';
-import { formatInstant } from '@/shared/lib/time';
+import { formatInstant, instantMs } from '@/shared/lib/time';
 
 const dateOptions: Intl.DateTimeFormatOptions = {
   weekday: 'short',
@@ -50,6 +50,13 @@ export function ScheduleForecast({
               <br />
             </strong>
           )}
+          {/* Use the scheduler's offset even if the browser has older IANA rules. */}
+          {formatInstant(
+            instantMs(run.planned_at) + run.offset_seconds * 1000,
+            'UTC',
+            { weekday: 'short' }
+          )}
+          {', '}
           <b>{run.local_time.replace('T', ' ')}</b>
           {viewer !== data.time_zone && (
             <div>

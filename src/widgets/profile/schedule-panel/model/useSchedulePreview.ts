@@ -8,6 +8,7 @@ import {
 
 type Forecast = {
   key: string;
+  recheck: string | number;
   preview?: SchedulePreviewResponse;
   failed?: boolean;
 };
@@ -15,7 +16,7 @@ type Forecast = {
 /** A token for an older draft must never enable Save, even for one render. */
 export function useSchedulePreview(
   request: SchedulePreviewRequest | null,
-  recheck = 0
+  recheck: string | number = 0
 ) {
   const key = request ? JSON.stringify(request) : '';
   const [result, setResult] = useState<Forecast>();
@@ -29,9 +30,9 @@ export function useSchedulePreview(
           { body: JSON.parse(key) },
           { silent: true, signal: abort.signal }
         );
-        if (!abort.signal.aborted) setResult({ key, preview: data });
+        if (!abort.signal.aborted) setResult({ key, recheck, preview: data });
       } catch {
-        if (!abort.signal.aborted) setResult({ key, failed: true });
+        if (!abort.signal.aborted) setResult({ key, recheck, failed: true });
       }
     }, 300);
     return () => {
@@ -39,5 +40,5 @@ export function useSchedulePreview(
       window.clearTimeout(timer);
     };
   }, [key, recheck]);
-  return result?.key === key ? result : undefined;
+  return result?.key === key && result.recheck === recheck ? result : undefined;
 }

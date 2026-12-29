@@ -4,6 +4,8 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useGetScheduledRunsQuery } from '@/entities/home-widget';
 
 import type { ScheduledRunsWidgetSchema } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   hc,
   homeEllipsisSx,
@@ -34,6 +36,7 @@ export const ScheduledRunsWidget = () => {
 };
 
 const ScheduledRunsView = ({ data }: { data: ScheduledRunsWidgetSchema }) => {
+  const zone = useViewerZone();
   const active = Math.max(data.total_schedules - data.disabled_schedules, 0);
   const failed = data.items.filter(
     item => getRunTone(item.last_run_status) === 'err'
@@ -45,7 +48,11 @@ const ScheduledRunsView = ({ data }: { data: ScheduledRunsWidgetSchema }) => {
   if (!data.items.length) {
     return (
       <Box sx={widgetEmptySx}>
-        Расписаний пока нет — настройте запуск проекта по расписанию
+        {data.total_schedules === 0
+          ? 'Расписаний пока нет — настройте запуск проекта по расписанию'
+          : active === 0
+            ? 'Все расписания отключены'
+            : 'Ближайшие запуски не рассчитаны'}
       </Box>
     );
   }
@@ -128,7 +135,11 @@ const ScheduledRunsView = ({ data }: { data: ScheduledRunsWidgetSchema }) => {
               <Box sx={{ color: isError ? hc.err : hc.ink2 }}>
                 {tone === 'idle' ? 'не запускался' : getRunToneLabel(tone)}
               </Box>
-              <span>{formatUntil(item.next_run_time)}</span>
+              <span
+                title={formatInstant(item.next_run_time, zone) + ' · ' + zone}
+              >
+                {formatUntil(item.next_run_time)}
+              </span>
             </Box>
           </Box>
         );

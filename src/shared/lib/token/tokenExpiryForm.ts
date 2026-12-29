@@ -1,5 +1,4 @@
 import dayjs, { type Dayjs } from 'dayjs';
-import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 
 import {
@@ -7,10 +6,10 @@ import {
   serverNow,
   startOfCalendarDay,
   viewerZone,
+  zoneParts,
 } from '../time';
 
 dayjs.extend(utc);
-dayjs.extend(timezone);
 export type TokenExpiryMode = '30d' | '90d' | '1y' | 'never' | 'date';
 
 export type TokenExpiryValue = {
@@ -41,6 +40,30 @@ export const formatTokenExpiry = (value: TokenExpiryValue): string => {
   );
 };
 
+// Work on calendar labels in UTC so the device's own DST transitions cannot
+// change the selected wall time during date or year arithmetic.
+function wallSeconds(ms: number, zone: string) {
+  const { year, month, day, hour, minute, second } = zoneParts(ms, zone);
+  return Date.UTC(year, month - 1, day, hour, minute, second) / 1000;
+}
+
+function resolvePreset(target: number, zone: string) {
+  // Try the offsets on either side of the target. Use the earlier instant in
+  // a fold and advance by the gap for a missing time, never to a missing date.
+  const candidates = [target - 36 * 3600, target + 36 * 3600]
+    .map(anchor => target - (wallSeconds(anchor * 1000, zone) - anchor))
+    .sort((a, b) => a - b);
+  for (const instant of candidates) {
+    const wall = wallSeconds(instant * 1000, zone);
+    if (
+      wall >= target &&
+      Math.floor(wall / 86400) === Math.floor(target / 86400)
+    )
+      return instant;
+  }
+  throw new Error('Дата отсутствует в этом часовом поясе');
+}
+
 export const resolveTokenExpiresAt = (
   value: TokenExpiryValue,
   now: Dayjs = dayjs(serverNow())
@@ -56,12 +79,14 @@ export const resolveTokenExpiresAt = (
       throw new Error('Дата отсутствует в этом часовом поясе');
     return end;
   }
-  const base = dayjs(value.chosenAt ?? now.valueOf()).tz(zone);
+  const base = dayjs.utc(
+    wallSeconds(value.chosenAt ?? now.valueOf(), zone) * 1000
+  );
   const target =
     value.expiryMode === '1y'
       ? base.add(1, 'year')
       : base.add(value.expiryMode === '30d' ? 30 : 90, 'day');
-  return dayjs.tz(target.format('YYYY-MM-DD HH:mm:ss'), zone).unix();
+  return resolvePreset(target.unix(), zone);
 };
 
 export const isTokenExpiryValid = (

@@ -102,6 +102,7 @@ describe('schedule retry settings', () => {
     ['1', '86401', 'fixed', '3600'],
     ['1', '1.5', 'fixed', '3600'],
     ['1', '60', 'exponential', ''],
+    ['1', '60', 'exponential', '59'],
     ['1', '60', 'exponential', '86401'],
   ] as const)(
     'rejects invalid values: retries=%s delay=%s backoff=%s maxDelay=%s',

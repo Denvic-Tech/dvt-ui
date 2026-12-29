@@ -39,7 +39,8 @@ import { useApiKeys } from '@/entities/admin/api-key';
 import type { UserTokenRead } from '@/shared/gatewayClient';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 import { useDelayedLoading } from '@/shared/lib/hooks/useDelayedLoading';
-import { displayTime, viewerZone } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   isTokenExpiryValid,
   resolveTokenExpiresAt,
@@ -110,6 +111,7 @@ export const ApiKeysPanel: React.FC = () => {
     resetDeletionState,
   } = useApiKeys();
 
+  const zone = useViewerZone();
   const [searchValue, setSearchValue] = useState('');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -191,12 +193,21 @@ export const ApiKeysPanel: React.FC = () => {
 
   const onCreate = async () => {
     if (!canCreate || creationStatus === 'loading') return;
+    if (!isTokenExpiryValid(expiry)) {
+      showNotification({
+        type: 'error',
+        title: 'Выберите новый срок действия ключа',
+        group: 'api-keys-panel-create',
+      });
+      return;
+    }
 
     try {
       const submittedName = name.trim();
       const expiresAt = resolveTokenExpiresAt(expiry);
+      const expiryZone = expiry.expiryZone ?? zone;
       const submittedExpiration = expiresAt
-        ? displayTime(expiresAt * 1000) + ' · ' + viewerZone()
+        ? formatInstant(expiresAt * 1000, expiryZone) + ' · ' + expiryZone
         : 'Бессрочный';
 
       await createApiKeyAction({
@@ -337,7 +348,7 @@ export const ApiKeysPanel: React.FC = () => {
                   <TokenListRow
                     key={token.id}
                     name={tokenName}
-                    details={`создан ${displayTime(token.created_at, { dateStyle: 'short' })}`}
+                    details={`создан ${formatInstant(token.created_at, zone, { dateStyle: 'short' })}`}
                     expiresAt={token.expires_at}
                     actionsLabel={`Действия с ключом ${tokenName}`}
                     actions={[

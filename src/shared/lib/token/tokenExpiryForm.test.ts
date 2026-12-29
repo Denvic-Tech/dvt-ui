@@ -43,3 +43,35 @@ it('keeps the intended local hour for calendar presets and handles leap days', (
   ).toBe(Date.parse('2025-02-28T08:00Z') / 1000);
   expect(resolveTokenExpiresAt({ ...preset, expiryMode: 'never' })).toBeNull();
 });
+
+it.each([
+  // Device New York observes a gap on 8 March. Berlin does not.
+  ['2026-03-08T01:30Z', '2026-04-07T00:30Z'],
+  ['2026-02-06T01:30Z', '2026-03-08T01:30Z'],
+  // Berlin gap shifts forward by the gap, fold chooses the earlier reading.
+  ['2026-02-27T01:30Z', '2026-03-29T01:30Z'],
+  ['2026-09-25T00:30Z', '2026-10-25T00:30Z'],
+])(
+  'keeps Berlin calendar presets independent of the device at %s',
+  (source, expected) => {
+    expect(
+      resolveTokenExpiresAt({
+        expiryMode: '30d',
+        expiryZone: 'Europe/Berlin',
+        expiryDate: null,
+        chosenAt: Date.parse(source),
+      })
+    ).toBe(Date.parse(expected) / 1000);
+  }
+);
+
+it('rejects a calendar preset landing on a skipped date', () => {
+  expect(() =>
+    resolveTokenExpiresAt({
+      expiryMode: '30d',
+      expiryZone: 'Pacific/Apia',
+      expiryDate: null,
+      chosenAt: Date.parse('2011-11-30T22:00Z'),
+    })
+  ).toThrow();
+});

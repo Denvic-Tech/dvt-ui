@@ -7,6 +7,7 @@ import type { DataFrameMetadata } from '@/shared/gatewayClient';
 import type { DataFrameFilterInputValues } from '../lib/conditions';
 
 import { DataFrameFilterEditor } from './DataFrameFilterEditor';
+import { MantineUtcDateTimePicker } from './MantineUtcDateTimePicker';
 
 const { getConnectedInputMetadataMock } = vi.hoisted(() => ({
   getConnectedInputMetadataMock: vi.fn(),
@@ -61,10 +62,10 @@ const initialLocalInputData: DataFrameFilterInputValues = {
   },
 };
 
-const renderEditor = () => {
+const renderEditor = (initial = initialLocalInputData) => {
   const Wrapper = () => {
     const [localInputData, setLocalInputData] =
-      useState<DataFrameFilterInputValues>(initialLocalInputData);
+      useState<DataFrameFilterInputValues>(initial);
 
     return (
       <DataFrameFilterEditor
@@ -90,6 +91,40 @@ describe('DataFrameFilterEditor', () => {
     vi.clearAllMocks();
     getConnectedInputMetadataMock.mockReturnValue(metadata);
   });
+
+  it('keeps civil and offset literals editable under an explicit policy', () => {
+    renderEditor({
+      conditions: {
+        kind: 'condition',
+        left: { type: 'column', column: 'period' },
+        operator: '==',
+        datetime_policy: { version: 2, mode: 'strict' },
+        right: { type: 'literal', value: '2026-01-05T00:30:00' },
+      },
+    });
+    fireEvent.click(screen.getByText('2026-01-05T00:30:00'));
+    const literal = screen.getByDisplayValue('2026-01-05T00:30:00');
+    const changed = '2026-01-05T00:30:00.123456+03:00';
+    fireEvent.change(literal, { target: { value: changed } });
+    fireEvent.keyDown(literal, { key: 'Enter' });
+    expect(screen.getByText(changed)).toBeInTheDocument();
+  });
+
+  it.each([null, '2026-01-05T00:30:00.123456+03:00'])(
+    'leaves an unchanged operand %s intact when closing the calendar',
+    initialIsoValue => {
+      const onChange = vi.fn();
+      render(
+        <MantineUtcDateTimePicker
+          initialIsoValue={initialIsoValue}
+          onPythonDateTimeChange={onChange}
+          blurOnEnter
+        />
+      );
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps operand popover paper overflow visible for expression autocomplete', async () => {
     renderEditor();

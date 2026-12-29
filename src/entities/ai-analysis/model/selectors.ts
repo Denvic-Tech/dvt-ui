@@ -1,5 +1,7 @@
 import type { RootState } from '@/app/providers/store';
 
+import { instantMs } from '@/shared/lib/time';
+
 import type { AIAnalysisRequest } from '../api/aiAnalysisApi';
 
 const isActive = (item: AIAnalysisRequest) =>
@@ -7,7 +9,7 @@ const isActive = (item: AIAnalysisRequest) =>
 
 const getAnalysisTimestamp = (item: AIAnalysisRequest) => {
   const value = item.finished_at ?? item.updated_at ?? item.created_at;
-  const timestamp = new Date(value).getTime();
+  const timestamp = instantMs(value);
 
   return Number.isNaN(timestamp) ? 0 : timestamp;
 };

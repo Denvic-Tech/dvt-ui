@@ -6,7 +6,8 @@ import type {
   AdminUserReadSchema,
   OrganizationReadSchema,
 } from '@/shared/gatewayClient';
-import { displayTime } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   type AvatarColors,
   getHashedAvatarColors,
@@ -42,9 +43,9 @@ const ROLE_STYLES = {
   master_forms_only: { color: '#1E7A5A', fontWeight: 500 },
 } as const;
 
-const formatSignedUpAt = (value?: string | null) =>
+const formatSignedUpAt = (zone: string, value?: string | null) =>
   value
-    ? displayTime(value, {
+    ? formatInstant(value, zone, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -91,7 +92,7 @@ export const UserRow = ({
   const isActive = user.is_active ?? true;
   const isVerified = user.is_verified ?? false;
   const status = !isActive ? 'blocked' : isVerified ? null : 'unverified';
-  const signedUpAt = formatSignedUpAt(user.signed_up_at);
+  const signedUpAt = formatSignedUpAt(useViewerZone(), user.signed_up_at);
   const avatarColors = getHashedAvatarColors(email, AVATAR_PALETTE);
   const role = normalizeRole(user.role);
   const roleStyle = role ? ROLE_STYLES[role] : ROLE_STYLES.user;

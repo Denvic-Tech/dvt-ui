@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Autocomplete, TextField } from '@mui/material';
 
 import { client } from '@/shared/gatewayClient';
-import { formatInstant } from '@/shared/lib/time';
+import { formatInstant, serverNow } from '@/shared/lib/time';
 
 interface Props {
   value: string;
@@ -47,7 +47,7 @@ export function TimeZoneSelect({
   const choices = options ?? catalog;
   const sample =
     value &&
-    formatInstant(new Date(), value, {
+    formatInstant(serverNow(), value, {
       day: 'numeric',
       month: 'short',
       hour: '2-digit',

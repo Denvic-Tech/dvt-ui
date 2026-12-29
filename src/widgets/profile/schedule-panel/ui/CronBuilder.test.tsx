@@ -42,6 +42,14 @@ describe('cron editor', () => {
     fireEvent.click(screen.getByText('Заменить'));
     expect(screen.getByRole('status').textContent).toBe('0 0 * * *');
   });
+  it('keeps the Custom input mounted while editing a custom rule through a representable intermediate value', () => {
+    render(<Editor initial='0 9 * * MON-FRI' />);
+    const input = screen.getByLabelText('CRON');
+    fireEvent.change(input, { target: { value: '0 9 * * MON' } });
+    expect(screen.getByLabelText('CRON')).toBe(input);
+    fireEvent.change(input, { target: { value: '0 9 * * MON-SAT' } });
+    expect(screen.getByRole('status').textContent).toBe('0 9 * * MON-SAT');
+  });
   it('preserves the supported hourly and weekly grammar', () => {
     expect(parseGrid('5 * * * *')?.mode).toBe('hourly');
     expect(parseGrid('45 23 * * mon,fri')?.days).toEqual(['MON', 'FRI']);

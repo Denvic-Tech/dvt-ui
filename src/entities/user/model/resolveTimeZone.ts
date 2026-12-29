@@ -1,12 +1,6 @@
 import type { UserReadSchema } from '@/shared/gatewayClient';
 
-export function currentDevice() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-  } catch {
-    return null;
-  }
-}
+export { currentDevice } from '@/shared/lib/time';
 
 function browserSupports(zone: string) {
   if (zone === 'UTC') return true;

@@ -63,6 +63,7 @@ export const useConnectAgentState = () => {
   };
 
   const revealPrompt = async () => {
+    if (!isTokenAccessFormValid(form)) return;
     const requestId = revealRequestRef.current + 1;
     revealRequestRef.current = requestId;
     setIsRevealing(true);

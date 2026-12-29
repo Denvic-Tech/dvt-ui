@@ -94,6 +94,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
     previewLoading,
     importing,
     selectFile,
+    refreshSchedule,
     updateDecisions,
     backToFile,
     runImport,
@@ -147,7 +148,8 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
         optionsByRef={optionsByRef}
         issues={issues.map(issue => issue.message)}
         passphraseInvalid={passphraseInvalid}
-        disabled={importing}
+        disabled={importing || previewLoading}
+        onRefreshSchedule={() => void refreshSchedule()}
         onReset={backToFile}
         onConfigureConnections={() => setMappingOpen(true)}
         onConfigureMasterForms={() => setMasterFormsOpen(true)}
@@ -294,7 +296,7 @@ export const ImportProjectsDialog: React.FC<ImportProjectsDialogProps> = ({
               <Box
                 component='button'
                 type='button'
-                disabled={importing || !settings}
+                disabled={importing || previewLoading || !settings}
                 onClick={() => void handleImport()}
                 data-testid='features/project-transfer/import-submit'
                 sx={primaryButtonSx}
@@ -343,6 +345,7 @@ interface ImportSettingsProps {
   passphraseInvalid: boolean;
   disabled: boolean;
   onReset: () => void;
+  onRefreshSchedule: () => void;
   onConfigureConnections: () => void;
   onConfigureMasterForms: () => void;
   onChange: (
@@ -361,6 +364,7 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
   passphraseInvalid,
   disabled,
   onReset,
+  onRefreshSchedule,
   onConfigureConnections,
   onConfigureMasterForms,
   onChange,
@@ -461,9 +465,12 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
               onChange(prev => ({
                 ...prev,
                 schedule: {
-                  ...prev.schedule,
                   importSchedule,
-                  conflict: hasExistingSchedule ? 'overwrite' : 'keep',
+                  enable: false,
+                  conflict:
+                    importSchedule && hasExistingSchedule
+                      ? 'overwrite'
+                      : 'keep',
                 },
               }))
             }
@@ -474,7 +481,8 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
               .map(p => (
                 <Box key={p.ref} sx={{ fontSize: 12, px: 2, py: 1 }}>
                   <strong>
-                    {p.name} · {p.schedule_cron} · {p.schedule_time_zone}
+                    {p.name} · {p.schedule_cron} ·{' '}
+                    {p.schedule_time_zone ?? 'UTC'}
                   </strong>
                   {(p.schedule_next_runs ?? []).map(t => (
                     <div key={t}>
@@ -487,6 +495,18 @@ const ImportSettings: React.FC<ImportSettingsProps> = ({
                   )}
                 </Box>
               ))}
+          {canManageSchedules &&
+            preview.projects.some(p => p.schedule_cron) && (
+              <Box
+                component='button'
+                type='button'
+                sx={ghostButtonSx}
+                onClick={onRefreshSchedule}
+                disabled={disabled}
+              >
+                Обновить прогноз и сбросить выбор расписания
+              </Box>
+            )}
           {canManageSchedules && decisions.schedule.importSchedule ? (
             <OptionItem
               title='Включить расписание после импорта'

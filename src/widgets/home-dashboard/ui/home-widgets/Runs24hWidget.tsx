@@ -8,7 +8,8 @@ import type {
   RunsLast24hWidgetSchema,
 } from '@/shared/gatewayClient';
 import { useDismiss } from '@/shared/lib/hooks/useDismiss';
-import { displayTime } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { displayTime, formatInstant, instantMs } from '@/shared/lib/time';
 import { HomePortal } from '@/shared/ui/home-theme/HomePortal';
 import { homePopAppearSx } from '@/shared/ui/home-theme/motion';
 import { hc, homeMonoFont, homePopoverSx } from '@/shared/ui/home-theme/tokens';
@@ -53,12 +54,13 @@ const rangeFormat: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
   timeZoneName: 'shortOffset',
 };
-const toTime = (value: string) => new Date(value).getTime();
+const toTime = (value: string) => instantMs(value);
 
 type SelectedBucket = { index: number; rect: DOMRect };
 
 const Runs24hView = ({ data }: { data: RunsLast24hWidgetSchema }) => {
   const [selected, setSelected] = React.useState<SelectedBucket | null>(null);
+  const zone = useViewerZone();
   const max = Math.max(1, ...data.buckets.map(bucket => bucket.total));
   const ratio =
     data.success_ratio != null ? Math.round(data.success_ratio * 100) : null;
@@ -88,7 +90,7 @@ const Runs24hView = ({ data }: { data: RunsLast24hWidgetSchema }) => {
       >
         {data.buckets.map((bucket, index) => {
           const isSelected = selected?.index === index;
-          const label = `${formatClock(toTime(bucket.start))} · ${bucket.total} ${pluralRu(bucket.total, 'запуск', 'запуска', 'запусков')}`;
+          const label = `${formatInstant(bucket.start, zone, rangeFormat)} · ${bucket.total} ${pluralRu(bucket.total, 'запуск', 'запуска', 'запусков')}`;
 
           return (
             <ButtonBase

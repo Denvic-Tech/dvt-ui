@@ -1,13 +1,4 @@
-import { displayTime } from '@/shared/lib/time';
-
-const parseIsoDate = (value: string | null | undefined) => {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
+import { formatInstant, instantMs, viewerZone } from '@/shared/lib/time';
 
 export const formatDuration = (seconds: number | null): string => {
   if (seconds == null || seconds < 0) {
@@ -33,26 +24,18 @@ export const formatDuration = (seconds: number | null): string => {
   return remainingMinutes > 0 ? `${hours}ч ${remainingMinutes}м` : `${hours}ч`;
 };
 
-export const formatTime = (value: string | null | undefined): string => {
-  const date = parseIsoDate(value);
-
-  if (!date) {
-    return '';
-  }
-
-  return displayTime(value, { hour: '2-digit', minute: '2-digit' });
-};
+export const formatTime = (
+  value: string | null | undefined,
+  zone = viewerZone()
+): string =>
+  value
+    ? formatInstant(value, zone, { hour: '2-digit', minute: '2-digit' })
+    : '';
 
 export const diffSec = (
   from: string | null | undefined,
   to: string | null | undefined
 ): number | null => {
-  const fromDate = parseIsoDate(from);
-  const toDate = parseIsoDate(to);
-
-  if (!fromDate || !toDate) {
-    return null;
-  }
-
-  return Math.floor((toDate.getTime() - fromDate.getTime()) / 1000);
+  const difference = instantMs(to) - instantMs(from);
+  return Number.isFinite(difference) ? Math.floor(difference / 1000) : null;
 };

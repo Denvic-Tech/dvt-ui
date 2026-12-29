@@ -10,7 +10,11 @@ export const useElapsedTime = (
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (!isActive || !startedAt || !Number.isFinite(instantMs(startedAt))) {
+    if (isActive && startedAt && !Number.isFinite(instantMs(startedAt))) {
+      setElapsed('Пояс неизвестен');
+      return;
+    }
+    if (!isActive || !startedAt) {
       setElapsed('0:00');
       return undefined;
     }

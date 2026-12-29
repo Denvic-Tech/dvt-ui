@@ -7026,7 +7026,7 @@ export type ProjectScheduleResponseZodType = z.infer<
  */
 export const zProjectScheduleV2Patch = z.object({
   expected_row_version: z.int().gte(1),
-  cron: z.optional(z.union([z.string().min(1).max(256), z.null()])),
+  cron: z.optional(z.union([z.string().min(1).max(4096), z.null()])),
   time_zone: z.optional(z.union([z.string().min(1).max(128), z.null()])),
   preview_token: z.optional(z.union([z.string().min(1).max(128), z.null()])),
   instance_revision: z.optional(z.union([z.string(), z.null()])),
@@ -7054,7 +7054,7 @@ export const zProjectScheduleV2Request = z.object({
   project_id: z.string(),
   mode: z.optional(zPipelineExecutionMode),
   force_exec: z.optional(z.boolean()).default(false),
-  cron: z.string().min(1).max(256),
+  cron: z.string().min(1).max(4096),
   max_retries: z.optional(z.int().gte(0).lte(10)).default(0),
   retry_delay_seconds: z.optional(z.int().gte(1).lte(86400)).default(60),
   retry_backoff: z.optional(zRetryBackoff),
@@ -7982,7 +7982,7 @@ export type ScheduleForecastItemZodType = z.infer<typeof zScheduleForecastItem>;
  */
 export const zSchedulePreviewRequest = z.object({
   project_id: z.string().min(1),
-  cron: z.string().min(1).max(256),
+  cron: z.string().min(1).max(4096),
   time_zone: z.string().min(1).max(128),
   instance_revision: z.optional(z.union([z.string(), z.null()])),
 });
@@ -7996,7 +7996,7 @@ export type SchedulePreviewRequestZodType = z.infer<
  */
 export const zSchedulePreviewResponse = z.object({
   project_id: z.string().min(1),
-  cron: z.string().min(1).max(256),
+  cron: z.string().min(1).max(4096),
   time_zone: z.string().min(1).max(128),
   instance_revision: z.optional(z.union([z.string(), z.null()])),
   next_runs: z.array(zScheduleForecastItem),

@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs';
 
 import type { McpAccessScopeSchema } from '@/shared/gatewayClient';
-import { serverNow, viewerZone } from '@/shared/lib/time';
+import { displayTime, serverNow } from '@/shared/lib/time';
 import {
   isTokenExpiryValid,
   type TokenExpiryValue,
@@ -75,7 +75,7 @@ export const createDefaultTokenAccessForm = (): TokenAccessForm => ({
 });
 
 export const defaultTokenName = (now: Dayjs = dayjs(serverNow())): string =>
-  `MCP-токен · ${now.tz(viewerZone()).locale('ru').format('D MMM').replace('.', '')}`;
+  `MCP-токен · ${displayTime(now.valueOf(), { day: 'numeric', month: 'short' }).replace('.', '')}`;
 
 export const isTokenAccessFormValid = (
   form: TokenAccessForm,

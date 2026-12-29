@@ -1,8 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { grants } from '@/entities/user/model/__tests__/grants';
+
+import { setViewerClock } from '@/shared/lib/time';
 
 import { HomeWidgetsSection } from './HomeWidgetsSection';
 
@@ -133,6 +135,40 @@ describe('widgets/home-dashboard/HomeWidgetsSection', () => {
         workers: { total: 3, online: 3, busy: 1 },
       })
     );
+  });
+
+  afterEach(() => act(() => setViewerClock()));
+  it('distinguishes the two Berlin 02:00 hours and refreshes the unchanged chart and legacy schedule when the viewer travels', () => {
+    setViewerClock('Europe/Berlin');
+    useRuns24hMock.mockReturnValue(
+      loaded({
+        total: 2,
+        window_start: '2026-10-25T00:00:00Z',
+        bucket_minutes: 60,
+        buckets: ['2026-10-25T00:00:00Z', '2026-10-25T01:00:00Z'].map(
+          start => ({ start, total: 1 })
+        ),
+      })
+    );
+    renderSection('superadmin');
+    const labels = screen
+      .getAllByRole('button', { name: /02:00.*1 запуск/ })
+      .map(el => el.title);
+    expect(new Set(labels).size).toBe(2);
+    expect(screen.getByText('0 3 * * * · UTC')).toBeVisible();
+    expect(screen.getByTitle(/05:00.*Europe\/Berlin/)).toBeVisible();
+    act(() => setViewerClock('Europe/Moscow'));
+    expect(screen.getByTitle(/06:00.*Europe\/Moscow/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /02:00.*1 запуск/ })
+    ).toBeNull();
+  });
+  it('shows the disabled state of a legacy schedule instead of an empty setup', () => {
+    useScheduledRunsMock.mockReturnValue(
+      loaded({ total_schedules: 2, disabled_schedules: 2, items: [] })
+    );
+    renderSection('superadmin');
+    expect(screen.getByText('Все расписания отключены')).toBeVisible();
   });
 
   it('shows only widgets allowed for a regular user', () => {

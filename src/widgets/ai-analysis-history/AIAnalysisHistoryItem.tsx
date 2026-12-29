@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box } from '@mui/material';
@@ -6,10 +5,12 @@ import { keyframes, styled } from '@mui/material/styles';
 
 import type { AIAnalysisRequest } from '@/entities/ai-analysis';
 
-import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
 import { Button } from '@/shared/ui';
 
 import { AIAnalysisStatusBadge } from './AIAnalysisStatusBadge';
+import { formatAnalysisRelativeTime } from './helpers';
+import { useElapsedTime } from './useElapsedTime';
 
 const slide = keyframes`
   0% { left: -40%; }
@@ -118,70 +119,6 @@ const ProgressGlow = styled('div')({
   animation: `${slide} 1.5s ease-in-out infinite`,
 });
 
-const formatRelativeTime = (value: string) => {
-  const timestamp = instantMs(value);
-
-  if (Number.isNaN(timestamp)) {
-    return value;
-  }
-
-  const diff = Math.max(0, Math.floor((serverNow() - timestamp) / 1000));
-
-  if (diff < 60) {
-    return 'только что';
-  }
-
-  if (diff < 3600) {
-    return `${Math.floor(diff / 60)} мин назад`;
-  }
-
-  if (diff < 86400) {
-    return `${Math.floor(diff / 3600)} ч назад`;
-  }
-
-  return displayTime(value, {
-    timeZoneName: 'shortOffset',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const useElapsedTime = (startedAt: string | null, active: boolean) => {
-  const [elapsed, setElapsed] = useState('0:00');
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (!active || !startedAt) {
-      setElapsed('0:00');
-      return undefined;
-    }
-
-    const tick = () => {
-      const diff = Math.max(
-        0,
-        Math.floor((serverNow() - instantMs(startedAt)) / 1000)
-      );
-      const minutes = Math.floor(diff / 60);
-      const seconds = diff % 60;
-
-      setElapsed(`${minutes}:${String(seconds).padStart(2, '0')}`);
-    };
-
-    tick();
-    intervalRef.current = setInterval(tick, 1000);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [active, startedAt]);
-
-  return elapsed;
-};
-
 interface AIAnalysisHistoryItemProps {
   item: AIAnalysisRequest;
   onOpen: () => void;
@@ -191,6 +128,7 @@ export const AIAnalysisHistoryItem = ({
   item,
   onOpen,
 }: AIAnalysisHistoryItemProps) => {
+  const zone = useViewerZone();
   const active = item.status === 'queued' || item.status === 'running';
   const elapsed = useElapsedTime(item.started_at ?? item.created_at, active);
   const findingsCount = item.result?.content?.findings?.length ?? 0;
@@ -217,7 +155,7 @@ export const AIAnalysisHistoryItem = ({
           {active ? (
             <ElapsedText>{elapsed}</ElapsedText>
           ) : (
-            formatRelativeTime(item.created_at)
+            formatAnalysisRelativeTime(item.created_at, zone)
           )}
         </TimeText>
       </TopRow>

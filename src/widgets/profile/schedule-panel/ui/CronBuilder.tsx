@@ -37,7 +37,7 @@ export const CronBuilder: React.FC<CronBuilderProps> = ({
   onChange,
   zone = 'UTC',
 }) => {
-  const [custom, setCustom] = useState(false);
+  const [custom, setCustom] = useState(() => !parseGrid(value));
   const [lossy, setLossy] = useState<GridMode | null>(null);
   const parsed = parseGrid(value);
   const grid = parsed ?? defaultGrid;

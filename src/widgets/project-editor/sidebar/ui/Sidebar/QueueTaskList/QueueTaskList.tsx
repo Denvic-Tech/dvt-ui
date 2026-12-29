@@ -27,7 +27,8 @@ import type {
   QueueTask,
   TaskExecutionStatus,
 } from '@/shared/gatewayClient';
-import { displayTime, serverNow } from '@/shared/lib/time';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
 import { LogViewer } from '@/shared/ui/log-viewer';
 import { Dialog, DialogContent } from '@/shared/ui/primitives';
 
@@ -1278,12 +1279,13 @@ const QueueTaskCard: React.FC<{
     () => (task.status === 'ERROR' ? getTaskMessage(task) : null),
     [task]
   );
+  const zone = useViewerZone();
   const timelineItems = useMemo<TimelineEntry[]>(() => {
     const items: TimelineEntry[] = [
       {
         key: 'queued',
         label: 'Queued',
-        value: formatTime(task.queued_at),
+        value: formatTime(task.queued_at, zone),
       },
     ];
 
@@ -1291,7 +1293,7 @@ const QueueTaskCard: React.FC<{
       items.push({
         key: 'started',
         label: 'Started',
-        value: formatTime(task.started_at),
+        value: formatTime(task.started_at, zone),
       });
     }
 
@@ -1299,12 +1301,12 @@ const QueueTaskCard: React.FC<{
       items.push({
         key: 'finished',
         label: 'Finished',
-        value: formatTime(task.finished_at),
+        value: formatTime(task.finished_at, zone),
       });
     }
 
     return items;
-  }, [task]);
+  }, [task, zone]);
   const isCompactTimeline = useMemo(
     () =>
       cardWidth > 0 &&
@@ -1603,11 +1605,11 @@ export const QueueTaskList: React.FC<QueueTaskListProps> = ({
     });
 
     return filtered.sort((a, b) => {
-      const timeA = new Date(a.queued_at).getTime();
-      const timeB = new Date(b.queued_at).getTime();
+      const timeA = instantMs(a.queued_at);
+      const timeB = instantMs(b.queued_at);
 
       if (Number.isNaN(timeA)) {
-        return 1;
+        return Number.isNaN(timeB) ? 0 : 1;
       }
 
       if (Number.isNaN(timeB)) {
@@ -1627,14 +1629,14 @@ export const QueueTaskList: React.FC<QueueTaskListProps> = ({
 
     return (
       errorTasks.sort((left, right) => {
-        const leftTime = new Date(
+        const leftTime = instantMs(
           left.finished_at ?? left.started_at ?? left.queued_at
-        ).getTime();
-        const rightTime = new Date(
+        );
+        const rightTime = instantMs(
           right.finished_at ?? right.started_at ?? right.queued_at
-        ).getTime();
+        );
 
-        return rightTime - leftTime;
+        return (rightTime || 0) - (leftTime || 0);
       })[0]?.task_id ?? null
     );
   }, [pending]);

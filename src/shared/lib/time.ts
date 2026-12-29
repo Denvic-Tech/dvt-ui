@@ -9,8 +9,15 @@ export function instantMs(value: string | number | Date | null | undefined) {
   return value == null ? NaN : Number(value);
 }
 
-export const deviceZone = () =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export function currentDevice() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+export const deviceZone = () => currentDevice() ?? 'UTC';
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 function formatter(
@@ -75,14 +82,23 @@ export function calendarDay(ms: number, zone: string) {
 }
 
 // Kept in memory for the active account only. Refresh with the authenticated profile.
+const zoneListeners = new Set<() => void>();
+export function subscribeViewerZone(listener: () => void) {
+  zoneListeners.add(listener);
+  return () => {
+    zoneListeners.delete(listener);
+  };
+}
 let activeZone: string | undefined;
 let clockSample: { utc: number; monotonic: number } | null = null;
 export function setViewerClock(zone?: string, serverTime?: string | null) {
+  const changed = activeZone !== zone;
   activeZone = zone;
   const utc = instantMs(serverTime);
   clockSample = Number.isFinite(utc)
     ? { utc, monotonic: performance.now() }
     : null;
+  if (changed) zoneListeners.forEach(listener => listener());
 }
 export const viewerZone = () => activeZone ?? deviceZone();
 export const serverNow = () =>
@@ -93,10 +109,12 @@ export const displayTime = (
   value: Parameters<typeof formatInstant>[0],
   options?: Intl.DateTimeFormatOptions
 ) => formatInstant(value, viewerZone(), options);
-export const logStamp = (value: string) =>
-  isInstant(value)
-    ? new Date(value).toISOString()
-    : value + ' (пояс неизвестен)';
+export function logStamp(value: string) {
+  if (!isInstant(value)) return value + ' (пояс неизвестен)';
+  // Date represents only milliseconds. Preserve the trailing fraction in exports.
+  const extra = value.match(/\.\d{3}(\d+)(?:Z|[+-]\d\d:\d\d)$/i)?.[1] ?? '';
+  return new Date(value).toISOString().slice(0, -1) + extra + 'Z';
+}
 
 /** Find the first second of a calendar day, including midnight gaps and folds.
  * Calendar ordinals are UTC date labels, not persisted timestamps.

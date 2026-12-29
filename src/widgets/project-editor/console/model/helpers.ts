@@ -1,5 +1,6 @@
 import type { LogEntrySchema } from '@/shared/gatewayClient';
-import { displayTime, logStamp, viewerZone } from '@/shared/lib/time';
+import { logStamp } from '@/shared/lib/time';
+import { formatLogTime, formatLogTimestamp } from '@/shared/ui/log-viewer/lib';
 
 export interface ConsoleDisplayLog extends LogEntrySchema {
   combinedMessage: string;
@@ -92,16 +93,7 @@ export const downloadTextFile = (text: string, filename: string) => {
 export const normalizeLevel = (level?: string | null) =>
   (level ?? 'UNKNOWN').toUpperCase();
 
-export const formatLogTime = (value?: string | null) =>
-  value
-    ? displayTime(value, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })
-    : '--:--:--';
-export const formatLogTimestamp = (value?: string | null) =>
-  value ? displayTime(value) + ' · ' + viewerZone() : '—';
+export { formatLogTime, formatLogTimestamp };
 
 export const buildLocationLabel = (log: LogEntrySchema) => {
   const locationParts: string[] = [];

@@ -218,25 +218,10 @@ export const MantineUtcDateTimePicker: React.FC<
 
   const closeDropdown = useCallback(() => {
     setOpened(false);
-    if (!slotsHaveAnyDigit(inputSlots)) {
-      commitValue(null);
-      return;
-    }
-
-    const completeDigits = slotsToCompleteDigits(inputSlots);
-    if (!completeDigits) {
-      restoreLastValidValue();
-      return;
-    }
-
-    const parsed = parseDisplayDigits(completeDigits);
-    if (parsed) {
-      commitValue(parsed);
-      return;
-    }
-
+    // Valid edits are committed immediately. Re-parsing the display on blur
+    // would replace an untouched expression, offset or fractional timestamp.
     restoreLastValidValue();
-  }, [commitValue, inputSlots, restoreLastValidValue]);
+  }, [restoreLastValidValue]);
 
   useClickOutside(closeDropdown, undefined, [
     rootRef.current,

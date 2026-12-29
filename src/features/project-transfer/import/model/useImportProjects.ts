@@ -14,6 +14,7 @@ import { getApiErrorDescription } from '../../lib/errorMessage';
 import {
   buildImportRequest,
   createInitialDecisions,
+  DEFAULT_SCHEDULE_DECISION,
   type ImportDecisionsState,
   type ImportRequestIssue,
   type ImportTarget,
@@ -151,6 +152,40 @@ export const useImportProjects = ({
     }
   }, []);
 
+  // Minute-based schedules can advance while the user maps connections.
+  // New dates or an intervening replacement require fresh activation consent.
+  const refreshSchedule = async () => {
+    if (!file || previewLoading || importing) return;
+    const requestId = ++previewRequestRef.current;
+    setPreviewLoading(true);
+    setIssues([]);
+    setDecisions(current =>
+      current
+        ? { ...current, schedule: { ...DEFAULT_SCHEDULE_DECISION } }
+        : current
+    );
+    try {
+      const next = await projectTransferApi.previewImport(
+        file,
+        buildPreviewRequest(targetRef.current)
+      );
+      if (requestId === previewRequestRef.current) setPreview(next);
+    } catch (error) {
+      if (requestId === previewRequestRef.current)
+        setIssues([
+          {
+            field: 'schedule',
+            message: getApiErrorDescription(
+              error,
+              'Не удалось обновить прогноз запусков. Повторите попытку.'
+            ),
+          },
+        ]);
+    } finally {
+      if (requestId === previewRequestRef.current) setPreviewLoading(false);
+    }
+  };
+
   const updateDecisions = useCallback(
     (updater: (prev: ImportDecisionsState) => ImportDecisionsState) => {
       setDecisions(prev => (prev ? updater(prev) : prev));
@@ -161,7 +196,14 @@ export const useImportProjects = ({
   );
 
   const runImport = useCallback(async (): Promise<boolean> => {
-    if (!file || !preview || !decisions || importing) {
+    if (
+      !file ||
+      !preview ||
+      !decisions ||
+      importing ||
+      previewLoading ||
+      recovery.length
+    ) {
       return false;
     }
 
@@ -216,7 +258,15 @@ export const useImportProjects = ({
     } finally {
       setImporting(false);
     }
-  }, [decisions, file, importing, preview, showNotification]);
+  }, [
+    decisions,
+    file,
+    importing,
+    preview,
+    previewLoading,
+    recovery.length,
+    showNotification,
+  ]);
 
   return {
     recovery,
@@ -230,6 +280,7 @@ export const useImportProjects = ({
     previewLoading,
     importing,
     selectFile,
+    refreshSchedule,
     setFileError,
     updateDecisions,
     backToFile,

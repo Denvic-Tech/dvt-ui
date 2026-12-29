@@ -7,11 +7,23 @@ afterEach(() => setViewerClock());
 it('uses the viewer clock only for instants', () => {
   setViewerClock('America/New_York');
   expect(previewTime('2026-01-05')).toBe('2026-01-05');
+  expect(
+    previewTime('2026-01-05T00:00:00.000', {
+      kind: 'scalar',
+      name: 'date32[day]',
+    })
+  ).toBe('2026-01-05');
   expect(previewTime('2026-01-05T00:30:00.123')).toBe(
     '2026-01-05T00:30:00.123'
   );
   expect(previewTime('2026-01-05T00:30:00.123Z')).toContain('19:30:00');
   expect(previewTime('2026-01-05T00:30:00.123Z')).toContain('GMT-5');
+  expect(previewTime('2026-01-05T00:30:00.123456789Z')).toMatch(
+    /19:30:00[.,]123456789/
+  );
+  expect(previewTime('2026-01-05T00:30:00.123456Z', null, 'UTC')).toMatch(
+    /00:30:00[.,]123456/
+  );
   expect(previewTime(null)).toBeNull();
 });
 
@@ -22,7 +34,7 @@ it('uses explicit Arrow units and preserves ambiguous numbers', () => {
     '1970-01-02T00:00:00.000'
   );
   expect(previewTime(-1, { kind: 'timestamp', unit: 'us' })).toBe(
-    '1969-12-31T23:59:59.999'
+    '1969-12-31T23:59:59.999999'
   );
   expect(
     previewTime('86400000000000', {

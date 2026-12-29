@@ -1,5 +1,10 @@
 import type { LogEntrySchema } from '@/shared/gatewayClient';
-import { displayTime, logStamp, viewerZone } from '@/shared/lib/time';
+import {
+  formatInstant,
+  isInstant,
+  logStamp,
+  viewerZone,
+} from '@/shared/lib/time';
 
 export interface DisplayLogEntry extends LogEntrySchema {
   combinedMessage: string;
@@ -115,16 +120,21 @@ export const downloadTextFile = (text: string, filename: string) => {
 export const normalizeLevel = (level?: string | null) =>
   (level ?? 'UNKNOWN').toUpperCase();
 
-export const formatLogTime = (value?: string | null) =>
+export const formatLogTime = (value?: string | null, zone = viewerZone()) =>
   value
-    ? displayTime(value, {
+    ? formatInstant(value, zone, {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
       })
     : '--:--:--';
-export const formatLogTimestamp = (value?: string | null) =>
-  value ? displayTime(value) + ' · ' + viewerZone() : '—';
+export const formatLogTimestamp = (
+  value?: string | null,
+  zone = viewerZone()
+) =>
+  value && isInstant(value)
+    ? formatInstant(value, zone) + ' · ' + zone
+    : formatInstant(value, zone);
 
 export const buildLocationLabel = (log: LogEntrySchema) => {
   const locationParts: string[] = [];
@@ -138,13 +148,16 @@ export const buildLocationLabel = (log: LogEntrySchema) => {
   return location || line ? `${location}${line}` : '—';
 };
 
-export const buildDisplayLog = (log: LogEntrySchema): DisplayLogEntry => ({
+export const buildDisplayLog = (
+  log: LogEntrySchema,
+  zone = viewerZone()
+): DisplayLogEntry => ({
   ...log,
   combinedMessage: log.exception_traceback
     ? `${log.message}\n${log.exception_traceback}`
     : log.message,
-  formattedTime: formatLogTime(log.created_at),
-  formattedTimestamp: formatLogTimestamp(log.created_at),
+  formattedTime: formatLogTime(log.created_at, zone),
+  formattedTimestamp: formatLogTimestamp(log.created_at, zone),
   locationLabel: buildLocationLabel(log),
   normalizedLevel: normalizeLevel(log.level),
 });
