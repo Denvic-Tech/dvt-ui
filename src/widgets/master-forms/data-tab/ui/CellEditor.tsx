@@ -91,7 +91,10 @@ export function CellEditor({
 
   let text = cellText(value);
   let type = 'text';
-  if (field.kind === 'DATE' || field.kind === 'DATETIME') {
+  if (
+    field.kind === 'DATE' ||
+    (field.kind === 'DATETIME' && !field.type_params.time_semantics)
+  ) {
     const { canonicalValue, issue } = validateCell(field, value);
     if (!issue || text.trim() === '') {
       type = field.kind === 'DATE' ? 'date' : 'datetime-local';
@@ -108,6 +111,9 @@ export function CellEditor({
       error={invalid}
       inputProps={{
         ...inputProps,
+        ...(field.type_params.time_semantics
+          ? { placeholder: '2026-01-05T06:00:00Z' }
+          : {}),
         ...(type === 'datetime-local' ? { step: 1 } : {}),
       }}
       type={type}

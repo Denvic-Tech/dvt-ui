@@ -7,8 +7,16 @@ import type {
   MasterFormFieldSpec,
   MasterFormFieldTypeParams,
 } from '@/entities/master-form';
+import { useCurrentUser } from '@/entities/user/model/useCurrentUser';
 
-import { Button, Chip, Field, IconButton, Input } from '@/shared/ui/primitives';
+import {
+  Button,
+  Chip,
+  Field,
+  IconButton,
+  Input,
+  Select,
+} from '@/shared/ui/primitives';
 
 interface FieldRulesProps {
   field: MasterFormFieldSpec;
@@ -24,6 +32,34 @@ export function FieldRules({
   onChange,
 }: FieldRulesProps) {
   const params = field.type_params;
+  const { user } = useCurrentUser(false);
+  if (
+    field.kind === 'DATETIME' &&
+    (user?.master_form_instant_fields_enabled || params.time_semantics)
+  ) {
+    return (
+      <Field
+        label='Формат времени'
+        description='Для точного момента укажите Z или смещение до минуты. Например, 2026-01-05T09:00:00+03:00 сохранится как 2026-01-05T06:00:00Z.'
+        error={error}
+      >
+        <Select
+          inputProps={{ 'aria-label': 'Формат времени' }}
+          value={params.time_semantics ?? 'legacy'}
+          disabled={disabled}
+          options={[
+            { value: 'legacy', label: 'Дата и время без пояса' },
+            { value: 'instant_v1', label: 'Точный момент · UTC' },
+          ]}
+          onChange={mode =>
+            onChange(
+              mode === 'instant_v1' ? { time_semantics: 'instant_v1' } : {}
+            )
+          }
+        />
+      </Field>
+    );
+  }
 
   function updateNumericRule(
     key: 'max_length' | 'scale' | 'min_value' | 'max_value',

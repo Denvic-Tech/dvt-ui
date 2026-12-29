@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { instantMs, serverNow } from '@/shared/lib/time';
+
 export const useElapsedTime = (
   startedAt: string | null | undefined,
   isActive: boolean
@@ -8,6 +10,10 @@ export const useElapsedTime = (
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    if (isActive && startedAt && !Number.isFinite(instantMs(startedAt))) {
+      setElapsed('Пояс неизвестен');
+      return;
+    }
     if (!isActive || !startedAt) {
       setElapsed('0:00');
       return undefined;
@@ -16,7 +22,7 @@ export const useElapsedTime = (
     const tick = () => {
       const diff = Math.max(
         0,
-        Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)
+        Math.floor((serverNow() - instantMs(startedAt)) / 1000)
       );
       const minutes = Math.floor(diff / 60);
       const seconds = diff % 60;

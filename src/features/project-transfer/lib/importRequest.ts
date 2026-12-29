@@ -417,7 +417,22 @@ export const buildImportRequest = (
     const hasExistingSchedule =
       target.mode === 'merge' &&
       preview.projects.some(project => project.has_existing_schedule);
+    const tokens = Object.fromEntries(
+      preview.projects.flatMap(p =>
+        p.schedule_preview_token ? [[p.ref, p.schedule_preview_token]] : []
+      )
+    );
+    for (const p of preview.projects)
+      if (
+        p.schedule_error &&
+        (!hasExistingSchedule || decisions.schedule.conflict === 'overwrite')
+      )
+        issues.push({
+          field: 'schedule',
+          message: p.name + ' · ' + p.schedule_error,
+        });
     request.schedule = {
+      ...(Object.keys(tokens).length ? { preview_tokens: tokens } : {}),
       import_schedule: true,
       enable: decisions.schedule.enable,
       conflict: hasExistingSchedule ? decisions.schedule.conflict : 'keep',

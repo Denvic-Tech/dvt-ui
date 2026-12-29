@@ -1,4 +1,5 @@
 import type { Column } from '@/shared/gatewayClient';
+import type { DateTimePolicy } from '@/shared/ui/DateTimePolicyField';
 
 export type Operation =
   | 'replace'
@@ -27,6 +28,10 @@ export type Pair = {
   new: string | number | boolean | null;
 };
 export type Params = {
+  datetime_policy?: DateTimePolicy | undefined;
+  report_nat?: boolean;
+  basis?: 'elapsed' | 'calendar';
+  calendar_zone?: string | undefined;
   pairs?: Pair[];
   legacy_dictionary?: Record<string, unknown>;
   pattern?: string;
@@ -330,6 +335,13 @@ export function previewRules(
     });
     const p = rule.params;
     if (
+      p.datetime_policy?.mode === 'source_zone' &&
+      !p.datetime_policy.source_zone
+    )
+      issues.push('Укажите исходный часовой пояс.');
+    if (p.basis === 'elapsed' && (p.years || p.months))
+      issues.push('Фиксированная длительность не поддерживает месяцы и годы.');
+    if (
       operation === 'replace' &&
       !p.pairs?.length &&
       p.legacy_dictionary == null &&
@@ -420,13 +432,14 @@ export function operationSummary(operation: Operation, params: Params): string {
       (params.replacement || 'пустая строка')
     );
   if (operation === 'timezone') return params.timezone ?? '';
-  if (operation === 'period') return params.period ?? '';
+  if (operation === 'period')
+    return [params.period, params.calendar_zone].filter(Boolean).join(' · ');
   if (operation === 'split')
     return 'разделитель «' + (params.delimiter ?? '') + '»';
   if (operation === 'expression') return params.expression ?? '';
   return (
     Object.entries(params)
-      .filter(([, value]) => value !== 0)
+      .filter(([key, value]) => key !== 'basis' && value !== 0)
       .map(([key, value]) => String(value) + ' ' + key)
       .join(', ') || 'без смещения'
   );

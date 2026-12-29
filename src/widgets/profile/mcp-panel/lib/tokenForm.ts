@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs';
 
 import type { McpAccessScopeSchema } from '@/shared/gatewayClient';
+import { displayTime, serverNow } from '@/shared/lib/time';
 import {
   isTokenExpiryValid,
   type TokenExpiryValue,
@@ -73,12 +74,12 @@ export const createDefaultTokenAccessForm = (): TokenAccessForm => ({
   connectionIds: [],
 });
 
-export const defaultTokenName = (now: Dayjs = dayjs()): string =>
-  `MCP-токен · ${now.locale('ru').format('D MMM').replace('.', '')}`;
+export const defaultTokenName = (now: Dayjs = dayjs(serverNow())): string =>
+  `MCP-токен · ${displayTime(now.valueOf(), { day: 'numeric', month: 'short' }).replace('.', '')}`;
 
 export const isTokenAccessFormValid = (
   form: TokenAccessForm,
-  now: Dayjs = dayjs()
+  now: Dayjs = dayjs(serverNow())
 ): boolean =>
   isTokenExpiryValid(form, now) &&
   isResourceScopeValid(form.projectsMode, form.projectIds) &&

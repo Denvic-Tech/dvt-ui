@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Alert, Stack } from '@mui/material';
 import { IconPencil } from '@tabler/icons-react';
 
-import { getRoleLabel, normalizeRole, roleOptions } from '@/entities/user';
+import { getRoleLabel, normalizeRole } from '@/entities/user';
 
 import type { DvtDefaultRoles } from '@/shared/gatewayClient';
 import {
@@ -18,18 +18,9 @@ import {
 import { passwordRequirementsHint } from '../model/helpers';
 import type { EditUserDialogProps } from '../model/types';
 
-const getAvailableRoles = (
-  currentUserRole: EditUserDialogProps['currentUserRole']
-): DvtDefaultRoles[] => {
-  if (normalizeRole(currentUserRole) === 'superadmin') {
-    return roleOptions;
-  }
-
-  return roleOptions.filter(role => role !== 'superadmin');
-};
-
 export const EditUserDialog = ({
   currentUserEmail,
+  availableRoles,
   currentUserRole,
   editUser,
   errors,
@@ -56,10 +47,6 @@ export const EditUserDialog = ({
     editUser && normalizeRole(editUser.role) == null
   );
 
-  const availableRoles = React.useMemo(
-    () => getAvailableRoles(currentUserRole),
-    [currentUserRole]
-  );
   const roleSelectOptions = React.useMemo(
     () =>
       availableRoles.map(role => ({ value: role, label: getRoleLabel(role) })),

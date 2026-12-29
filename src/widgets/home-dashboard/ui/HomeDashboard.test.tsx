@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { grants } from '@/entities/user/model/__tests__/grants';
+
 import type { ProjectReadSchema, UserReadSchema } from '@/shared/gatewayClient';
 
 import { HomeDashboard } from './HomeDashboard';
@@ -122,6 +124,8 @@ const createUser = (
   email: 'alexey@example.com',
   organization_id: 'org-1',
   role: 'user',
+  assignable_roles: [],
+  permissions: grants(overrides.role ?? 'user'),
   user_name: 'Алексей',
   ...overrides,
 });
@@ -184,6 +188,21 @@ describe('widgets/home-dashboard/HomeDashboard', () => {
         ],
       }),
     ]);
+  });
+
+  it('does not mount or request projects just because home is available', () => {
+    useCurrentUserMock.mockReturnValue({
+      loading: false,
+      user: createUser({ role: 'admin', permissions: ['home', 'profile'] }),
+    });
+    renderDashboard();
+    expect(getRecentProjectsMock).not.toHaveBeenCalled();
+    expect(getFavoriteProjectsMock).not.toHaveBeenCalled();
+    expect(getProjectSchedulesMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('Продолжить работу')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Admin Panel' })
+    ).not.toBeInTheDocument();
   });
 
   it('renders header, recent projects and role-filtered sections', async () => {

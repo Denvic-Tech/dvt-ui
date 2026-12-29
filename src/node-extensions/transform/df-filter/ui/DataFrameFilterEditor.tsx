@@ -43,6 +43,7 @@ import {
   makeVariableExpressionValue,
 } from '@/shared/lib/node-input-values';
 import type { VariableOutput } from '@/shared/lib/variables';
+import { DateTimePolicyField } from '@/shared/ui/DateTimePolicyField';
 import { HighlightedSingleLineFieldV2 } from '@/shared/ui/node-input';
 import {
   buildExpressionAutocompleteCatalog,
@@ -268,11 +269,6 @@ const listValueToText = (
   }
 
   return value.value;
-};
-
-const isDateLikeType = (dtype: DataType | string | undefined): boolean => {
-  const upper = String(dtype ?? '').toUpperCase();
-  return upper === 'DATETIME' || upper === 'TIMEDELTA';
 };
 
 const isStringLikeType = (dtype: DataType | string | undefined): boolean => {
@@ -1375,7 +1371,6 @@ export const DataFrameFilterEditor: React.FC<
       removeNode,
       rulesSpec,
       setConditionColumn,
-      setConditionLiteralValue,
       setConditionOperator,
     ]
   );
@@ -1584,9 +1579,10 @@ export const DataFrameFilterEditor: React.FC<
     selectedConditionForPopover != null
       ? columnTypesByName[selectedConditionForPopover.leftColumn]
       : undefined;
-  const popoverShowsDateTimeLiteralPicker = isDateLikeType(
-    popoverLeftColumnType
-  );
+  const isDateTime = String(popoverLeftColumnType).toUpperCase() === 'DATETIME';
+  // Policy literals need to preserve civil readings, source offsets and precision.
+  const popoverShowsDateTimeLiteralPicker =
+    isDateTime && !selectedConditionForPopover?.datetime_policy;
   const popoverShowsEmptyStringValue =
     selectedConditionForPopover?.right.kind === 'literal' &&
     selectedConditionForPopover.right.value ===
@@ -1811,6 +1807,21 @@ export const DataFrameFilterEditor: React.FC<
       >
         {selectedConditionForPopover && (
           <Box onClick={event => event.stopPropagation()}>
+            {isDateTime &&
+              (rawRulesSpec?.datetime_policy_versions?.includes(2) ||
+                selectedConditionForPopover.datetime_policy) && (
+                <Box sx={{ p: 1.5 }}>
+                  <DateTimePolicyField
+                    value={selectedConditionForPopover.datetime_policy}
+                    onChange={datetime_policy =>
+                      updateCondition(
+                        selectedConditionForPopover.id,
+                        current => ({ ...current, datetime_policy })
+                      )
+                    }
+                  />
+                </Box>
+              )}
             {popoverAllowsExpression && (
               <Box sx={{ p: 1, borderBottom: '1px solid #f3f4f6' }}>
                 <Typography
@@ -1891,6 +1902,11 @@ export const DataFrameFilterEditor: React.FC<
                   }}
                 >
                   Литеральное значение
+                  {popoverShowsDateTimeLiteralPicker
+                    ? ' · UTC'
+                    : isDateTime
+                      ? ' · ISO 8601'
+                      : ''}
                 </Typography>
                 <Box
                   sx={{
@@ -1928,7 +1944,11 @@ export const DataFrameFilterEditor: React.FC<
                     <InputBase
                       autoFocus
                       fullWidth
-                      placeholder={'Литеральное значение...'}
+                      placeholder={
+                        isDateTime
+                          ? '2026-01-05T09:00:00 или 2026-01-05T09:00:00+03:00'
+                          : 'Литеральное значение...'
+                      }
                       value={
                         selectedConditionForPopover.right.kind === 'literal'
                           ? selectedConditionForPopover.right.value ===

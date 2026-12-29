@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, CircularProgress, Stack, Typography } from '@mui/material';
 
 import type { AppSettingHistoryItemSchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 import { HeaderCopyChip } from '@/shared/ui/header-copy-chip';
 import { Alert, Button } from '@/shared/ui/primitives';
 
@@ -62,7 +63,7 @@ export function History({ deployment: d, runtime, go }: Props) {
       {events.map((event, index) => {
         const meta = (
           <Typography variant='caption' color='text.secondary'>
-            {new Date(event.time).toLocaleString()} · {event.actor || 'Система'}
+            {displayTime(event.time)} · {event.actor || 'Система'}
           </Typography>
         );
         if ('op' in event) {

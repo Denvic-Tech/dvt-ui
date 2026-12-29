@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { File as FileIcon } from 'lucide-react';
 
 import type { ImportPreviewSchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 
 import { formatBytes } from '../../lib/errorMessage';
 import { getTransferTokens } from '../../ui/transferDialogStyles';
@@ -12,7 +13,8 @@ const formatExportedAt = (value: string): string => {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

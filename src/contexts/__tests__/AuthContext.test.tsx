@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthProvider } from '../AuthContext';
+import { AuthProvider } from '../AuthProvider';
 
 const mocks = vi.hoisted(() => ({
   showNotification: vi.fn(),

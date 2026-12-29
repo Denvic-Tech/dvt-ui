@@ -88,11 +88,13 @@ export const HomeHeader = ({
 
       <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 
-      <HomeSearch
-        onPickSection={onPickSection}
-        recentProjects={recentProjects}
-        sections={sections}
-      />
+      {sections.some(section => section.id === 'projects') && (
+        <HomeSearch
+          onPickSection={onPickSection}
+          recentProjects={recentProjects}
+          sections={sections}
+        />
+      )}
 
       <UserMenu />
     </Box>

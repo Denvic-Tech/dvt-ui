@@ -4,12 +4,16 @@ import { describe, expect, it } from 'vitest';
 
 import { ProfileSidebar } from '@/widgets/profile/user-pofile-sidebar';
 
+import { grants } from '@/entities/user/model/__tests__/grants';
+
 import type { UserReadSchema } from '@/shared/gatewayClient';
 
 const createUser = (role: UserReadSchema['role']): UserReadSchema => ({
   email: 'user@example.com',
   organization_id: 'org-1',
   ...(role == null ? {} : { role }),
+  assignable_roles: [],
+  permissions: grants(role),
   user_name: 'Example User',
 });
 

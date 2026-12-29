@@ -15,10 +15,22 @@ import type {
 
 import { MasterFormFieldsTab } from '..';
 
-const { saveSchema, unwrap, notify } = vi.hoisted(() => ({
+const { saveSchema, unwrap, notify, preview } = vi.hoisted(() => ({
+  preview: vi.fn(),
   saveSchema: vi.fn(),
   unwrap: vi.fn(),
   notify: vi.fn(),
+}));
+
+vi.mock('@/entities/user/model/useCurrentUser', () => ({
+  useCurrentUser: () => ({
+    user: { master_form_instant_fields_enabled: true },
+  }),
+}));
+vi.mock('@/shared/gatewayClient', () => ({
+  client: {
+    masterForms: { formId: () => ({ schema: { preview: { post: preview } } }) },
+  },
 }));
 
 vi.mock('@/app/notifications/hooks/useAlert', () => ({
@@ -564,4 +576,59 @@ describe('MasterFormFieldsTab', () => {
       ''
     );
   });
+});
+
+it('checks collisions on the read-only preview route and binds the save to the displayed revisions', async () => {
+  saveSchema.mockClear();
+  mockOutcome(
+    { ...active, version_number: 4, status: 'MIGRATING' },
+    'new_version',
+    2
+  );
+  preview.mockResolvedValue({
+    data: {
+      version_number: 2,
+      data_rev: 9,
+      schema_rev: 4,
+      row_count: 5,
+      invalid_row_count: 2,
+      duplicate_row_count: 2,
+      issues: [],
+    },
+  });
+  const local = {
+    ...active,
+    schema_snapshot: {
+      fields: [
+        { field_id: AMOUNT_ID, name: 'Когда', kind: 'DATETIME' as const },
+      ],
+      unique_key_field_ids: [AMOUNT_ID],
+    },
+  };
+  render(
+    <MasterFormFieldsTab
+      details={{ ...details, active_version: local }}
+      onSwitchToDataTab={vi.fn()}
+    />
+  );
+  fireEvent.click(field('Когда').getByRole('button', { name: 'Правила' }));
+  fireEvent.mouseDown(
+    field('Когда').getByRole('combobox', { name: 'Формат времени' })
+  );
+  fireEvent.click(screen.getByRole('option', { name: /Точный момент/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Проверить строки/ }));
+  expect(await screen.findByText(/Совпадающие ключи · 2/)).toBeInTheDocument();
+  expect(saveSchema).not.toHaveBeenCalled();
+  fireEvent.click(saveButton());
+  await waitFor(() =>
+    expect(saveSchema).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          expected_version: 2,
+          expected_data_rev: 9,
+          expected_schema_rev: 4,
+        }),
+      })
+    )
+  );
 });

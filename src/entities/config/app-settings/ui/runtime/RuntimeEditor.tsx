@@ -2,6 +2,8 @@ import { lazy, Suspense, useState } from 'react';
 import { Box, CircularProgress, Stack, Typography } from '@mui/material';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
 
+import { useTimeZone } from '@/entities/user/model/useTimeZone';
+
 import { HeaderCopyChip } from '@/shared/ui/header-copy-chip';
 import {
   Alert,
@@ -12,6 +14,8 @@ import {
   Select,
   Switch,
 } from '@/shared/ui/primitives';
+import { TimeZoneSelect } from '@/shared/ui/time-zone-select';
+import { zoneSources } from '@/shared/ui/time-zone-select/sources';
 
 import { normalizeOomGuardSettingsFormValue } from '../../model/adapters';
 import type { RuntimeDrafts } from '../../model/hooks/useRuntimeDrafts';
@@ -28,6 +32,31 @@ import { OomGuardField } from './OomGuardField';
 const CodeEditor = lazy(() =>
   import('@/shared/ui/code-editor').then(m => ({ default: m.CodeEditor }))
 );
+
+function SiteTimeZone({
+  value,
+  onChange,
+  disabled,
+  error,
+}: React.ComponentProps<typeof TimeZoneSelect>) {
+  const { instanceSource } = useTimeZone();
+  return (
+    <Stack spacing={0.5}>
+      <TimeZoneSelect
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        error={error}
+      />
+      {instanceSource && (
+        <Typography variant='caption' color='text.secondary'>
+          Источник текущей настройки ·{' '}
+          {zoneSources[instanceSource] ?? instanceSource}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
 
 function FieldControl({
   model,
@@ -57,6 +86,15 @@ function FieldControl({
         label='Только чтение'
         value={display(field, value)}
         copyLabel={'Скопировать ' + label}
+      />
+    );
+  if (key === 'runtime.time_zone')
+    return (
+      <SiteTimeZone
+        value={String(value ?? 'UTC')}
+        onChange={change}
+        disabled={disabled}
+        error={error}
       />
     );
   if (kind === 'oom_guard')

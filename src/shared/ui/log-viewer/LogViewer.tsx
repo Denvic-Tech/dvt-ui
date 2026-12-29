@@ -20,6 +20,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 
 import type { LogEntrySchema } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
 
 import {
   buildDisplayLog,
@@ -584,9 +585,10 @@ export const LogViewer: React.FC<LogViewerProps> = ({
     () => filterLogsBySearchTerm(logs, searchTerm),
     [logs, searchTerm]
   );
+  const zone = useViewerZone();
   const displayLogs = useMemo(
-    () => baseFilteredLogs.map(buildDisplayLog),
-    [baseFilteredLogs]
+    () => baseFilteredLogs.map(log => buildDisplayLog(log, zone)),
+    [baseFilteredLogs, zone]
   );
   const logsToRender = useDeferredValue(displayLogs);
 
@@ -777,7 +779,9 @@ export const LogViewer: React.FC<LogViewerProps> = ({
   }, []);
 
   const lastEntry = logs[logs.length - 1];
-  const lastEntryTime = lastEntry ? formatLogTime(lastEntry.created_at) : '—';
+  const lastEntryTime = lastEntry
+    ? formatLogTime(lastEntry.created_at, zone)
+    : '—';
   const visibleTotal = totalCount ?? logs.length;
   const isCompactFilter = headerWidth < COMPACT_FILTER_BREAKPOINT;
   const showLastEntry = headerWidth >= HIDE_LAST_ENTRY_BREAKPOINT;

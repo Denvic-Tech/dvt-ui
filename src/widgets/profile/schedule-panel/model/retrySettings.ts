@@ -75,7 +75,11 @@ export const isRetrySettingsValid = (
 
   return (
     settings.backoff !== 'exponential' ||
-    isIntegerInRange(settings.maxDelaySeconds, 1, 86400)
+    isIntegerInRange(
+      settings.maxDelaySeconds,
+      Number(settings.delaySeconds),
+      86400
+    )
   );
 };
 

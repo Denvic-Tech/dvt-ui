@@ -20,6 +20,7 @@ import SettingsPage from '..';
 
 const user = vi.hoisted(() => ({
   role: 'superadmin',
+  permissions: ['system'],
   email: 'operator@example.com',
 }));
 vi.mock('@/entities/user', () => ({
@@ -123,6 +124,7 @@ const change = (elem: HTMLElement, value: string) =>
   fireEvent.change(elem, { target: { value } });
 beforeEach(() => {
   user.role = 'superadmin';
+  user.permissions = ['system'];
   vi.spyOn(deploymentApi, 'read').mockResolvedValue(state);
   vi.spyOn(deploymentApi, 'preview').mockResolvedValue({
     before: config,
@@ -141,6 +143,7 @@ beforeEach(() => {
 describe('Настройки DVT', () => {
   it.each(['admin', 'user'])('не загружает данные для роли %s', async role => {
     user.role = role;
+    user.permissions = [];
     open('/settings/integrations');
     expect(await screen.findByText('Главная')).toBeInTheDocument();
     expect(appSettingsApi.get).not.toHaveBeenCalled();

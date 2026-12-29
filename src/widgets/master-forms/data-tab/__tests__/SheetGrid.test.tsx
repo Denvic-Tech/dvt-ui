@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   type MasterFormSchemaSnapshot,
   parseClipboardTsv,
+  validateTableRows,
 } from '@/entities/master-form';
 
 import {
@@ -70,6 +71,44 @@ function cell(name: string, number = 1) {
 }
 
 describe('Master form sheet', () => {
+  it('keeps the pasted day and detects duplicate offset keys across midnight', () => {
+    const dates: MasterFormSchemaSnapshot = {
+      fields: [
+        { ...defaults, field_id: 'day', name: 'Дата', kind: 'DATE' },
+        {
+          ...defaults,
+          field_id: 'ts',
+          name: 'Момент',
+          kind: 'DATETIME',
+          type_params: { time_semantics: 'instant_v1' },
+        },
+      ],
+      unique_key_field_ids: ['ts'],
+    };
+    const { grid, onWrite } = mount({ schema: dates, rows: [] });
+    fireEvent.mouseDown(cell('Дата'));
+    fireEvent.mouseUp(window);
+    fireEvent.paste(grid, {
+      clipboardData: {
+        getData: () =>
+          '2026-01-05\t2026-01-05T00:30:00+03:00\r\n2026-01-04\t2026-01-04T21:30:00Z',
+      },
+    });
+    const pasted: string[][] = onWrite.mock.calls[0][1];
+    const { canonicalRows, issues } = validateTableRows(
+      dates,
+      pasted.map(([day, ts]) => ({ values_by_field_id: { day, ts } }))
+    );
+    expect(canonicalRows).toEqual([
+      { day: '2026-01-05', ts: '2026-01-04T21:30:00Z' },
+      { day: '2026-01-04', ts: '2026-01-04T21:30:00Z' },
+    ]);
+    expect(issues.map(issue => issue.code)).toEqual([
+      'DUPLICATE_UNIQUE_KEY',
+      'DUPLICATE_UNIQUE_KEY',
+    ]);
+  });
+
   it('selects without opening an input, edits on F2, preserves invalid text, and cancels typing', () => {
     const { grid, onWrite } = mount();
     fireEvent.mouseDown(cell('Цена'));

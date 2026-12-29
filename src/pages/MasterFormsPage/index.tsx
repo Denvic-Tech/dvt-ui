@@ -3,9 +3,13 @@ import { Box, Stack, Typography } from '@mui/material';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
+import { TimeZonePreference } from '@/features/profile/time-zone';
+
 import { useListMasterFormsQuery } from '@/entities/master-form';
+import { useCurrentUser } from '@/entities/user';
 
 import type { MasterFormSummarySchema } from '@/shared/gatewayClient';
+import { can } from '@/shared/lib/permissions';
 import {
   Alert,
   Badge,
@@ -22,10 +26,13 @@ import { DeleteMasterFormDialog } from './ui/DeleteMasterFormDialog';
 import { MasterFormsTable } from './ui/MasterFormsTable';
 
 const RESULT_LIMIT = 200;
-const filters = [
+const formFilters = [
   { value: 'all', label: 'Все формы' },
   { value: 'drafts', label: 'Есть черновик' },
   { value: 'empty', label: 'Без строк' },
+];
+const filtersWithUsage = [
+  ...formFilters,
   { value: 'used', label: 'Есть ссылки в проектах' },
   { value: 'unused', label: 'Без прямых ссылок' },
 ];
@@ -37,9 +44,9 @@ function matchesFilter(item: MasterFormSummarySchema, filter: string) {
     case 'empty':
       return !item.row_count;
     case 'used':
-      return item.reader_project_count > 0;
+      return (item.reader_project_count ?? 0) > 0;
     case 'unused':
-      return !item.reader_project_count;
+      return item.reader_project_count === 0;
     default:
       return true;
   }
@@ -51,8 +58,14 @@ type CatalogDialog =
 
 export default function MasterFormsPage() {
   const navigate = useNavigate();
+  const { user, loading } = useCurrentUser();
+  const showProjects = !loading && can(user?.permissions, 'projects');
+  const filters = showProjects ? filtersWithUsage : formFilters;
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [selectedFilter, setFilter] = useState('all');
+  const filter = filters.some(item => item.value === selectedFilter)
+    ? selectedFilter
+    : 'all';
   const [dialog, setDialog] = useState<CatalogDialog | null>(null);
   const searchTerm = search.trim();
   const {
@@ -74,6 +87,7 @@ export default function MasterFormsPage() {
             <Typography component='h1' variant='h5'>
               Мастер-формы
             </Typography>
+            {!showProjects && <TimeZonePreference compact />}
             {visibleForms && (
               <Badge aria-label='Показано форм'>{visibleForms.length}</Badge>
             )}
@@ -125,12 +139,13 @@ export default function MasterFormsPage() {
         {visibleForms?.length ? (
           <MasterFormsTable
             forms={visibleForms}
+            showProjects={showProjects}
             onClone={source => setDialog({ type: 'create', source })}
             onDelete={form => setDialog({ type: 'delete', form })}
           />
         ) : isFetching ? (
           <Panel aria-busy='true' aria-label='Загрузка мастер-форм'>
-            <Skeleton rows={4} columns={7} />
+            <Skeleton rows={4} columns={showProjects ? 7 : 6} />
           </Panel>
         ) : !isError ? (
           <Panel padding='lg'>
@@ -169,7 +184,11 @@ export default function MasterFormsPage() {
         />
       )}
       {dialog?.type === 'delete' && (
-        <DeleteMasterFormDialog form={dialog.form} onClose={closeDialog} />
+        <DeleteMasterFormDialog
+          form={dialog.form}
+          showProjects={showProjects}
+          onClose={closeDialog}
+        />
       )}
     </Page>
   );

@@ -1,5 +1,4 @@
 import { Box, Skeleton } from '@mui/material';
-import dayjs from 'dayjs';
 
 import { getRoleLabel, normalizeRole } from '@/entities/user';
 
@@ -7,6 +6,8 @@ import type {
   AdminUserReadSchema,
   OrganizationReadSchema,
 } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   type AvatarColors,
   getHashedAvatarColors,
@@ -39,11 +40,18 @@ const ROLE_STYLES = {
   superadmin: { color: '#4343D6', fontWeight: 600 },
   admin: { color: '#1B1F2A', fontWeight: 500 },
   user: { color: '#6B7385', fontWeight: 400 },
+  master_forms_only: { color: '#1E7A5A', fontWeight: 500 },
 } as const;
 
-const formatSignedUpAt = (value?: string | null) =>
-  value && dayjs(value).isValid()
-    ? dayjs(value).format('DD.MM.YYYY, HH:mm')
+const formatSignedUpAt = (zone: string, value?: string | null) =>
+  value
+    ? formatInstant(value, zone, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : '—';
 
 const getOrganizationName = (
@@ -84,7 +92,7 @@ export const UserRow = ({
   const isActive = user.is_active ?? true;
   const isVerified = user.is_verified ?? false;
   const status = !isActive ? 'blocked' : isVerified ? null : 'unverified';
-  const signedUpAt = formatSignedUpAt(user.signed_up_at);
+  const signedUpAt = formatSignedUpAt(useViewerZone(), user.signed_up_at);
   const avatarColors = getHashedAvatarColors(email, AVATAR_PALETTE);
   const role = normalizeRole(user.role);
   const roleStyle = role ? ROLE_STYLES[role] : ROLE_STYLES.user;

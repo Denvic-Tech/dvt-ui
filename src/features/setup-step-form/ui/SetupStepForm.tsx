@@ -17,6 +17,10 @@ import {
   validateSetupFormValues,
 } from '@/app/setup';
 
+import { currentDevice } from '@/shared/lib/time';
+import { TimeZoneSelect } from '@/shared/ui/time-zone-select';
+import { zoneSources } from '@/shared/ui/time-zone-select/sources';
+
 type FormErrors = Partial<Record<string, string>>;
 
 export interface SetupStepFormProps {
@@ -135,7 +139,7 @@ export const SetupStepForm: React.FC<SetupStepFormProps> = ({
     [initialValues]
   );
   const stableInitialValues = React.useMemo(
-    () => initialValues,
+    () => JSON.parse(initialValuesKey) as SetupFormValues,
     [initialValuesKey]
   );
 
@@ -206,6 +210,45 @@ export const SetupStepForm: React.FC<SetupStepFormProps> = ({
               {fields.map(field => {
                 const error = errors[field.key] ?? serverErrors?.[field.key];
                 const helperText = getFieldHelperText(field, error);
+
+                if (
+                  field.key === 'instance_time_zone' &&
+                  field.timeZoneOptions
+                ) {
+                  const device = currentDevice();
+                  const pick = (zone: string) => {
+                    const nextValues = { ...values, [field.key]: zone };
+                    setValues(nextValues);
+                    if (errors[field.key]) setErrors(validate(nextValues));
+                  };
+                  return (
+                    <Stack key={field.key} spacing={0.5} alignItems='start'>
+                      <TimeZoneSelect
+                        options={field.timeZoneOptions}
+                        label={field.label}
+                        value={String(values[field.key] ?? '')}
+                        onChange={pick}
+                        disabled={loading}
+                        error={error}
+                      />
+                      <Typography variant='caption' color='text.secondary'>
+                        Предложено · {String(field.value)} (
+                        {zoneSources[field.timeZoneSource ?? 'default']})
+                      </Typography>
+                      {device &&
+                        field.timeZoneOptions.includes(device) &&
+                        device !== values[field.key] && (
+                          <Button
+                            disabled={loading}
+                            size='small'
+                            onClick={() => pick(device)}
+                          >
+                            Использовать пояс устройства · {device}
+                          </Button>
+                        )}
+                    </Stack>
+                  );
+                }
 
                 if (field.inputKind === 'switch') {
                   return (

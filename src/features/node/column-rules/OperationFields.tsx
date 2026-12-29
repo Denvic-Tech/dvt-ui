@@ -4,8 +4,16 @@ import { Plus, X } from 'lucide-react';
 
 import type { Column } from '@/shared/gatewayClient';
 import type { CodeEditorCompletionProvider } from '@/shared/ui/code-editor';
+import { DateTimePolicyField } from '@/shared/ui/DateTimePolicyField';
 import { PythonCodeInput } from '@/shared/ui/node-input/PythonCodeInput';
-import { Button, Combobox, Input, Select } from '@/shared/ui/primitives';
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Input,
+  Select,
+} from '@/shared/ui/primitives';
+import { TimeZoneSelect } from '@/shared/ui/time-zone-select';
 
 import type { Operation, Pair, Params } from './model';
 
@@ -137,11 +145,13 @@ function ReplacementValue({
 }
 
 export function OperationFields({
+  calendarRules = false,
   operation,
   params,
   columns,
   onChange,
 }: {
+  calendarRules?: boolean;
   operation: Operation;
   params: Params;
   columns: Column[];
@@ -156,6 +166,13 @@ export function OperationFields({
     };
     return (
       <Stack spacing={1.5}>
+        {(calendarRules || params.datetime_policy) &&
+          !params.legacy_dictionary && (
+            <DateTimePolicyField
+              value={params.datetime_policy}
+              onChange={datetime_policy => update({ datetime_policy })}
+            />
+          )}
         {pairs.map((pair, index) => (
           <Stack key={index} direction='row' spacing={1} alignItems='center'>
             <ReplacementValue
@@ -252,22 +269,73 @@ export function OperationFields({
           searchPlaceholder='Найти часовой пояс'
           onValueChange={value => update({ timezone: String(value) })}
         />
+        {(calendarRules || params.report_nat) && (
+          <label>
+            <Checkbox
+              checked={params.report_nat ?? false}
+              onCheckedChange={report_nat => update({ report_nat })}
+            />
+            Вывести число NaT в журнал для каждой части данных
+          </label>
+        )}
       </Box>
     );
   if (operation === 'period')
     return (
-      <Select
-        aria-label='Период'
-        options={periods}
-        value={params.period ?? 'month'}
-        onChange={period => update({ period })}
-      />
+      <Stack spacing={1}>
+        <Select
+          aria-label='Период'
+          options={periods}
+          value={params.period ?? 'month'}
+          onChange={period => update({ period })}
+        />
+        {(calendarRules || params.calendar_zone) && (
+          <label>
+            <Checkbox
+              checked={!!params.calendar_zone}
+              onCheckedChange={enabled =>
+                update({ calendar_zone: enabled ? 'UTC' : undefined })
+              }
+            />
+            Использовать другой пояс для расчёта начала периода
+          </label>
+        )}
+        {params.calendar_zone && (
+          <>
+            <TimeZoneSelect
+              label='Часовой пояс отчёта'
+              value={params.calendar_zone}
+              onChange={calendar_zone => update({ calendar_zone })}
+            />
+            <Typography variant='caption'>
+              Исходная колонка должна содержать часовой пояс. Результат
+              сохраняет местное время без смещения.
+            </Typography>
+          </>
+        )}
+      </Stack>
     );
   if (operation === 'delta') {
     const active = units.filter(unit => params[unit.value] !== undefined);
     const free = units.filter(unit => params[unit.value] === undefined);
     return (
       <Stack spacing={1}>
+        {(calendarRules || params.basis) && (
+          <Select
+            aria-label='Основа смещения'
+            options={[
+              { value: 'calendar', label: 'Календарное смещение' },
+              {
+                value: 'elapsed',
+                label: 'Фиксированная длительность · сутки = 24 часа',
+              },
+            ]}
+            value={params.basis ?? 'calendar'}
+            onChange={value =>
+              update({ basis: value === 'elapsed' ? 'elapsed' : 'calendar' })
+            }
+          />
+        )}
         {active.map(unit => (
           <Stack key={unit.value} direction='row' spacing={1}>
             <Input

@@ -5,6 +5,8 @@ import { IconAdjustmentsHorizontal, IconInfoCircle } from '@tabler/icons-react';
 
 import { useLanguageContext } from '@/app/i18n';
 
+import { TimeZonePreference } from '@/features/profile/time-zone';
+
 import {
   type ThemeMode,
   useThemeModePreference,
@@ -351,6 +353,7 @@ export const PreferencesPanel: React.FC = () => {
             optionTextSx={languageOptionTextSx}
           />
         </Box>
+        <TimeZonePreference />
       </Box>
     </PageLayout>
   );

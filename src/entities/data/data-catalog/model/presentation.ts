@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { displayTime } from '@/shared/lib/time';
 
 import type {
   DatasetDetails,
@@ -181,8 +181,13 @@ export const formatDatasetDateTime = (
     return null;
   }
 
-  const date = dayjs(value);
-  return date.isValid() ? date.format('DD.MM.YYYY HH:mm') : value;
+  return displayTime(value, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).replace(',', '');
 };
 
 /** Переносит актуальные поля из detail-ответа в summary-элемент списка. */

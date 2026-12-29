@@ -378,10 +378,20 @@ describe('MasterFormDataTab', () => {
       />
     );
     expect(screen.getByText(/Версия v1 заблокирована/)).toBeVisible();
+    expect(screen.queryByText(/Пайплайны/)).toBeNull();
     expect(gridCell('Товар')).toHaveTextContent('Чай');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Импорт .xlsx' })).toBeNull();
     expect(button('Экспорт .xlsx')).toBeEnabled();
+    rerender(
+      <MasterFormDataTab
+        showProjects
+        details={details}
+        selectedVersionNumber={1}
+        onSelectVersionNumber={selectVersion}
+      />
+    );
+    expect(screen.getByText(/Пайплайны, закреплённые за v1/)).toBeVisible();
   });
 
   it('keeps the original row number when filtering a virtualized table', async () => {
@@ -737,6 +747,11 @@ describe('MasterFormDataTab', () => {
   it('saves invalid data privately and restores it only for the same revision', async () => {
     const rendered = renderTab();
     editCell('Количество', 'ошибка');
+    expect(
+      screen.getByLabelText(/Сохранить только для себя/)
+    ).toHaveAccessibleName(
+      'Сохранить только для себя. Данные мастер-формы не изменятся.'
+    );
     fireEvent.click(button('В личный черновик'));
     await screen.findByText('Личный черновик сохранён');
     expect(patchRows).not.toHaveBeenCalled();
@@ -748,6 +763,9 @@ describe('MasterFormDataTab', () => {
     rendered.unmount();
     vi.mocked(privateDraft.get).mockResolvedValueOnce(copy);
     const second = renderTab();
+    expect(
+      await screen.findByText('У вас есть личный черновик.')
+    ).toBeVisible();
     fireEvent.click(await screen.findByRole('button', { name: 'Продолжить' }));
     expect(gridCell('Количество')).toHaveTextContent('ошибка');
     expect(button('Сохранить изменения (1)')).toBeDisabled();

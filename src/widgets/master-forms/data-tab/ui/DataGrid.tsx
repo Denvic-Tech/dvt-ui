@@ -55,6 +55,7 @@ type Confirmation =
 
 interface DataGridProps {
   readOnly: boolean;
+  showProjects: boolean;
   onDirtyChange: MasterFormDataTabProps['onDirtyChange'];
   snapshot: FormRowsSnapshotResponse;
   draft: MasterFormVersionReadSchema | null;
@@ -85,6 +86,7 @@ function loadSnapshot(snapshot: FormRowsSnapshotResponse) {
 export function DataGrid({
   snapshot,
   readOnly,
+  showProjects,
   onDirtyChange,
   draft,
   onSelectVersionNumber,
@@ -480,8 +482,9 @@ export function DataGrid({
       {locked && (
         <Alert>
           Версия v{version.version_number} заблокирована и доступна только для
-          просмотра и экспорта. Пайплайны, закреплённые за v
-          {version.version_number}, читают эти данные.
+          просмотра и экспорта.
+          {showProjects &&
+            ` Пайплайны, закреплённые за v${version.version_number}, читают эти данные.`}
         </Alert>
       )}
       {paused && draft && (
@@ -612,7 +615,9 @@ export function DataGrid({
           }
         >
           {resumable
-            ? 'У вас есть личный черновик. Пайплайны его не видят.'
+            ? showProjects
+              ? 'У вас есть личный черновик. Пайплайны его не видят.'
+              : 'У вас есть личный черновик.'
             : sameVersion
               ? 'Данные изменились. Автоматическое восстановление черновика недоступно.'
               : 'Личный черновик относится к версии v' +
@@ -714,7 +719,13 @@ export function DataGrid({
                   </Button>
                 )}
                 {validation.count > 0 && dirty.hasChanges && (
-                  <Tooltip title='Сохранить только для себя. Пайплайны продолжат читать прежние данные.'>
+                  <Tooltip
+                    title={
+                      showProjects
+                        ? 'Сохранить только для себя. Пайплайны продолжат читать прежние данные.'
+                        : 'Сохранить только для себя. Данные мастер-формы не изменятся.'
+                    }
+                  >
                     <span>
                       <Button
                         size='sm'

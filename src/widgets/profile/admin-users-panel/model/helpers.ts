@@ -7,6 +7,7 @@ import type {
   AdminUserReadSchema,
   AdminUserUpdateSchema,
 } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 
 import type {
   CreateEditFormErrors,
@@ -14,7 +15,7 @@ import type {
   EditFormState,
   SortDir,
   SortKey,
-} from './types.ts';
+} from './types';
 
 const zEmail = z.string().max(255).email({ message: 'Invalid email address' });
 
@@ -46,7 +47,7 @@ export const formatDate = (value?: string | null) => {
     return value;
   }
 
-  return date.toLocaleString();
+  return displayTime(value);
 };
 
 export const validateCreateForm = (

@@ -31,6 +31,8 @@ import type {
   TaskExecutionStatus,
   TaskSource,
 } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 
 const spin = keyframes`
   from { transform: rotate(0deg); }
@@ -139,18 +141,16 @@ export const QueueTaskItem: React.FC<QueueTaskItemProps> = memo(
     const theme = useTheme();
     const [copyTooltip, setCopyTooltip] = useState('Copy JSON');
 
+    const zone = useViewerZone();
     const { queuedAt, fullDate } = useMemo(() => {
-      const date = new Date(task.queued_at);
-      if (Number.isNaN(date.getTime()))
-        return { queuedAt: task.queued_at, fullDate: task.queued_at };
       return {
-        queuedAt: date.toLocaleTimeString([], {
+        queuedAt: formatInstant(task.queued_at, zone, {
           hour: '2-digit',
           minute: '2-digit',
         }),
-        fullDate: date.toLocaleString(),
+        fullDate: formatInstant(task.queued_at, zone),
       };
-    }, [task.queued_at]);
+    }, [task.queued_at, zone]);
 
     const shortTaskId = useMemo(() => {
       const len = task.task_id.length;

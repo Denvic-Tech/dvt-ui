@@ -1,48 +1,31 @@
-import { normalizeRole } from '@/entities/user';
+import { can, type Permissions } from '@/shared/lib/permissions';
 
 import {
   PROFILE_SECTION_PATHS,
   profileSectionGroups,
   profileSections,
 } from './profileSections';
-import {
-  AnyRole,
-  type ProfileNavigationRole,
-  type ProfileSectionConfig,
-  type ProfileSectionGroup,
-} from './types';
+import { type ProfileSectionConfig, type ProfileSectionGroup } from './types';
 
 export const DEFAULT_PROFILE_SECTION_PATH = PROFILE_SECTION_PATHS.preferences;
 
 export const canAccessProfileSection = (
-  role: ProfileNavigationRole,
+  permissions: Permissions,
   section: ProfileSectionConfig
-): boolean => {
-  const requiredRoles = section.require_roles;
+): boolean =>
+  can(permissions, 'profile') && can(permissions, section.permission);
 
-  if (
-    requiredRoles == null ||
-    requiredRoles.length === 0 ||
-    requiredRoles.includes(AnyRole)
-  ) {
-    return true;
-  }
-
-  const normalizedRole = normalizeRole(role);
-
-  return normalizedRole != null && requiredRoles.includes(normalizedRole);
-};
 export const getAvailableProfileSections = (
-  role: ProfileNavigationRole
+  permissions: Permissions
 ): ProfileSectionConfig[] => {
   return profileSections.filter(section =>
-    canAccessProfileSection(role, section)
+    canAccessProfileSection(permissions, section)
   );
 };
 export const getAvailableProfileSectionGroups = (
-  role: ProfileNavigationRole
+  permissions: Permissions
 ): ProfileSectionGroup[] => {
-  const availableSections = getAvailableProfileSections(role);
+  const availableSections = getAvailableProfileSections(permissions);
 
   return profileSectionGroups
     .map(group => ({
@@ -57,7 +40,7 @@ export const getProfileSectionByPath = (
   return profileSections.find(section => section.to === path) ?? null;
 };
 export const canAccessProfilePath = (
-  role: ProfileNavigationRole,
+  permissions: Permissions,
   path: string
 ): boolean => {
   if (
@@ -66,19 +49,19 @@ export const canAccessProfilePath = (
     path.startsWith(`${PROFILE_SECTION_PATHS.appSettings}/`) ||
     path === '/profile/app-config'
   ) {
-    return normalizeRole(role) === 'superadmin';
+    return can(permissions, 'profile') && can(permissions, 'system');
   }
 
   const section = getProfileSectionByPath(path);
 
-  return section != null && canAccessProfileSection(role, section);
+  return section != null && canAccessProfileSection(permissions, section);
 };
 export const resolveProfileEntryPath = (
-  role: ProfileNavigationRole,
+  permissions: Permissions,
   lastSectionPath: string | null
 ): string =>
   lastSectionPath != null &&
   getProfileSectionByPath(lastSectionPath) &&
-  canAccessProfilePath(role, lastSectionPath)
+  canAccessProfilePath(permissions, lastSectionPath)
     ? lastSectionPath
     : DEFAULT_PROFILE_SECTION_PATH;

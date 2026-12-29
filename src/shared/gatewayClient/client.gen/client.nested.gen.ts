@@ -180,6 +180,9 @@ import type {
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteData,
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteError,
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteResponses,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteError,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses,
   DeleteUserAdminUsersUserIdDeleteData,
   DeleteUserAdminUsersUserIdDeleteError,
   DeleteUserAdminUsersUserIdDeleteResponses,
@@ -374,6 +377,8 @@ import type {
   GetRuntimeConfigSystemRuntimeConfigGetResponses,
   GetScheduledProjectsProjectsSchedulerScheduledGetData,
   GetScheduledProjectsProjectsSchedulerScheduledGetResponses,
+  GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+  GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetData,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetError,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetResponses,
@@ -430,6 +435,8 @@ import type {
   GetUsersPublicAdminUsersGetData,
   GetUsersPublicAdminUsersGetError,
   GetUsersPublicAdminUsersGetResponses,
+  GetUserTimeZonesUserTimeZonesGetData,
+  GetUserTimeZonesUserTimeZonesGetResponses,
   GetVersionSystemVersionGetData,
   GetVersionSystemVersionGetResponses,
   ImportAgentSkillBundleAgentSkillsImportedBundlePostData,
@@ -459,6 +466,9 @@ import type {
   ListAnyStorageStorageListGetData,
   ListAnyStorageStorageListGetError,
   ListAnyStorageStorageListGetResponses,
+  ListClockHoldsProjectsSchedulerClockHoldsGetData,
+  ListClockHoldsProjectsSchedulerClockHoldsGetError,
+  ListClockHoldsProjectsSchedulerClockHoldsGetResponses,
   ListConnectionsDbConnectionsGetData,
   ListConnectionsDbConnectionsGetError,
   ListConnectionsDbConnectionsGetResponses,
@@ -513,6 +523,9 @@ import type {
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchError,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchResponses,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchError,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses,
   PostQueueQueuePostData,
   PostQueueQueuePostError,
   PostQueueQueuePostResponses,
@@ -528,6 +541,12 @@ import type {
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostError,
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponses,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostError,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses,
+  PreviewScheduleProjectsSchedulerV2PreviewPostData,
+  PreviewScheduleProjectsSchedulerV2PreviewPostError,
+  PreviewScheduleProjectsSchedulerV2PreviewPostResponses,
   ProcessGraphOpProjectsProjectIdGraphOpsPostData,
   ProcessGraphOpProjectsProjectIdGraphOpsPostError,
   ProcessGraphOpProjectsProjectIdGraphOpsPostResponses,
@@ -567,6 +586,9 @@ import type {
   RenamePathStoragePathRenamePostData,
   RenamePathStoragePathRenamePostError,
   RenamePathStoragePathRenamePostResponses,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostError,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostError,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponses,
@@ -588,9 +610,14 @@ import type {
   SaveMasterFormScratchMasterFormsFormIdScratchPutData,
   SaveMasterFormScratchMasterFormsFormIdScratchPutError,
   SaveMasterFormScratchMasterFormsFormIdScratchPutResponses,
+  ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+  ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses,
   ScheduleProjectsSchedulerSchedulePostData,
   ScheduleProjectsSchedulerSchedulePostError,
   ScheduleProjectsSchedulerSchedulePostResponses,
+  ScheduleV2ProjectsSchedulerV2SchedulePostData,
+  ScheduleV2ProjectsSchedulerV2SchedulePostError,
+  ScheduleV2ProjectsSchedulerV2SchedulePostResponses,
   SearchDatasetsDataCatalogDatasetsGetData,
   SearchDatasetsDataCatalogDatasetsGetError,
   SearchDatasetsDataCatalogDatasetsGetResponses,
@@ -627,6 +654,9 @@ import type {
   SubmitSetupStepSuperadminSetupSuperadminPostData,
   SubmitSetupStepSuperadminSetupSuperadminPostError,
   SubmitSetupStepSuperadminSetupSuperadminPostResponses,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostError,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses,
   SyncExtensionsExtensionsSyncPostData,
   SyncExtensionsExtensionsSyncPostResponses,
   TruncateTableUtilsDdlTruncateTablePostData,
@@ -689,6 +719,9 @@ import type {
   UpdateUserPublicAdminUsersPatchData,
   UpdateUserPublicAdminUsersPatchError,
   UpdateUserPublicAdminUsersPatchResponses,
+  UpdateUserTimeZoneUserTimeZonePatchData,
+  UpdateUserTimeZoneUserTimeZonePatchError,
+  UpdateUserTimeZoneUserTimeZonePatchResponses,
   UploadFileViaGatewayStorageUploadFilePostData,
   UploadFileViaGatewayStorageUploadFilePostError,
   UploadFileViaGatewayStorageUploadFilePostResponses,
@@ -815,6 +848,8 @@ import {
   zDeleteQueueTopicQueueTopicsTopicIdDeleteResponse,
   zDeleteScheduleProjectsSchedulerScheduleProjectIdDeleteData,
   zDeleteScheduleProjectsSchedulerScheduleProjectIdDeleteResponse,
+  zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+  zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponse,
   zDeleteUserAdminUsersUserIdDeleteData,
   zDeleteUserAdminUsersUserIdDeleteResponse,
   zDeleteUserAdminUsersUserIdentifierDeleteData,
@@ -945,6 +980,8 @@ import {
   zGetRuntimeConfigSystemRuntimeConfigGetResponse,
   zGetScheduledProjectsProjectsSchedulerScheduledGetData,
   zGetScheduledProjectsProjectsSchedulerScheduledGetResponse,
+  zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+  zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponse,
   zGetScheduledRunsWidgetWidgetsScheduledRunsGetData,
   zGetScheduledRunsWidgetWidgetsScheduledRunsGetResponse,
   zGetServicesSystemInfoSystemServicesStatsGetData,
@@ -989,6 +1026,8 @@ import {
   zGetUsersAdminUsersGetResponse,
   zGetUsersPublicAdminUsersGetData,
   zGetUsersPublicAdminUsersGetResponse,
+  zGetUserTimeZonesUserTimeZonesGetData,
+  zGetUserTimeZonesUserTimeZonesGetResponse,
   zGetVersionSystemVersionGetData,
   zGetVersionSystemVersionGetResponse,
   zImportAgentSkillBundleAgentSkillsImportedBundlePostData,
@@ -1009,6 +1048,8 @@ import {
   zListAiAnalysisRequestsProjectsProjectIdAiAnalyzeGetResponse,
   zListAnyStorageStorageListGetData,
   zListAnyStorageStorageListGetResponse,
+  zListClockHoldsProjectsSchedulerClockHoldsGetData,
+  zListClockHoldsProjectsSchedulerClockHoldsGetResponse,
   zListConnectionsDbConnectionsGetData,
   zListConnectionsDbConnectionsGetResponse,
   zListConnectionsPublicDbConnectionsGetData,
@@ -1050,6 +1091,8 @@ import {
   zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchResponse,
+  zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+  zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponse,
   zPostQueueQueuePostData,
   zPostQueueQueuePostResponse,
   zPreviewDeploymentSettingsInstallationSettingsPreviewPostData,
@@ -1060,6 +1103,10 @@ import {
   zPreviewImportProjectsImportPreviewPostResponse,
   zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
   zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse,
+  zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+  zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponse,
+  zPreviewScheduleProjectsSchedulerV2PreviewPostData,
+  zPreviewScheduleProjectsSchedulerV2PreviewPostResponse,
   zProcessGraphOpProjectsProjectIdGraphOpsPostData,
   zProcessGraphOpProjectsProjectIdGraphOpsPostResponse,
   zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData,
@@ -1087,6 +1134,7 @@ import {
   zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse,
   zRenamePathStoragePathRenamePostData,
   zRenamePathStoragePathRenamePostResponse,
+  zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponse,
   zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData,
@@ -1098,8 +1146,12 @@ import {
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostData,
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse,
   zSaveMasterFormScratchMasterFormsFormIdScratchPutData,
+  zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+  zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponse,
   zScheduleProjectsSchedulerSchedulePostData,
   zScheduleProjectsSchedulerSchedulePostResponse,
+  zScheduleV2ProjectsSchedulerV2SchedulePostData,
+  zScheduleV2ProjectsSchedulerV2SchedulePostResponse,
   zSearchDatasetsDataCatalogDatasetsGetData,
   zSearchDatasetsDataCatalogDatasetsGetResponse,
   zSearchProjectsProjectsSearchGetData,
@@ -1121,6 +1173,8 @@ import {
   zSubmitSetupStepOrganizationSetupOrganizationPostResponse,
   zSubmitSetupStepSuperadminSetupSuperadminPostData,
   zSubmitSetupStepSuperadminSetupSuperadminPostResponse,
+  zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+  zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponse,
   zSyncExtensionsExtensionsSyncPostData,
   zSyncExtensionsExtensionsSyncPostResponse,
   zTruncateTableUtilsDdlTruncateTablePostData,
@@ -1163,6 +1217,8 @@ import {
   zUpdateUserAdminUsersUserIdentifierPatchResponse,
   zUpdateUserPublicAdminUsersPatchData,
   zUpdateUserPublicAdminUsersPatchResponse,
+  zUpdateUserTimeZoneUserTimeZonePatchData,
+  zUpdateUserTimeZoneUserTimeZonePatchResponse,
   zUploadFileViaGatewayStorageUploadFilePostData,
   zUploadFileViaGatewayStorageUploadFilePostResponse,
   zUploadNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNamePostData,
@@ -6413,6 +6469,548 @@ export const nestedClient = {
           });
         },
       },
+      v2: {
+        capabilities: {
+          /**
+           * Schedule Capabilities
+           */
+          get: async (
+            params?: OperationParams<ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData>,
+            config?: OperationConfig<
+              ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+              ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses]
+            >
+          ): OperationResult<
+            ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses],
+            never
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+              ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+                ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            return requestClient.request<
+              ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses[keyof ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses],
+              never,
+              true
+            >({
+              ...requestOptions,
+              method: 'GET',
+              url: '/projects/scheduler/v2/capabilities',
+            });
+          },
+        },
+        scheduled: {
+          /**
+           * Get Scheduled Projects V2
+           */
+          get: async (
+            params?: OperationParams<GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData>,
+            config?: OperationConfig<
+              GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+              GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses]
+            >
+          ): OperationResult<
+            GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses],
+            never
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+              GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+                GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            return requestClient.request<
+              GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses[keyof GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses],
+              never,
+              true
+            >({
+              ...requestOptions,
+              method: 'GET',
+              url: '/projects/scheduler/v2/scheduled',
+            });
+          },
+        },
+        preview: {
+          /**
+           * Preview Schedule
+           */
+          post: async (
+            params?: OperationParams<PreviewScheduleProjectsSchedulerV2PreviewPostData>,
+            config?: OperationConfig<
+              PreviewScheduleProjectsSchedulerV2PreviewPostData,
+              PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses]
+            >
+          ): OperationResult<
+            PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses],
+            PreviewScheduleProjectsSchedulerV2PreviewPostError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<PreviewScheduleProjectsSchedulerV2PreviewPostData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              PreviewScheduleProjectsSchedulerV2PreviewPostData,
+              PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                PreviewScheduleProjectsSchedulerV2PreviewPostData,
+                PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zPreviewScheduleProjectsSchedulerV2PreviewPostData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zPreviewScheduleProjectsSchedulerV2PreviewPostResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            return requestClient.request<
+              PreviewScheduleProjectsSchedulerV2PreviewPostResponses[keyof PreviewScheduleProjectsSchedulerV2PreviewPostResponses],
+              PreviewScheduleProjectsSchedulerV2PreviewPostError,
+              true
+            >({
+              ...requestOptions,
+              method: 'POST',
+              url: '/projects/scheduler/v2/preview',
+            });
+          },
+        },
+        schedule: {
+          projectId: (projectId: PathParamValue) => {
+            const rootPathContext_projectId: PathContext = {
+              ...rootPathContext,
+              project_id: projectId,
+            };
+            return {
+              /**
+               * Delete Schedule V2
+               */
+              delete: async (
+                params?: OperationParams<DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData>,
+                config?: OperationConfig<
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses]
+                >
+              ): OperationResult<
+                DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses],
+                DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteError
+              > => {
+                const requestParams = (params ??
+                  {}) as OperationParams<DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData>;
+                const { client: clientOverride, ...requestConfig } = (config ??
+                  {}) as OperationConfig<
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses]
+                >;
+                const requestClient = clientOverride ?? client;
+                const requestOptions = {
+                  ...requestConfig,
+                  ...requestParams,
+                } satisfies Omit<
+                  OperationBaseOptions<
+                    DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+                    DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses]
+                  >,
+                  'path'
+                >;
+                if (requestOptions.requestValidator == null) {
+                  requestOptions.requestValidator = async data => {
+                    return await zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData.parseAsync(
+                      data
+                    );
+                  };
+                }
+                if (requestOptions.responseValidator == null) {
+                  requestOptions.responseValidator = async data => {
+                    return await zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponse.parseAsync(
+                      data
+                    );
+                  };
+                }
+                const path = {
+                  ...rootPathContext_projectId,
+                } satisfies PathContext;
+                return requestClient.request<
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses[keyof DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses],
+                  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteError,
+                  true
+                >({
+                  ...requestOptions,
+                  method: 'DELETE',
+                  url: '/projects/scheduler/v2/schedule/{project_id}',
+                  path,
+                });
+              },
+              /**
+               * Patch Schedule V2
+               */
+              patch: async (
+                params?: OperationParams<PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData>,
+                config?: OperationConfig<
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses]
+                >
+              ): OperationResult<
+                PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses],
+                PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchError
+              > => {
+                const requestParams = (params ??
+                  {}) as OperationParams<PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData>;
+                const { client: clientOverride, ...requestConfig } = (config ??
+                  {}) as OperationConfig<
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses]
+                >;
+                const requestClient = clientOverride ?? client;
+                const requestOptions = {
+                  ...requestConfig,
+                  ...requestParams,
+                } satisfies Omit<
+                  OperationBaseOptions<
+                    PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+                    PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses]
+                  >,
+                  'path'
+                >;
+                if (requestOptions.requestValidator == null) {
+                  requestOptions.requestValidator = async data => {
+                    return await zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData.parseAsync(
+                      data
+                    );
+                  };
+                }
+                if (requestOptions.responseValidator == null) {
+                  requestOptions.responseValidator = async data => {
+                    return await zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponse.parseAsync(
+                      data
+                    );
+                  };
+                }
+                const path = {
+                  ...rootPathContext_projectId,
+                } satisfies PathContext;
+                return requestClient.request<
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses[keyof PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses],
+                  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchError,
+                  true
+                >({
+                  ...requestOptions,
+                  method: 'PATCH',
+                  url: '/projects/scheduler/v2/schedule/{project_id}',
+                  path,
+                });
+              },
+            };
+          },
+          /**
+           * Schedule V2
+           */
+          post: async (
+            params?: OperationParams<ScheduleV2ProjectsSchedulerV2SchedulePostData>,
+            config?: OperationConfig<
+              ScheduleV2ProjectsSchedulerV2SchedulePostData,
+              ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses]
+            >
+          ): OperationResult<
+            ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses],
+            ScheduleV2ProjectsSchedulerV2SchedulePostError
+          > => {
+            const requestParams = (params ??
+              {}) as OperationParams<ScheduleV2ProjectsSchedulerV2SchedulePostData>;
+            const { client: clientOverride, ...requestConfig } = (config ??
+              {}) as OperationConfig<
+              ScheduleV2ProjectsSchedulerV2SchedulePostData,
+              ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses]
+            >;
+            const requestClient = clientOverride ?? client;
+            const requestOptions = {
+              ...requestConfig,
+              ...requestParams,
+            } satisfies Omit<
+              OperationBaseOptions<
+                ScheduleV2ProjectsSchedulerV2SchedulePostData,
+                ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses]
+              >,
+              'path'
+            >;
+            if (requestOptions.requestValidator == null) {
+              requestOptions.requestValidator = async data => {
+                return await zScheduleV2ProjectsSchedulerV2SchedulePostData.parseAsync(
+                  data
+                );
+              };
+            }
+            if (requestOptions.responseValidator == null) {
+              requestOptions.responseValidator = async data => {
+                return await zScheduleV2ProjectsSchedulerV2SchedulePostResponse.parseAsync(
+                  data
+                );
+              };
+            }
+            return requestClient.request<
+              ScheduleV2ProjectsSchedulerV2SchedulePostResponses[keyof ScheduleV2ProjectsSchedulerV2SchedulePostResponses],
+              ScheduleV2ProjectsSchedulerV2SchedulePostError,
+              true
+            >({
+              ...requestOptions,
+              method: 'POST',
+              url: '/projects/scheduler/v2/schedule',
+            });
+          },
+        },
+        suspend: {
+          projectId: (projectId: PathParamValue) => {
+            const rootPathContext_projectId: PathContext = {
+              ...rootPathContext,
+              project_id: projectId,
+            };
+            return {
+              /**
+               * Suspend Schedule
+               */
+              post: async (
+                params?: OperationParams<SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData>,
+                config?: OperationConfig<
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses]
+                >
+              ): OperationResult<
+                SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses],
+                SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostError
+              > => {
+                const requestParams = (params ??
+                  {}) as OperationParams<SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData>;
+                const { client: clientOverride, ...requestConfig } = (config ??
+                  {}) as OperationConfig<
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses]
+                >;
+                const requestClient = clientOverride ?? client;
+                const requestOptions = {
+                  ...requestConfig,
+                  ...requestParams,
+                } satisfies Omit<
+                  OperationBaseOptions<
+                    SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+                    SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses]
+                  >,
+                  'path'
+                >;
+                if (requestOptions.requestValidator == null) {
+                  requestOptions.requestValidator = async data => {
+                    return await zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData.parseAsync(
+                      data
+                    );
+                  };
+                }
+                if (requestOptions.responseValidator == null) {
+                  requestOptions.responseValidator = async data => {
+                    return await zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponse.parseAsync(
+                      data
+                    );
+                  };
+                }
+                const path = {
+                  ...rootPathContext_projectId,
+                } satisfies PathContext;
+                return requestClient.request<
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses[keyof SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses],
+                  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostError,
+                  true
+                >({
+                  ...requestOptions,
+                  method: 'POST',
+                  url: '/projects/scheduler/v2/suspend/{project_id}',
+                  path,
+                });
+              },
+            };
+          },
+        },
+      },
+      clockHolds: {
+        runId: (runId: PathParamValue) => {
+          const rootPathContext_runId: PathContext = {
+            ...rootPathContext,
+            run_id: runId,
+          };
+          return {
+            resolve: {
+              /**
+               * Resolve Clock Hold
+               */
+              post: async (
+                params?: OperationParams<ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData>,
+                config?: OperationConfig<
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses]
+                >
+              ): OperationResult<
+                ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses],
+                ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostError
+              > => {
+                const requestParams = (params ??
+                  {}) as OperationParams<ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData>;
+                const { client: clientOverride, ...requestConfig } = (config ??
+                  {}) as OperationConfig<
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses]
+                >;
+                const requestClient = clientOverride ?? client;
+                const requestOptions = {
+                  ...requestConfig,
+                  ...requestParams,
+                } satisfies Omit<
+                  OperationBaseOptions<
+                    ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+                    ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses]
+                  >,
+                  'path'
+                >;
+                if (requestOptions.requestValidator == null) {
+                  requestOptions.requestValidator = async data => {
+                    return await zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData.parseAsync(
+                      data
+                    );
+                  };
+                }
+                const path = { ...rootPathContext_runId } satisfies PathContext;
+                return requestClient.request<
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses[keyof ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses],
+                  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostError,
+                  true
+                >({
+                  ...requestOptions,
+                  method: 'POST',
+                  url: '/projects/scheduler/clock-holds/{run_id}/resolve',
+                  path,
+                });
+              },
+            },
+          };
+        },
+        /**
+         * List Clock Holds
+         */
+        get: async (
+          params?: OperationParams<ListClockHoldsProjectsSchedulerClockHoldsGetData>,
+          config?: OperationConfig<
+            ListClockHoldsProjectsSchedulerClockHoldsGetData,
+            ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses]
+          >
+        ): OperationResult<
+          ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses],
+          ListClockHoldsProjectsSchedulerClockHoldsGetError
+        > => {
+          const requestParams = (params ??
+            {}) as OperationParams<ListClockHoldsProjectsSchedulerClockHoldsGetData>;
+          const { client: clientOverride, ...requestConfig } = (config ??
+            {}) as OperationConfig<
+            ListClockHoldsProjectsSchedulerClockHoldsGetData,
+            ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses]
+          >;
+          const requestClient = clientOverride ?? client;
+          const requestOptions = {
+            ...requestConfig,
+            ...requestParams,
+          } satisfies Omit<
+            OperationBaseOptions<
+              ListClockHoldsProjectsSchedulerClockHoldsGetData,
+              ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses]
+            >,
+            'path'
+          >;
+          if (requestOptions.requestValidator == null) {
+            requestOptions.requestValidator = async data => {
+              return await zListClockHoldsProjectsSchedulerClockHoldsGetData.parseAsync(
+                data
+              );
+            };
+          }
+          if (requestOptions.responseValidator == null) {
+            requestOptions.responseValidator = async data => {
+              return await zListClockHoldsProjectsSchedulerClockHoldsGetResponse.parseAsync(
+                data
+              );
+            };
+          }
+          return requestClient.request<
+            ListClockHoldsProjectsSchedulerClockHoldsGetResponses[keyof ListClockHoldsProjectsSchedulerClockHoldsGetResponses],
+            ListClockHoldsProjectsSchedulerClockHoldsGetError,
+            true
+          >({
+            ...requestOptions,
+            method: 'GET',
+            url: '/projects/scheduler/clock-holds',
+          });
+        },
+      },
     },
     /**
      * Get Projects
@@ -8215,6 +8813,65 @@ export const nestedClient = {
           },
         },
         schema: {
+          preview: {
+            /**
+             * Preview Master Form Schema
+             */
+            post: async (
+              params?: OperationParams<PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData>,
+              config?: OperationConfig<
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses]
+              >
+            ): OperationResult<
+              PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses],
+              PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostError
+            > => {
+              const requestParams = (params ??
+                {}) as OperationParams<PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData>;
+              const { client: clientOverride, ...requestConfig } = (config ??
+                {}) as OperationConfig<
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses]
+              >;
+              const requestClient = clientOverride ?? client;
+              const requestOptions = {
+                ...requestConfig,
+                ...requestParams,
+              } satisfies Omit<
+                OperationBaseOptions<
+                  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+                  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses]
+                >,
+                'path'
+              >;
+              if (requestOptions.requestValidator == null) {
+                requestOptions.requestValidator = async data => {
+                  return await zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData.parseAsync(
+                    data
+                  );
+                };
+              }
+              if (requestOptions.responseValidator == null) {
+                requestOptions.responseValidator = async data => {
+                  return await zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponse.parseAsync(
+                    data
+                  );
+                };
+              }
+              const path = { ...rootPathContext_formId } satisfies PathContext;
+              return requestClient.request<
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses[keyof PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses],
+                PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostError,
+                true
+              >({
+                ...requestOptions,
+                method: 'POST',
+                url: '/master-forms/{form_id}/schema/preview',
+                path,
+              });
+            },
+          },
           /**
            * Save Master Form Schema
            */
@@ -12241,6 +12898,118 @@ export const nestedClient = {
           ...requestOptions,
           method: 'GET',
           url: '/user/info',
+        });
+      },
+    },
+    timeZones: {
+      /**
+       * Get User Time Zones
+       */
+      get: async (
+        params?: OperationParams<GetUserTimeZonesUserTimeZonesGetData>,
+        config?: OperationConfig<
+          GetUserTimeZonesUserTimeZonesGetData,
+          GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses]
+        >
+      ): OperationResult<
+        GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses],
+        never
+      > => {
+        const requestParams = (params ??
+          {}) as OperationParams<GetUserTimeZonesUserTimeZonesGetData>;
+        const { client: clientOverride, ...requestConfig } = (config ??
+          {}) as OperationConfig<
+          GetUserTimeZonesUserTimeZonesGetData,
+          GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses]
+        >;
+        const requestClient = clientOverride ?? client;
+        const requestOptions = {
+          ...requestConfig,
+          ...requestParams,
+        } satisfies Omit<
+          OperationBaseOptions<
+            GetUserTimeZonesUserTimeZonesGetData,
+            GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses]
+          >,
+          'path'
+        >;
+        if (requestOptions.requestValidator == null) {
+          requestOptions.requestValidator = async data => {
+            return await zGetUserTimeZonesUserTimeZonesGetData.parseAsync(data);
+          };
+        }
+        if (requestOptions.responseValidator == null) {
+          requestOptions.responseValidator = async data => {
+            return await zGetUserTimeZonesUserTimeZonesGetResponse.parseAsync(
+              data
+            );
+          };
+        }
+        return requestClient.request<
+          GetUserTimeZonesUserTimeZonesGetResponses[keyof GetUserTimeZonesUserTimeZonesGetResponses],
+          never,
+          true
+        >({
+          ...requestOptions,
+          method: 'GET',
+          url: '/user/time-zones',
+        });
+      },
+    },
+    timeZone: {
+      /**
+       * Update User Time Zone
+       */
+      patch: async (
+        params?: OperationParams<UpdateUserTimeZoneUserTimeZonePatchData>,
+        config?: OperationConfig<
+          UpdateUserTimeZoneUserTimeZonePatchData,
+          UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses]
+        >
+      ): OperationResult<
+        UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses],
+        UpdateUserTimeZoneUserTimeZonePatchError
+      > => {
+        const requestParams = (params ??
+          {}) as OperationParams<UpdateUserTimeZoneUserTimeZonePatchData>;
+        const { client: clientOverride, ...requestConfig } = (config ??
+          {}) as OperationConfig<
+          UpdateUserTimeZoneUserTimeZonePatchData,
+          UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses]
+        >;
+        const requestClient = clientOverride ?? client;
+        const requestOptions = {
+          ...requestConfig,
+          ...requestParams,
+        } satisfies Omit<
+          OperationBaseOptions<
+            UpdateUserTimeZoneUserTimeZonePatchData,
+            UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses]
+          >,
+          'path'
+        >;
+        if (requestOptions.requestValidator == null) {
+          requestOptions.requestValidator = async data => {
+            return await zUpdateUserTimeZoneUserTimeZonePatchData.parseAsync(
+              data
+            );
+          };
+        }
+        if (requestOptions.responseValidator == null) {
+          requestOptions.responseValidator = async data => {
+            return await zUpdateUserTimeZoneUserTimeZonePatchResponse.parseAsync(
+              data
+            );
+          };
+        }
+        return requestClient.request<
+          UpdateUserTimeZoneUserTimeZonePatchResponses[keyof UpdateUserTimeZoneUserTimeZonePatchResponses],
+          UpdateUserTimeZoneUserTimeZonePatchError,
+          true
+        >({
+          ...requestOptions,
+          method: 'PATCH',
+          url: '/user/time-zone',
         });
       },
     },

@@ -1,59 +1,86 @@
-import * as React from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import type { UserReadSchema } from '@/shared/gatewayClient';
 import { client } from '@/shared/gatewayClient';
+import { setViewerClock } from '@/shared/lib/time';
 
-let cachedCurrentUser: UserReadSchema | null = null;
-let hasResolvedCurrentUser = false;
+import { currentDevice, resolveTimeZone } from './resolveTimeZone';
 
-/**
- * Forget the cached profile. Must be called whenever the session changes
- * (sign in / sign out); otherwise the next account briefly inherits the
- * previous user's role and role-gated UI fires requests it is not allowed to.
- */
-export const resetCurrentUserCache = () => {
-  cachedCurrentUser = null;
-  hasResolvedCurrentUser = false;
-};
+type Snapshot = { user: UserReadSchema | null; loading: boolean };
+const initial: Snapshot = { user: null, loading: true };
+let current = initial;
+let pending: Promise<UserReadSchema | null> | undefined;
+const listeners = new Set<() => void>();
 
-export const useCurrentUser = () => {
-  const [user, setUser] = React.useState<UserReadSchema | null>(
-    cachedCurrentUser
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function publish(next: Snapshot) {
+  setViewerClock(
+    next.user ? resolveTimeZone(next.user, currentDevice()).zone : undefined,
+    next.user?.server_time
   );
-  const [loading, setLoading] = React.useState(!hasResolvedCurrentUser);
+  current = next;
+  listeners.forEach(listener => listener());
+}
 
-  const loadUser = React.useCallback(
-    async (options?: { silent?: boolean }): Promise<UserReadSchema | null> => {
-      if (!hasResolvedCurrentUser) {
-        setLoading(true);
-      }
+// A response from the previous session must never populate the new session.
+export function resetCurrentUserCache() {
+  pending = undefined;
+  publish(initial);
+}
 
-      try {
-        const response = await client.user.info.get(undefined, {
-          silent: options?.silent ?? false,
-        });
-        cachedCurrentUser = response.data;
-        hasResolvedCurrentUser = true;
-        setUser(response.data);
-        return response.data;
-      } catch {
-        hasResolvedCurrentUser = true;
-        setUser(cachedCurrentUser);
-        return null;
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+function loadUser(options?: {
+  silent?: boolean;
+}): Promise<UserReadSchema | null> {
+  if (pending) return pending;
+  const request = client.user.info
+    .get(undefined, { silent: options?.silent ?? false })
+    .then(response => response.data)
+    .catch(() => null)
+    .then(user => {
+      if (request !== pending) return null;
+      pending = undefined;
+      publish({ user, loading: false });
+      return user;
+    });
+  pending = request;
+  return request;
+}
 
-  React.useEffect(() => {
-    void loadUser();
-  }, [loadUser]);
+const getSnapshot = () => current;
 
-  return {
-    user,
-    loading,
-    reload: loadUser,
-  } as const;
-};
+export function useCurrentUser(enabled = true) {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot);
+  useEffect(() => {
+    // Resetting the cache during logout must not trigger a new authenticated
+    // request before React unmounts the previous account's consumers.
+    if (enabled && current.loading) void loadUser();
+  }, [enabled]);
+
+  return { ...snapshot, reload: loadUser } as const;
+}
+
+/** A previous focus request must not replace the freshly saved preference. */
+export async function saveTimeZone(
+  body: import('@/shared/gatewayClient').UserTimeZoneUpdate
+) {
+  const before = current.user;
+  if (!before?.time_zone_preferences_enabled)
+    throw new Error('No active profile');
+  const { data } = await client.user.timeZone.patch({ body });
+  if (current.user !== before) {
+    // A focus refresh or logout won the race. Never copy a response across sessions.
+    if (current.user) {
+      pending = undefined;
+      await loadUser({ silent: true });
+    }
+    return;
+  }
+  pending = undefined;
+  publish({ user: data, loading: false });
+}

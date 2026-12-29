@@ -40,6 +40,8 @@ const renderPanel = () =>
         email: 'superadmin@example.com',
         organization_id: 'org-1',
         role: 'superadmin',
+        assignable_roles: [],
+        permissions: ['system'],
       }}
     />
   );

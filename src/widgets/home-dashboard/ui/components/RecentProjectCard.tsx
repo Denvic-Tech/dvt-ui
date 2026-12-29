@@ -3,11 +3,12 @@ import ArrowOutwardRoundedIcon from '@mui/icons-material/ArrowOutwardRounded';
 import { alpha, Box, Stack, Typography } from '@mui/material';
 
 import type { ProjectReadSchema } from '@/shared/gatewayClient';
+import { displayTime } from '@/shared/lib/time';
 import { Avatar, Card, CardContent, Tooltip } from '@/shared/ui/primitives';
 
-import { formatRelativeTime } from '../lib/date.ts';
-import { getRunTone } from '../lib/run-tone.ts';
-import { getDisplayInitial } from '../lib/user.ts';
+import { formatRelativeTime } from '../lib/date';
+import { getRunTone } from '../lib/run-tone';
+import { getDisplayInitial } from '../lib/user';
 
 type RecentProjectCardProps = {
   project: ProjectReadSchema;
@@ -18,7 +19,8 @@ export const RecentProjectCard = ({ project }: RecentProjectCardProps) => {
   const runTone = getRunTone(lastRun?.status);
   const lastActivity = project.updated_at ?? project.created_at ?? null;
   const timestampTitle = lastActivity
-    ? new Date(lastActivity).toLocaleString('ru-RU', {
+    ? displayTime(lastActivity, {
+        timeZoneName: 'shortOffset',
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',

@@ -26,8 +26,8 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({ user }) => {
     location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   const groups = React.useMemo(
-    () => getAvailableProfileSectionGroups(user?.role),
-    [user?.role]
+    () => getAvailableProfileSectionGroups(user?.permissions),
+    [user?.permissions]
   );
 
   return (

@@ -16,7 +16,7 @@ const INITIAL_STATE: HomeProjectsState = {
   projects: [],
 };
 
-export const useHomeProjects = () => {
+export const useHomeProjects = (enabled = true) => {
   const [state, setState] = React.useState<HomeProjectsState>(INITIAL_STATE);
   const requestIdRef = React.useRef(0);
 
@@ -39,12 +39,12 @@ export const useHomeProjects = () => {
   }, []);
 
   React.useEffect(() => {
-    reload();
+    if (enabled) reload();
 
     return () => {
       requestIdRef.current += 1;
     };
-  }, [reload]);
+  }, [enabled, reload]);
 
   return { ...state, reload };
 };

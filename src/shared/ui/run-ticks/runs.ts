@@ -2,6 +2,7 @@ import type {
   ProjectLastRunSchema,
   TaskExecutionStatus,
 } from '@/shared/gatewayClient';
+import { instantMs, serverNow } from '@/shared/lib/time';
 
 export type RunTone = 'ok' | 'err' | 'warn' | 'run' | 'queue' | 'none';
 
@@ -63,7 +64,7 @@ const toTime = (value: string | null | undefined): number | null => {
     return null;
   }
 
-  const time = new Date(value).getTime();
+  const time = instantMs(value);
   return Number.isFinite(time) ? time : null;
 };
 
@@ -90,7 +91,7 @@ export const formatDuration = (ms: number): string => {
 
 export const getRunDuration = (
   run: ProjectLastRunSchema,
-  now: number = Date.now()
+  now: number = serverNow()
 ): string | null => {
   const startedAt = toTime(run.started_at);
 

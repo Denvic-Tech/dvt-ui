@@ -99,7 +99,11 @@ export const DVTDateTimePicker: React.FC<DVTDateTimePickerProps> = ({
         onChange={handleChange}
         timezone='UTC'
         ampm={false}
-        format='DD.MM.YYYY HH:mm:ss'
+        format={
+          compact || !label
+            ? 'DD.MM.YYYY HH:mm:ss [UTC]'
+            : 'DD.MM.YYYY HH:mm:ss'
+        }
         timeSteps={{ hours: 1, minutes: 1, seconds: 1 }}
         slotProps={{
           textField: textFieldProps,
