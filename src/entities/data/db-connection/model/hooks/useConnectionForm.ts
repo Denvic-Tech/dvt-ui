@@ -443,6 +443,10 @@ export const useConnectionForm = ({
           })
         ).unwrap();
 
+        if (editingConnection.kind !== 'sql') {
+          return editingConnection.id;
+        }
+
         try {
           await dbConnectionsApi.refreshCatalog(editingConnection.id);
         } catch {
