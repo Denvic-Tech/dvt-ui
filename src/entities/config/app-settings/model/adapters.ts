@@ -833,7 +833,7 @@ export const validateAppSettingsFormValues = ({
       const isEmpty = value === '' || value === undefined;
 
       if ((field.required || !field.nullable) && isEmpty) {
-        acc[field.key] = `${field.label} обязательно для заполнения.`;
+        acc[field.key] = 'Заполните поле';
         return acc;
       }
 
@@ -844,22 +844,22 @@ export const validateAppSettingsFormValues = ({
           field.valueType['type'] === 'integer' &&
           (!Number.isSafeInteger(numberValue) || !/^-?\d+$/.test(String(value)))
         ) {
-          acc[field.key] = 'Укажите целое число.';
+          acc[field.key] = 'Нужно целое число';
           return acc;
         }
 
         if (!Number.isFinite(numberValue) || String(value).trim() === '') {
-          acc[field.key] = `${field.label} должно быть числом.`;
+          acc[field.key] = 'Нужно число';
           return acc;
         }
 
         if (field.ge != null && numberValue < field.ge) {
-          acc[field.key] = `${field.label} должно быть не меньше ${field.ge}.`;
+          acc[field.key] = `Не меньше ${field.ge}`;
           return acc;
         }
 
         if (field.le != null && numberValue > field.le) {
-          acc[field.key] = `${field.label} должно быть не больше ${field.le}.`;
+          acc[field.key] = `Не больше ${field.le}`;
         }
       }
 
@@ -868,7 +868,7 @@ export const validateAppSettingsFormValues = ({
 
     if (field.kind === 'json') {
       if (field.required && isBlankString(value)) {
-        acc[field.key] = `${field.label} обязательно для заполнения.`;
+        acc[field.key] = 'Заполните поле';
         return acc;
       }
 
@@ -876,7 +876,7 @@ export const validateAppSettingsFormValues = ({
         try {
           JSON.parse(String(value));
         } catch {
-          acc[field.key] = `${field.label} должно быть валидным JSON.`;
+          acc[field.key] = 'Некорректный JSON';
         }
       }
 
@@ -885,7 +885,7 @@ export const validateAppSettingsFormValues = ({
 
     if (field.kind === 'select') {
       if (field.required && isBlankString(value)) {
-        acc[field.key] = `${field.label} обязательно для заполнения.`;
+        acc[field.key] = 'Заполните поле';
       }
 
       return acc;
@@ -896,20 +896,18 @@ export const validateAppSettingsFormValues = ({
       field.required &&
       isBlankString(value)
     ) {
-      acc[field.key] = `${field.label} обязательно для заполнения.`;
+      acc[field.key] = 'Заполните поле';
       return acc;
     }
 
     if (typeof value === 'string') {
       if (field.minLength != null && value.length < field.minLength) {
-        acc[field.key] =
-          `${field.label} должно быть не короче ${field.minLength} символов.`;
+        acc[field.key] = `Не короче ${field.minLength} символов`;
         return acc;
       }
 
       if (field.maxLength != null && value.length > field.maxLength) {
-        acc[field.key] =
-          `${field.label} должно быть не длиннее ${field.maxLength} символов.`;
+        acc[field.key] = `Не длиннее ${field.maxLength} символов`;
       }
     }
 

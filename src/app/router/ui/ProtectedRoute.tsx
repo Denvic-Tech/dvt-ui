@@ -10,6 +10,7 @@ import {
   landingPath,
   localReturnUrl,
 } from '@/shared/lib/permissions';
+import { keepSettingsHash } from '@/shared/lib/settings-modal';
 
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -42,7 +43,8 @@ export const ProtectedRoute = memo(function ProtectedRoute({
   }
   if (!isAuthenticated) {
     if (publicPage === 'sign_in') return <>{children}</>;
-    const returnUrl = location.pathname + location.search + location.hash;
+    const returnUrl =
+      location.pathname + location.search + keepSettingsHash(location.hash);
     return (
       <Navigate
         to={'/sign_in?returnUrl=' + encodeURIComponent(returnUrl)}

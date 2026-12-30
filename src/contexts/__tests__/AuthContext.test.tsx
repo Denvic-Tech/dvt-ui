@@ -7,6 +7,7 @@ import { AuthProvider } from '../AuthProvider';
 const mocks = vi.hoisted(() => ({
   showNotification: vi.fn(),
   resetCurrentUserCache: vi.fn(),
+  onSessionChange: vi.fn(),
   checkAuth: vi.fn(async () => ({ data: { success: false } })),
 }));
 
@@ -32,7 +33,7 @@ async function signalUnauthorized(path: string) {
   await act(async () => {
     render(
       <BrowserRouter>
-        <AuthProvider>
+        <AuthProvider onSessionChange={mocks.onSessionChange}>
           <LocationProbe />
         </AuthProvider>
       </BrowserRouter>
@@ -65,9 +66,18 @@ describe('AuthProvider unauthorized navigation', () => {
   it('redirects from a private route and keeps its return URL', async () => {
     await signalUnauthorized('/projects?view=list');
 
+    expect(mocks.onSessionChange).toHaveBeenCalledOnce();
+    expect(mocks.resetCurrentUserCache).toHaveBeenCalledOnce();
     expect(screen.getByText('/sign_in')).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get('returnUrl')).toBe(
       '/projects?view=list'
+    );
+  });
+
+  it('keeps the active settings section after the session expires', async () => {
+    await signalUnauthorized('/projects?view=list#settings/maintenance');
+    expect(new URLSearchParams(window.location.search).get('returnUrl')).toBe(
+      '/projects?view=list#settings/maintenance'
     );
   });
 });

@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react';
 
-import type { DBConnectionRecord } from '@/entities/data/db-connection';
+import type {
+  DBConnectionRecord,
+  SqlConnectionPrefill,
+} from '@/entities/data/db-connection';
 import type {
   FileStorageConnectionType,
   FileStorageListContext,
@@ -137,6 +140,40 @@ export type ExtensionRepackS3ParquetCapabilities = {
   };
 };
 
+export type ExtensionSqlConnectionPickerProps = {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  disabled?: boolean;
+  label?: string;
+  prefill?: SqlConnectionPrefill;
+};
+
+// An empty address field is unknown to the editor, for example stored as a secret.
+export type ExtensionSqlConnection = {
+  id: string;
+  name: string;
+  type: string;
+  updated: string | null;
+  host: string;
+  port: string;
+  database: string;
+  schema: string;
+};
+
+export type ExtensionSqlConnections = {
+  items: ExtensionSqlConnection[];
+  isLoading: boolean;
+  isFailed: boolean;
+  refresh: () => void;
+  canCreate: (prefill?: SqlConnectionPrefill) => boolean;
+};
+
+export type ExtensionSqlConnectionCreateDialogProps = {
+  prefill?: SqlConnectionPrefill;
+  onCreated: (id: string) => void;
+  onClose: () => void;
+};
+
 export type ExtensionHost = {
   version: '1';
   react: typeof import('react');
@@ -150,6 +187,11 @@ export type ExtensionHost = {
   };
   capabilities?: {
     fileStorage?: ExtensionFileStorageCapabilities;
+    sqlConnections?: {
+      Picker: ComponentType<ExtensionSqlConnectionPickerProps>;
+      CreateDialog: ComponentType<ExtensionSqlConnectionCreateDialogProps>;
+      useConnections: (enabled?: boolean) => ExtensionSqlConnections;
+    };
     nodes?: {
       repackS3Parquet?: ExtensionRepackS3ParquetCapabilities;
     };

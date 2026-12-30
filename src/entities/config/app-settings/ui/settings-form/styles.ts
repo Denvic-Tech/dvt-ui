@@ -31,7 +31,7 @@ export const SettingsInput = styled('input')({
   outline: 'none',
   background: 'transparent',
   fontFamily: 'inherit',
-  fontSize: 13.5,
+  fontSize: 13,
   color: '#1B1F2A',
   '&::placeholder': { color: '#A3A9B6', opacity: 1 },
   '&:disabled': { color: '#9AA0AD' },
@@ -41,11 +41,4 @@ export const SettingsInput = styled('input')({
     WebkitAppearance: 'none',
     margin: 0,
   },
-});
-
-export const SettingsFieldError = styled('div')({
-  marginTop: 6,
-  fontSize: 12,
-  lineHeight: '16px',
-  color: '#B42318',
 });

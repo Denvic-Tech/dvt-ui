@@ -21,6 +21,7 @@ import type {
   DBConnectionFieldDescriptor,
   DBConnectionRecord,
   DBConnectionScopeOption,
+  SqlConnectionPrefill,
 } from '../model/types';
 
 import {
@@ -93,6 +94,8 @@ type DatabaseConnectionCreateUpdateModalProps = {
   onClose: () => void;
   editingConnection?: DBConnectionRecord | null;
   onSubmit?: () => void;
+  sqlCreate?: SqlConnectionPrefill | undefined;
+  onCreated?: (id: string) => void;
   userId?: string | null | undefined;
   organizationId?: string | null | undefined;
   availableUsers?: DBConnectionScopeOption[] | undefined;
@@ -522,6 +525,8 @@ export const DatabaseConnectionCreateUpdateModal = ({
   onClose,
   editingConnection = null,
   onSubmit,
+  sqlCreate,
+  onCreated,
   userId,
   organizationId,
   availableUsers = [],
@@ -550,6 +555,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
   } = useConnectionForm({
     editingConnection,
     isOpen: open,
+    sqlCreate,
     userId,
     organizationId,
   });
@@ -557,6 +563,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
   const groupedTypes = React.useMemo<ConnectionGroupConfig[]>(
     () =>
       kinds
+        .filter(kind => !sqlCreate || kind.name === 'sql')
         .map(kind => ({
           id: kind.name,
           name: formatKindGroupLabel(kind.name, kind.description),
@@ -564,7 +571,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
           items: types.filter(item => item.kind === kind.name),
         }))
         .filter(group => group.items.length > 0),
-    [kinds, types]
+    [kinds, sqlCreate, types]
   );
 
   const displayedType = typeInfo?.name ?? selectedType ?? draft.type;
@@ -925,11 +932,12 @@ export const DatabaseConnectionCreateUpdateModal = ({
   };
 
   const handleFormSubmit = async () => {
-    const success = await handleSubmit();
-    if (!success) {
+    const id = await handleSubmit();
+    if (!id) {
       return;
     }
 
+    if (!isEditing) onCreated?.(id);
     onSubmit?.();
     onClose();
   };
@@ -940,6 +948,7 @@ export const DatabaseConnectionCreateUpdateModal = ({
         open={open}
         onClose={onClose}
         data-testid='entities/data/db-connection/modal'
+        data-dvt-block-node-save={sqlCreate && open ? 'true' : undefined}
       >
         <Sidebar>
           <SidebarHeader>
@@ -1045,8 +1054,8 @@ export const DatabaseConnectionCreateUpdateModal = ({
               displayedType === 'one_c_web' ? (
               <Alert severity='info'>
                 {displayedType === 'one_c_web'
-                  ? 'Укажите адрес доверенной публикации 1С или полный путь до /hs/extractor-projects/v1. Проверка не запускает выгрузку.'
-                  : 'Укажите адрес доверенной публикации 1С или полный путь к OData.'}
+                  ? 'Укажите адрес публикации 1С или полный путь до /hs/extractor-projects/v1. Проверка не запускает выгрузку.'
+                  : 'Укажите адрес публикации 1С или полный путь к OData.'}
                 {isEditing &&
                   ' Изменения затронут все выборки с этим подключением. При смене адреса или логина введите логин и пароль заново.'}
               </Alert>

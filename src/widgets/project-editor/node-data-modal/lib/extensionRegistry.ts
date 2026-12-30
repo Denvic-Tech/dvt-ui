@@ -1,6 +1,10 @@
 import type React from 'react';
 
-import type { NodeModalExtensionProps } from '@/app/providers/node-extensions/lib/types';
+import type {
+  NodeModalDialogSize,
+  NodeModalExtensionProps,
+  NodeModalPresentationConfig,
+} from '@/app/providers/node-extensions/lib/types';
 
 import type { NodeMetadata } from '@/shared/gatewayClient';
 
@@ -33,8 +37,18 @@ export type ExtensionEditorProps = NodeModalExtensionProps<AnyDict> &
     ) => ExtensionConnectedInputMetadata;
   };
 
+/** How the node settings modal hosts an extension editor (same options as built-in modal extensions). */
+export type ExtensionNodeModalOptions = {
+  /** Body layout. Defaults to the padded `fluid` body; `workspace` is edge-to-edge and full height. */
+  presentation?: NodeModalPresentationConfig;
+  /** Dialog size. Defaults to almost the whole window. */
+  dialogSize?: NodeModalDialogSize;
+};
+
 export type ExtensionRegistry = {
   editors?: Record<string, React.ComponentType<ExtensionEditorProps>>;
+  /** Optional modal options per node, keyed like `editors`. */
+  modals?: Record<string, ExtensionNodeModalOptions>;
 };
 
 export type ExtensionFrontendMetadata = {

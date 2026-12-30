@@ -230,6 +230,26 @@ const save = () =>
   );
 
 describe('extension graph connections', () => {
+  it('suspends Ctrl/Cmd+S while a nested form is open and restores it on close', async () => {
+    const { store, props } = await openEditor();
+    act(() => props.setLocalInputData({ route: 'web' }));
+    const nested = render(<input data-dvt-block-node-save='true' />);
+    const input = nested.container.querySelector('input')!;
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+      fireEvent.keyDown(input, { code: 'KeyS', ...modifier });
+      expect(store.getState().uiLayout.nodeDataModal.open).toBe(true);
+      expect(store.getState().syncGraph.outbox).toEqual([]);
+    }
+    nested.unmount();
+    fireEvent.keyDown(window, { code: 'KeyS', ctrlKey: true });
+    await waitFor(() =>
+      expect(store.getState().uiLayout.nodeDataModal.open).toBe(false)
+    );
+    expect(
+      store.getState().graph.nodeDataByID['read'].inputValues['route']
+    ).toEqual(makeConst('web'));
+  });
+
   it('only offers compatible Web and SQL descriptors without raw connection data', async () => {
     const { props, choices } = await openEditor();
     expect(props.connectedSources).toEqual({

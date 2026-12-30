@@ -1,4 +1,4 @@
-﻿import * as React from 'react';
+import * as React from 'react';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/entities/user';
 
 import { TaskExecutionStatus } from '@/shared/gatewayClient';
 import { can, isMasterFormsOnly, landingPath } from '@/shared/lib/permissions';
+import { useSettingsLink } from '@/shared/lib/settings-modal';
 import { Button, IconButton, Panel, Tooltip } from '@/shared/ui/primitives';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -51,11 +52,12 @@ import {
 
 function SettingsLink() {
   const { user } = useCurrentUser();
+  const link = useSettingsLink();
   if (!can(user?.permissions, 'system')) return null;
   return (
     <Button
       component={RouterLink as React.ElementType}
-      {...({ to: '/settings' } as { to: string })}
+      {...link}
       variant='outline'
       size='xs'
       startIcon={<SettingsOutlinedIcon />}

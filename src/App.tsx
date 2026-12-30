@@ -33,6 +33,7 @@ import { useSetup } from '@/app/setup';
 import SignInPage from '@/pages/SigninPage';
 
 import { MenuAppBar } from '@/widgets/menu-app-bar';
+import { SettingsModalHost } from '@/widgets/settings-modal';
 
 import { useBuildVersion } from '@/features/profile/build-version-info';
 import { SystemUpdateOverlayHost } from '@/features/profile/system-update';
@@ -348,9 +349,7 @@ const RoutedAppContent = () => {
                         path='/settings/*'
                         element={
                           <ProtectedRoute permission='system'>
-                            <PageTitle title='Настройки'>
-                              <SettingsPage />
-                            </PageTitle>
+                            <SettingsPage />
                           </ProtectedRoute>
                         }
                       />
@@ -453,6 +452,7 @@ const RoutedAppContent = () => {
                 </SetupStatusGuard>
               </Box>
             </Box>
+            <SettingsModalHost />
           </SessionBoundary>
         </SystemAvailabilityGate>
         <SystemUpdateOverlayHost currentVersion={buildVersion?.version} />

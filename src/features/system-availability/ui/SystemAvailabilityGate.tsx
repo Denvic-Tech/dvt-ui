@@ -16,6 +16,7 @@ import {
 } from '@/entities/system-availability';
 
 import { toApiErrorPayload } from '@/shared/lib/errors';
+import { parseSettingsHash } from '@/shared/lib/settings-modal';
 
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -40,10 +41,12 @@ export const SystemAvailabilityGate = ({
   );
   const updateState = useAppSelector(selectSystemUpdateState);
   const { isAuthenticated } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const monitoringProtectedOperation =
     isAuthenticated &&
-    (pathname === '/profile/update' || pathname === '/settings/maintenance') &&
+    (pathname === '/profile/update' ||
+      pathname === '/settings/maintenance' ||
+      parseSettingsHash(hash)?.section === 'maintenance') &&
     window.sessionStorage.getItem(OPERATOR_UPDATE_SESSION_KEY) !== null;
   const reloadTriggeredRef = React.useRef(false);
 

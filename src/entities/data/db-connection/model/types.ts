@@ -116,12 +116,23 @@ export type DBConnectionStatus = ConnectionCheckResult & {
 };
 
 export type DBConnectionLoadingState = {
+  listFailed: boolean;
+  catalogFailed: boolean;
   isFetching: boolean;
   isFetchingCatalog: boolean;
   isCreating: boolean;
   isUpdating: boolean;
   isDeleting: boolean;
   isChecking: boolean;
+};
+
+export type SqlConnectionPrefill = {
+  name?: string;
+  type?: string;
+  database?: string;
+  schema?: string;
+  host?: string;
+  port?: number | string;
 };
 
 export type DBConnectionDraft = {

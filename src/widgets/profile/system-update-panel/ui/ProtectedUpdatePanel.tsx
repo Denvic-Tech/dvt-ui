@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  Link,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { FormControlLabel } from '@mui/material';
+import { IconExternalLink } from '@tabler/icons-react';
 
 import {
   clearSystemUpdateMarker,
@@ -30,7 +17,18 @@ import {
 } from '@/shared/gatewayClient';
 import { toApiErrorPayload } from '@/shared/lib/errors';
 import { displayTime } from '@/shared/lib/time';
-import { PageLayout } from '@/shared/ui/page-layout';
+import { Checkbox } from '@/shared/ui/primitives';
+import {
+  SettingButton,
+  SettingDialog,
+  SettingGroup,
+  SettingLinkButton,
+  SettingNote,
+  SettingRow,
+  SettingsBanner,
+  SettingsBody,
+  SettingSelect,
+} from '@/shared/ui/settings-layout';
 
 import { OperationDetails } from './OperationDetails';
 import { updateFailureMessage } from './updateFailureMessage';
@@ -294,226 +292,252 @@ export function ProtectedUpdatePanel({
   const requiresConfirm = (action: OperatorAction) =>
     action === 'apply' || action === 'return_to_source';
 
+  const closeConfirmation = () => setConfirmation(null);
+  const active =
+    activeOperation && activeOperation.id !== operation?.id
+      ? activeOperation
+      : null;
+
   return (
-    <PageLayout width='narrow' title='Обновление DVT'>
-      <Stack spacing={2} sx={{ maxWidth: 870 }}>
-        <Alert severity='info'>
-          <Link href={manager.href} target='_blank' rel='noreferrer'>
-            Открыть защищённый мастер обновлений
-          </Link>{' '}
-          Мастер доступен отдельно от DVT по административному каналу. Сохраните
-          адрес до окна обслуживания.
-        </Alert>
-        {disconnected && (
-          <Alert severity='warning'>
-            Связь с DVT временно потеряна. Показываем последний подтверждённый
-            этап и продолжаем проверять тот же ID.
-          </Alert>
-        )}
-        {error && <Alert severity='error'>{error}</Alert>}
-        {activeOperation && activeOperation.id !== operation?.id && (
-          <Button
-            sx={{ alignSelf: 'flex-start' }}
-            onClick={() => show(activeOperation)}
-          >
-            Открыть активную операцию
-          </Button>
-        )}
-        {!busy && journalLoaded && (
-          <Stack spacing={2} component='section' aria-label='Выбор версии'>
-            {catalog?.source && (
-              <Typography>
-                Работает DVT {catalog.source.version}, схема базы{' '}
-                {catalog.source.revision}.
-              </Typography>
-            )}
-            <TextField
-              select
-              label='Канал релиза'
-              value={channel}
-              onChange={event => {
-                setChannel(event.target.value as 'stable' | 'rc');
-                setRcConfirmed(false);
-              }}
+    <>
+      {disconnected && (
+        <SettingsBanner title='Нет связи с DVT'>
+          Показан последний известный этап. Проверяем состояние снова.
+        </SettingsBanner>
+      )}
+      <SettingsBody>
+        {error && <SettingNote tone='error'>{error}</SettingNote>}
+        <SettingGroup>
+          {catalog?.source && (
+            <SettingRow
+              label='Текущая версия'
+              description={'Схема базы ' + catalog.source.revision}
             >
-              <MenuItem value='stable'>Стабильные релизы</MenuItem>
-              <MenuItem value='rc'>Предварительные релизы (RC)</MenuItem>
-            </TextField>
-            {catalog?.catalog_fetched_at && (
-              <Typography variant='body2'>
-                Каталог от {displayTime(catalog.catalog_fetched_at)}
-              </Typography>
-            )}
-            {catalog?.catalog_error && (
-              <Alert severity='warning'>
-                Каталог недоступен. Показаны сохранённые данные (
-                {catalog.catalog_error}).
-              </Alert>
-            )}
-            {catalog?.source_error && (
-              <Alert severity='warning'>
-                Рабочая версия или схема базы не подтверждена.
-              </Alert>
-            )}
-            {catalog && !catalog.trust_configured && (
-              <Alert severity='warning'>Доверие к подписям не настроено.</Alert>
-            )}
-            {catalogError && (
-              <Alert
-                severity='error'
-                action={
-                  <Button
+              {'DVT ' + catalog.source.version}
+            </SettingRow>
+          )}
+          {!busy && journalLoaded && (
+            <>
+              <SettingRow
+                label='Канал релизов'
+                description={
+                  channel === 'rc'
+                    ? 'RC может работать нестабильно'
+                    : 'Только проверенные версии'
+                }
+                width={220}
+              >
+                <SettingSelect
+                  label='Канал релизов'
+                  value={channel}
+                  options={[
+                    { value: 'stable', label: 'Стабильные' },
+                    { value: 'rc', label: 'Предварительные (RC)' },
+                  ]}
+                  onChange={next => {
+                    setChannel(next as 'stable' | 'rc');
+                    setRcConfirmed(false);
+                  }}
+                />
+              </SettingRow>
+              {catalog && (
+                <SettingRow
+                  label='Обновить до версии'
+                  description={
+                    path.length > 1
+                      ? 'Установятся по очереди ' + path.join(' → ')
+                      : catalog.catalog_fetched_at
+                        ? 'Каталог от ' +
+                          displayTime(catalog.catalog_fetched_at, {
+                            dateStyle: 'long',
+                            timeStyle: 'short',
+                          })
+                        : undefined
+                  }
+                >
+                  {catalog.releases.length > 0 ? (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <div style={{ width: 220 }}>
+                        <SettingSelect
+                          label='Целевая версия'
+                          value={version}
+                          options={catalog.releases.map(row => ({
+                            value: row.version,
+                            label:
+                              row.version +
+                              (row.version ===
+                              catalog.recommended_stable?.version
+                                ? ' (рекомендуется)'
+                                : ''),
+                          }))}
+                          onChange={next => {
+                            setVersion(next);
+                            setRcConfirmed(false);
+                          }}
+                        />
+                      </div>
+                      <SettingButton
+                        primary
+                        sx={{ height: 36 }}
+                        onClick={prepare}
+                        disabled={
+                          disabled ||
+                          !target ||
+                          (channel === 'rc' && !rcConfirmed)
+                        }
+                      >
+                        Подготовить
+                      </SettingButton>
+                    </div>
+                  ) : (
+                    'Обновлений нет'
+                  )}
+                </SettingRow>
+              )}
+              {channel === 'rc' && !!catalog?.releases.length && (
+                <FormControlLabel
+                  label='Подтверждаю выбор предварительного релиза'
+                  slotProps={{
+                    typography: { fontSize: 13, fontFamily: 'inherit' },
+                  }}
+                  control={
+                    <Checkbox
+                      checked={rcConfirmed}
+                      onCheckedChange={setRcConfirmed}
+                    />
+                  }
+                />
+              )}
+              {catalog?.catalog_error && (
+                <SettingNote>
+                  Каталог недоступен, показаны сохранённые данные (
+                  {catalog.catalog_error}).
+                </SettingNote>
+              )}
+              {catalog?.source_error && (
+                <SettingNote>
+                  Не удалось подтвердить текущую версию или схему базы.
+                </SettingNote>
+              )}
+              {catalog && !catalog.trust_configured && (
+                <SettingNote>Доверие к подписям не настроено.</SettingNote>
+              )}
+              {catalogError && (
+                <SettingNote tone='error'>
+                  {catalogError}{' '}
+                  <button
+                    type='button'
+                    className='link'
                     onClick={() => setCatalogRevision(count => count + 1)}
                   >
                     Повторить
-                  </Button>
-                }
-              >
-                {catalogError}
-              </Alert>
-            )}
-            {catalog?.releases.length === 0 && (
-              <Typography>
-                Нет применимых обновлений. Возврат выполняется из операции по
-                проверенной точке восстановления.
-              </Typography>
-            )}
-            {catalog && catalog.releases.length > 0 && (
-              <TextField
-                select
-                label='Целевая версия'
-                value={version}
-                onChange={event => {
-                  setVersion(event.target.value);
-                  setRcConfirmed(false);
-                }}
-              >
-                {catalog.releases.map(row => (
-                  <MenuItem value={row.version} key={row.version}>
-                    {row.version}
-                    {row.version === catalog.recommended_stable?.version
-                      ? ' (рекомендуется)'
-                      : ''}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-            {path.length > 1 && (
-              <Alert severity='info'>
-                После подтверждения мастер последовательно установит{' '}
-                {path.join(' → ')}.
-              </Alert>
-            )}
-            {channel === 'rc' && (
-              <FormControlLabel
-                label='Подтверждаю выбор предварительного релиза'
-                control={
-                  <Checkbox
-                    checked={rcConfirmed}
-                    onChange={event => setRcConfirmed(event.target.checked)}
-                  />
-                }
-              />
-            )}
-            <Button
-              variant='contained'
-              sx={{ alignSelf: 'flex-start' }}
-              onClick={prepare}
-              disabled={
-                disabled || !target || (channel === 'rc' && !rcConfirmed)
-              }
+                  </button>
+                </SettingNote>
+              )}
+            </>
+          )}
+          <SettingRow
+            label='Мастер обновлений'
+            description='Работает отдельно от DVT. Сохраните адрес до начала обслуживания'
+          >
+            <SettingLinkButton href={manager.href}>
+              Открыть
+              <IconExternalLink size={15} />
+            </SettingLinkButton>
+          </SettingRow>
+          {active && (
+            <SettingRow
+              label={'Обновление до ' + active.version}
+              description='Выполняется сейчас'
             >
-              Подготовить обновление
-            </Button>
-          </Stack>
-        )}
+              <SettingButton onClick={() => show(active)}>
+                Показать
+              </SettingButton>
+            </SettingRow>
+          )}
+        </SettingGroup>
         {operation && (
           <OperationDetails operation={operation}>
-            <Stack direction='row' flexWrap='wrap' gap={1}>
-              {operation.actions
-                .filter(action => action !== 'restore_start')
-                .map(action => (
-                  <Button
-                    key={action}
-                    variant={action === 'apply' ? 'contained' : 'outlined'}
-                    disabled={disabled}
-                    onClick={() =>
-                      requiresConfirm(action)
-                        ? setConfirmation(action)
-                        : act(action)
-                    }
-                  >
-                    {actionLabels[action]}
-                  </Button>
-                ))}
-              <Button disabled={disabled} onClick={downloadDiagnostics}>
-                Скачать диагностику
-              </Button>
-            </Stack>
-            {operation.actions.includes('restore_start') && (
-              <Alert severity='warning'>
-                Подтверждение запуска восстановленного DVT доступно в
-                независимом мастере.
-              </Alert>
-            )}
+            {operation.actions
+              .filter(action => action !== 'restore_start')
+              .map(action => (
+                <SettingButton
+                  key={action}
+                  primary={action === 'apply'}
+                  disabled={disabled}
+                  onClick={() =>
+                    requiresConfirm(action)
+                      ? setConfirmation(action)
+                      : act(action)
+                  }
+                >
+                  {actionLabels[action]}
+                </SettingButton>
+              ))}
+            <SettingButton disabled={disabled} onClick={downloadDiagnostics}>
+              Скачать диагностику
+            </SettingButton>
           </OperationDetails>
         )}
-        {operations.length > 0 && (
-          <TextField
-            select
-            label='История операций'
-            value={
-              operation && operations.some(row => row.id === operation.id)
-                ? operation.id
-                : ''
-            }
-            onChange={event => {
-              const entry = operations.find(
-                row => row.id === event.target.value
-              );
-              if (entry) show(entry);
-            }}
-          >
-            {operations.map(entry => (
-              <MenuItem value={entry.id} key={entry.id}>
-                {entry.version} · {entry.id}
-              </MenuItem>
-            ))}
-          </TextField>
+        {operations.length > 1 && (
+          <SettingGroup title='Прошлые обновления'>
+            <SettingRow label='Показать операцию' width={320}>
+              <SettingSelect
+                label='Операция'
+                value={
+                  operation && operations.some(row => row.id === operation.id)
+                    ? operation.id
+                    : ''
+                }
+                options={operations.map(entry => ({
+                  value: entry.id,
+                  label:
+                    entry.version +
+                    ' · ' +
+                    displayTime(entry.created_at, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                }))}
+                onChange={id => {
+                  const entry = operations.find(row => row.id === id);
+                  if (entry) show(entry);
+                }}
+              />
+            </SettingRow>
+          </SettingGroup>
         )}
-      </Stack>
-      <Dialog
-        open={confirmation !== null}
-        onClose={() => setConfirmation(null)}
-      >
-        <DialogTitle>
+      </SettingsBody>
+      {confirmation && (
+        <SettingDialog
+          title={
+            confirmation === 'apply'
+              ? 'Начать окно обслуживания?'
+              : 'Подтвердить возврат?'
+          }
+          onClose={closeConfirmation}
+          actions={
+            <>
+              <SettingButton onClick={closeConfirmation}>Назад</SettingButton>
+              <SettingButton
+                primary
+                disabled={
+                  disabled || !operation?.actions.includes(confirmation)
+                }
+                onClick={() => act(confirmation, true)}
+              >
+                {confirmation === 'apply'
+                  ? 'Подтвердить применение'
+                  : 'Подтвердить возврат'}
+              </SettingButton>
+            </>
+          }
+        >
           {confirmation === 'apply'
-            ? 'Начать окно обслуживания?'
-            : 'Подтвердить возврат?'}
-        </DialogTitle>
-        <DialogContent>
-          {confirmation === 'apply'
-            ? 'DVT временно перестанет принимать новые запуски. Отслеживать операцию можно из независимого мастера.'
-            : 'При восстановлении будут утрачены записи после создания копии. Изменения во внешних системах сохранятся.'}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmation(null)}>Назад</Button>
-          <Button
-            disabled={
-              disabled ||
-              !confirmation ||
-              !operation?.actions.includes(confirmation)
-            }
-            onClick={() => {
-              if (confirmation) act(confirmation, true);
-            }}
-          >
-            {confirmation === 'apply'
-              ? 'Подтвердить применение'
-              : 'Подтвердить возврат'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </PageLayout>
+            ? 'DVT временно перестанет принимать новые запуски. Следить за обновлением можно в мастере обновлений.'
+            : 'Записи, сделанные после создания резервной копии, пропадут. Изменения во внешних системах сохранятся.'}
+        </SettingDialog>
+      )}
+    </>
   );
 }

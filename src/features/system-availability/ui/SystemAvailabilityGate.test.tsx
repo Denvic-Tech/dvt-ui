@@ -50,27 +50,29 @@ describe('SystemAvailabilityGate protected operation', () => {
     sessionStorage.clear();
   });
 
-  it.each(['/profile/update', '/settings/maintenance'])(
-    'keeps %s mounted for the pinned ID',
-    path => {
-      sessionStorage.setItem(
-        OPERATOR_UPDATE_SESSION_KEY,
-        '97f89dfa-1a89-4783-86a6-6d173dc4b5d4'
-      );
+  it.each([
+    '/profile/update',
+    '/settings/maintenance',
+    '/projects#settings/maintenance',
+  ])('keeps %s mounted for the pinned ID', path => {
+    sessionStorage.setItem(
+      OPERATOR_UPDATE_SESSION_KEY,
+      '97f89dfa-1a89-4783-86a6-6d173dc4b5d4'
+    );
 
-      renderGate(path);
+    renderGate(path);
 
-      expect(
-        screen.getByText('Защищённый журнал обновления')
-      ).toBeInTheDocument();
-      expect(screen.queryByText('Окно обслуживания')).not.toBeInTheDocument();
-    }
-  );
+    expect(
+      screen.getByText('Защищённый журнал обновления')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Окно обслуживания')).not.toBeInTheDocument();
+  });
 
   it.each([
     ['/profile/update', false, true],
     ['/profile/update', true, false],
     ['/projects', true, true],
+    ['/projects#settings/network', true, true],
   ] as const)(
     'continues to block %s with auth=%s and a pinned ID=%s',
     (url, auth, pinned) => {

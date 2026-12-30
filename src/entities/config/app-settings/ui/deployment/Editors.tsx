@@ -1,100 +1,442 @@
-import { Box, Stack, Typography } from '@mui/material';
-import { IconArrowRight, IconPlus, IconTrash } from '@tabler/icons-react';
+import { type KeyboardEvent, useState } from 'react';
+import { ButtonBase, styled } from '@mui/material';
+import { IconPlus, IconX } from '@tabler/icons-react';
 
 import type { HostInterface } from '@/shared/gatewayClient';
+import { tokens } from '@/shared/ui/clean-minimal/tokens';
 import {
-  Alert,
-  Button,
-  Field,
-  IconButton,
-  Input,
-} from '@/shared/ui/primitives';
+  CaptionedField,
+  ErrorText,
+  SettingAddButton,
+  SettingButton,
+  SettingControl,
+  SettingDescription,
+  SettingDialog,
+  SettingGroup,
+  SettingInput,
+  SettingLabel,
+  SettingNote,
+  SettingRow,
+  SettingSelect,
+  SettingTextField,
+} from '@/shared/ui/settings-layout';
 
 import {
   bindingError,
+  bindingName,
+  closedPortWarning,
+  formatCores,
+  formatMib,
+  isAnyAddress,
   type NetworkDraft,
+  networkOptions,
   urlError,
+  validAddress,
   type WorkerDraft,
   workerError,
-  workerKeys,
   workerLabels,
 } from '../../model/deployment';
-import { Undo } from '../SettingsActions';
+import { OomLimitWarning } from '../runtime/RuntimeEditor';
 
-type EditorProps<T> = { value: T; initial: T; change: (next: T) => void };
+interface EditorProps<T> {
+  value: T;
+  initial: T;
+  change: (next: T) => void;
+  disabled: boolean;
+}
+
+const workerFields: {
+  key: keyof WorkerDraft;
+  description: string;
+  unit?: string;
+}[] = [
+  {
+    key: 'count',
+    description: 'Каждый выполняет одну задачу за раз в своём контейнере',
+  },
+  {
+    key: 'cpu_limit',
+    description: 'Пустое поле снимает ограничение',
+    unit: 'ядра',
+  },
+  {
+    key: 'memory_mib',
+    description: 'Пустое поле снимает ограничение',
+    unit: 'МиБ',
+  },
+];
+
 export function WorkerEditor({
   value,
   initial,
   change,
-}: EditorProps<WorkerDraft>) {
-  const valid = workerKeys.every(k => !workerError(k, value[k]));
+  disabled,
+  oomWarning,
+}: EditorProps<WorkerDraft> & { oomWarning: boolean }) {
+  const valid = workerFields.every(({ key }) => !workerError(key, value[key]));
+  const count = Number(value.count);
+  const total = [
+    'Слотов: ' + count,
+    'CPU: ' +
+      (value.cpu_limit
+        ? formatCores(Number((count * Number(value.cpu_limit)).toFixed(2)))
+        : 'без ограничения'),
+    'память: ' +
+      (value.memory_mib
+        ? formatMib(count * Number(value.memory_mib))
+        : 'без ограничения'),
+  ].join('  ·  ');
   return (
-    <Stack gap={2}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-          gap: 2,
-        }}
-      >
-        {workerKeys.map(key => {
-          const error = workerError(key, value[key]);
-          const changed = value[key] !== initial[key];
-          return (
-            <Field
-              key={key}
-              sx={{ gridColumn: key === 'count' ? '1/-1' : 'auto' }}
-              htmlFor={key}
-              label={workerLabels[key]}
-              error={error}
-            >
-              <Input
-                id={key}
-                value={value[key]}
-                inputProps={{
-                  inputMode: key === 'cpu_limit' ? 'decimal' : 'numeric',
-                }}
-                placeholder={
-                  key === 'count' ? 'Обязательно' : 'Без ограничения'
-                }
-                error={!!error}
-                sx={changed ? { bgcolor: 'action.selected' } : {}}
-                onChange={e => change({ ...value, [key]: e.target.value })}
-              />
-              {changed && (
-                <Undo
-                  label={workerLabels[key]}
-                  previous={initial[key] || 'без ограничения'}
-                  onUndo={() => change({ ...value, [key]: initial[key] })}
-                />
-              )}
-            </Field>
-          );
-        })}
-      </Box>
-      <Typography variant='body2' color='text.secondary'>
-        Каждый воркер запускает одну задачу за раз в отдельном контейнере. Новые
-        установки начинают с 4 воркеров. Пустое поле снимает ограничение
-        ресурса.
-      </Typography>
-      {valid && (
-        <Typography variant='body2'>
-          Всего слотов — {Number(value.count)}. Суммарные лимиты CPU —{' '}
-          {value.cpu_limit
-            ? Number((+value.count * +value.cpu_limit).toFixed(4))
-            : 'нет'}
-          , памяти —{' '}
-          {value.memory_mib ? +value.count * +value.memory_mib + ' МиБ' : 'нет'}
-          .
-        </Typography>
+    <SettingGroup>
+      {workerFields.map(({ key, description, unit }) => (
+        <SettingRow
+          key={key}
+          field={key}
+          label={workerLabels[key]}
+          description={description}
+          width={220}
+        >
+          <SettingTextField
+            label={workerLabels[key]}
+            value={value[key]}
+            onChange={next => change({ ...value, [key]: next })}
+            previous={
+              value[key] === initial[key]
+                ? undefined
+                : initial[key] || 'без ограничения'
+            }
+            onUndo={() => change({ ...value, [key]: initial[key] })}
+            error={workerError(key, value[key])}
+            disabled={disabled}
+            unit={unit}
+            inputMode={key === 'cpu_limit' ? 'decimal' : 'numeric'}
+            placeholder={key === 'count' ? undefined : 'Без ограничения'}
+          />
+        </SettingRow>
+      ))}
+      <SettingRow label='Всего на хосте'>{valid ? total : '—'}</SettingRow>
+      {oomWarning && <OomLimitWarning />}
+      {count === 1 && (
+        <SettingNote>
+          При одном воркере вложенная задача не начнётся, пока родительская ждёт
+          её завершения.
+        </SettingNote>
       )}
-      {Number(value.count) === 1 && (
-        <Alert variant='warning'>
-          При одном воркере вложенная задача не сможет начаться, пока
-          родительская ждёт её завершения.
-        </Alert>
+    </SettingGroup>
+  );
+}
+
+const CUSTOM = 'custom';
+const EXTERNAL = 'DVT будет виден и из внешних сетей';
+
+const Chips = styled('div')({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 6,
+  padding: '2px 0 10px',
+});
+const Chip = styled('span', { shouldForwardProp: prop => prop !== 'error' })<{
+  error: boolean;
+}>(({ error }) => ({
+  maxWidth: '100%',
+  height: 28,
+  boxSizing: 'border-box',
+  display: 'flex',
+  alignItems: 'center',
+  border: `1px solid ${error ? tokens.errorBorder : tokens.controlBorder}`,
+  borderRadius: 8,
+  backgroundColor: tokens.surface,
+  transition: 'border-color 150ms, background-color 150ms',
+  '&:hover': {
+    borderColor: error ? tokens.errorBorder : tokens.chipBorderHover,
+    backgroundColor: tokens.hoverStrong,
+  },
+}));
+const ChipName = styled(ButtonBase)({
+  display: 'block',
+  minWidth: 0,
+  height: 26,
+  padding: '0 2px 0 10px',
+  borderRadius: 7,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  fontFamily: 'inherit',
+  fontSize: 13,
+  color: tokens.text,
+  fontVariantNumeric: 'tabular-nums',
+  '&.Mui-focusVisible': { boxShadow: tokens.focusRing },
+});
+const ChipRemove = styled(ButtonBase)({
+  width: 20,
+  height: 20,
+  flex: 'none',
+  margin: '0 3px 0 2px',
+  borderRadius: 5,
+  color: tokens.textMuted,
+  '&:hover': { backgroundColor: tokens.controlBorder, color: tokens.text },
+  '&.Mui-focusVisible': { boxShadow: tokens.focusRing },
+});
+const ExtraRoot = styled('div')({
+  padding: '4px 0',
+  '& + &': { borderTop: `1px solid ${tokens.divider}` },
+});
+const ExtraHead = styled('div')({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: 24,
+  padding: '8px 4px 8px 0',
+});
+
+interface ExtraItem {
+  name: string;
+  error?: string | undefined;
+  warning?: string | undefined;
+}
+/** Further values of a setting, kept as chips under a button that adds one. */
+function Extra({
+  label,
+  description,
+  addLabel,
+  removeLabel,
+  items,
+  disabled,
+  full,
+  onAdd,
+  onEdit,
+  onRemove,
+}: {
+  label: string;
+  description: string;
+  addLabel: string;
+  removeLabel: string;
+  items: ExtraItem[];
+  disabled: boolean;
+  full: boolean;
+  onAdd: () => void;
+  onEdit: (index: number) => void;
+  onRemove: (index: number) => void;
+}) {
+  return (
+    <ExtraRoot>
+      <ExtraHead>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <SettingLabel>{label}</SettingLabel>
+          <SettingDescription>{description}</SettingDescription>
+        </div>
+        <SettingAddButton
+          title={addLabel}
+          aria-label={addLabel}
+          disabled={disabled || full}
+          onClick={onAdd}
+        >
+          <IconPlus size={16} />
+        </SettingAddButton>
+      </ExtraHead>
+      {items.length > 0 && (
+        <Chips>
+          {items.map(({ name, error }, index) => (
+            <Chip key={index} error={!!error}>
+              <ChipName
+                disableRipple
+                title='Изменить'
+                disabled={disabled}
+                onClick={() => onEdit(index)}
+              >
+                {name}
+              </ChipName>
+              <ChipRemove
+                disableRipple
+                title='Удалить'
+                aria-label={removeLabel + ' ' + name}
+                disabled={disabled}
+                onClick={() => onRemove(index)}
+              >
+                <IconX size={14} />
+              </ChipRemove>
+            </Chip>
+          ))}
+        </Chips>
       )}
-    </Stack>
+      {items.map(({ name, error, warning }, index) =>
+        error || warning ? (
+          <SettingNote key={index} tone={error ? 'error' : 'warning'}>
+            {error ? name + ': ' + error : warning}
+          </SettingNote>
+        ) : null
+      )}
+    </ExtraRoot>
+  );
+}
+
+// An item is checked as the last one, after all the others.
+const checkUrl = (value: NetworkDraft, url: string, skip?: number) => {
+  const others = value.public_urls.filter((_, i) => i !== skip);
+  return urlError({ ...value, public_urls: [...others, url] }, others.length);
+};
+const checkBinding = (
+  value: NetworkDraft,
+  binding: NetworkDraft['bindings'][number],
+  skip?: number
+) => {
+  const others = value.bindings.filter((_, i) => i !== skip);
+  return bindingError(
+    { ...value, bindings: [...others, binding] },
+    others.length
+  );
+};
+const replaceAt = <T,>(list: T[], index: number | undefined, item: T) =>
+  index === undefined
+    ? [...list, item]
+    : list.map((old, i) => (i === index ? item : old));
+
+interface ExtraDialogProps {
+  value: NetworkDraft;
+  /** Position of the edited value, or nothing for a new one. */
+  index?: number | undefined;
+  onSave: (next: NetworkDraft) => void;
+  onClose: () => void;
+}
+
+function DialogActions({
+  fresh,
+  onSave,
+  onClose,
+}: {
+  fresh: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <SettingButton onClick={onClose}>Отмена</SettingButton>
+      <SettingButton primary onClick={onSave}>
+        {fresh ? 'Добавить' : 'Готово'}
+      </SettingButton>
+    </>
+  );
+}
+const onEnter = (save: () => void) => (event: KeyboardEvent) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  save();
+};
+
+function UrlDialog({ value, index, onSave, onClose }: ExtraDialogProps) {
+  const fresh = index === undefined;
+  const [url, setUrl] = useState(fresh ? '' : value.public_urls[index]);
+  const [error, setError] = useState<string>();
+  const save = () => {
+    const next = url.trim();
+    const problem = checkUrl(value, next, index);
+    if (problem) setError(problem);
+    else
+      onSave({
+        ...value,
+        public_urls: replaceAt(value.public_urls, index, next),
+      });
+  };
+  return (
+    <SettingDialog
+      title={fresh ? 'Новый адрес' : 'Другой адрес'}
+      onClose={onClose}
+      actions={<DialogActions fresh={fresh} onSave={save} onClose={onClose} />}
+    >
+      <CaptionedField label='Адрес'>
+        <SettingInput
+          autoFocus
+          label='Адрес'
+          value={url}
+          placeholder='https://dvt.example.com'
+          error={!!error}
+          onChange={next => {
+            setUrl(next);
+            setError(undefined);
+          }}
+          onKeyDown={onEnter(save)}
+        />
+      </CaptionedField>
+      {error && <ErrorText role='alert'>{error}</ErrorText>}
+    </SettingDialog>
+  );
+}
+
+function BindingDialog({
+  value,
+  index,
+  interfaces,
+  onSave,
+  onClose,
+}: ExtraDialogProps & { interfaces: HostInterface[] }) {
+  const fresh = index === undefined;
+  const options = networkOptions(interfaces);
+  const isKnown = (address: string) =>
+    options.some(option => option.value === address);
+  const [draft, setDraft] = useState(() => {
+    if (!fresh) return value.bindings[index];
+    const free = options.find(
+      option => !value.bindings.some(row => row.address === option.value)
+    );
+    return { address: free?.value ?? '', port: '80' };
+  });
+  const [custom, setCustom] = useState(!isKnown(draft.address));
+  const [error, setError] = useState<string>();
+  const put = (patch: Partial<typeof draft>) => {
+    setDraft({ ...draft, ...patch });
+    setError(undefined);
+  };
+  const save = () => {
+    const next = { address: draft.address.trim(), port: draft.port.trim() };
+    const problem = checkBinding(value, next, index);
+    if (problem) setError(problem);
+    else onSave({ ...value, bindings: replaceAt(value.bindings, index, next) });
+  };
+  const badAddress = !!error && !validAddress(draft.address);
+  return (
+    <SettingDialog
+      title={fresh ? 'Новая сеть' : 'Другая сеть'}
+      onClose={onClose}
+      actions={<DialogActions fresh={fresh} onSave={save} onClose={onClose} />}
+    >
+      <div style={{ display: 'grid', gap: 14 }}>
+        <CaptionedField label='Сеть'>
+          <SettingSelect
+            label='Сеть'
+            value={custom ? CUSTOM : draft.address}
+            options={[...options, { value: CUSTOM, label: 'Другой IP' }]}
+            onChange={next => {
+              setCustom(next === CUSTOM);
+              put({ address: next === CUSTOM ? '' : next });
+            }}
+          />
+        </CaptionedField>
+        {custom && (
+          <CaptionedField label='IP этого сервера'>
+            <SettingInput
+              autoFocus
+              label='IP этого сервера'
+              value={draft.address}
+              error={badAddress}
+              onChange={address => put({ address })}
+              onKeyDown={onEnter(save)}
+            />
+          </CaptionedField>
+        )}
+        <CaptionedField label='Порт'>
+          <SettingInput
+            autoFocus={!custom}
+            label='Порт'
+            value={draft.port}
+            inputMode='numeric'
+            maxLength={5}
+            error={!!error && !badAddress}
+            onChange={port => put({ port })}
+            onKeyDown={onEnter(save)}
+          />
+        </CaptionedField>
+      </div>
+      {error && <ErrorText role='alert'>{error}</ErrorText>}
+    </SettingDialog>
   );
 }
 
@@ -102,238 +444,181 @@ export function NetworkEditor({
   value,
   initial,
   change,
+  disabled,
   interfaces,
 }: EditorProps<NetworkDraft> & { interfaces: HostInterface[] }) {
   const { bindings, public_urls: urls } = value;
-  const setBinding = (
-    index: number,
-    patch: Partial<NetworkDraft['bindings'][number]>
-  ) =>
+  const [dialog, setDialog] = useState<{
+    kind: 'url' | 'binding';
+    index?: number;
+  }>();
+  const [custom, setCustom] = useState(false);
+  const options = networkOptions(interfaces);
+
+  // The first address and the first network are the main ones.
+  const [url] = urls;
+  const [initialUrl] = initial.public_urls;
+  const [main] = bindings;
+  const [initialMain] = initial.bindings;
+  const setUrl = (next: string) =>
+    change({ ...value, public_urls: replaceAt(urls, 0, next) });
+  const setMain = (patch: Partial<NetworkDraft['bindings'][number]>) =>
     change({
       ...value,
-      bindings: bindings.map((row, i) =>
-        i === index ? { ...row, ...patch } : row
-      ),
+      bindings: replaceAt(bindings, 0, { ...main, ...patch }),
     });
-  const suggestions = new Map(
-    interfaces.map(({ address, name }) => [address, name])
-  );
-  suggestions.set('127.0.0.1', 'Только этот хост');
-  suggestions.set('0.0.0.0', 'Все интерфейсы IPv4');
-  if (interfaces.some(i => i.address.includes(':'))) {
-    suggestions.set('::1', 'Только этот хост');
-    suggestions.set('::', 'Все интерфейсы IPv6');
-  }
-  function addBinding() {
-    let port = 8080;
-    while (bindings.some(b => Number(b.port) === port)) port++;
-    change({
-      ...value,
-      bindings: [...bindings, { address: '127.0.0.1', port: String(port) }],
-    });
-  }
+  const isCustom =
+    custom || !options.some(option => option.value === main.address);
+  const mainError = bindingError(value, 0);
+  const badAddress = !validAddress(main.address);
+  const addressChanged = main.address !== initialMain.address;
+  const undoAddress = () => {
+    setCustom(false);
+    setMain({ address: initialMain.address });
+  };
+  const without = <T,>(list: T[], index: number) =>
+    list.filter((_, i) => i !== index);
+
   return (
-    <Stack gap={2}>
-      <Stack id='bindings' tabIndex={-1} gap={1.5}>
-        <datalist id='interfaces'>
-          {Array.from(suggestions, ([ip, name]) => (
-            <option key={ip} value={ip}>
-              {name}
-            </option>
-          ))}
-        </datalist>
-        {bindings.map(({ address, port }, i) => {
-          const error = bindingError(value, i);
-          const before = initial.bindings[i];
-          return (
-            <Stack key={i} gap={0.5}>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: 'minmax(0,1fr) 80px 32px',
-                    sm: 'minmax(0,1fr) 110px 80px 32px',
-                  },
-                  gap: 1.25,
-                  alignItems: 'end',
-                }}
-              >
-                <Field label='IP хоста' htmlFor={'address-' + i}>
-                  <Input
-                    id={'address-' + i}
-                    inputProps={{
-                      list: 'interfaces',
-                      'aria-label': 'IP хоста ' + (i + 1),
-                    }}
-                    autoComplete='off'
-                    value={address}
-                    onChange={e => setBinding(i, { address: e.target.value })}
-                    error={!address.trim()}
-                    sx={
-                      before?.address !== address
-                        ? { bgcolor: 'action.selected' }
-                        : {}
-                    }
-                  />
-                </Field>
-                <Field label='Порт' htmlFor={'port-' + i}>
-                  <Input
-                    id={'port-' + i}
-                    inputProps={{
-                      inputMode: 'numeric',
-                      maxLength: 5,
-                      'aria-label': 'Порт ' + (i + 1),
-                    }}
-                    value={port}
-                    onChange={e => setBinding(i, { port: e.target.value })}
-                    error={!!error}
-                    sx={
-                      before?.port !== port
-                        ? { bgcolor: 'action.selected' }
-                        : {}
-                    }
-                  />
-                </Field>
-                <Stack
-                  display={{ xs: 'none', sm: 'flex' }}
-                  direction='row'
-                  alignItems='center'
-                  height={38}
-                  color='text.secondary'
-                  gap={1}
-                >
-                  <IconArrowRight size={15} />
-                  80
-                </Stack>
-                <IconButton
-                  aria-label={'Удалить привязку ' + (i + 1)}
-                  disabled={bindings.length === 1}
-                  onClick={() =>
-                    change({
-                      ...value,
-                      bindings: bindings.filter((_, j) => j !== i),
-                    })
-                  }
-                >
-                  <IconTrash size={17} />
-                </IconButton>
-              </Box>
-              {error && (
-                <Typography role='alert' color='error' fontSize={13}>
-                  {error}
-                </Typography>
-              )}
-              {suggestions.has(address) && (
-                <Typography variant='caption' color='text.secondary'>
-                  {suggestions.get(address)}
-                </Typography>
-              )}
-              {before && before.address !== address && (
-                <Undo
-                  label={'IP ' + (i + 1)}
-                  previous={before.address}
-                  onUndo={() => setBinding(i, { address: before.address })}
-                />
-              )}
-              {before && before.port !== port && (
-                <Undo
-                  label={'Порт ' + (i + 1)}
-                  previous={before.port}
-                  onUndo={() => setBinding(i, { port: before.port })}
-                />
-              )}
-            </Stack>
-          );
-        })}
-        <Button
-          size='sm'
-          variant='ghost'
-          sx={{ alignSelf: 'start', color: 'primary.main' }}
-          startIcon={<IconPlus size={16} />}
-          disabled={bindings.length >= 128}
-          onClick={addBinding}
+    <>
+      <SettingGroup>
+        <SettingRow
+          field='public_urls'
+          label='Адрес DVT'
+          description='По нему DVT открывают в браузере'
+          width={320}
         >
-          Добавить привязку
-        </Button>
-        {bindings.some(b => ['0.0.0.0', '::'].includes(b.address)) && (
-          <Alert variant='warning'>
-            Все интерфейсы включают и внешние сети. Проверьте, кому станет
-            доступен DVT.
-          </Alert>
-        )}
-        {bindings.every(
-          b => b.address.startsWith('127.') || b.address === '::1'
-        ) && (
-          <Alert variant='warning'>
-            Напрямую открыть DVT можно будет только на этом хосте.
-          </Alert>
-        )}
-      </Stack>
-      <Stack id='public_urls' tabIndex={-1} gap={1}>
-        <Typography variant='body2' color='text.secondary'>
-          Укажите адреса, по которым пользователи открывают DVT. При прямом
-          доступе обновите адрес и порт. За обратным прокси или NAT сохраните
-          внешний адрес, если он не изменился.
-        </Typography>
-        {urls.map((url, i) => {
-          const before = initial.public_urls[i];
-          const error = urlError(value, i);
-          const setUrl = (next: string) =>
-            change({
-              ...value,
-              public_urls: urls.map((u, j) => (j === i ? next : u)),
-            });
-          return (
-            <Field
-              key={i}
-              label={
-                i === 0 ? 'Основной адрес DVT' : 'Дополнительный адрес ' + i
-              }
-              htmlFor={'url-' + i}
-              error={error}
-            >
-              <Stack direction='row' alignItems='center' gap={1}>
-                <Input
-                  id={'url-' + i}
-                  value={url}
-                  placeholder='https://dvt.example.com'
-                  error={!!error}
-                  onChange={e => setUrl(e.target.value)}
-                />
-                <IconButton
-                  aria-label={'Удалить адрес ' + (i + 1)}
-                  disabled={urls.length === 1}
-                  onClick={() =>
-                    change({
-                      ...value,
-                      public_urls: urls.filter((_, j) => j !== i),
-                    })
-                  }
-                >
-                  <IconTrash size={17} />
-                </IconButton>
-              </Stack>
-              {before && before !== url && (
-                <Undo
-                  label={'Адрес ' + (i + 1)}
-                  previous={before}
-                  onUndo={() => setUrl(before)}
-                />
-              )}
-            </Field>
-          );
-        })}
-        <Button
-          variant='ghost'
-          size='sm'
-          sx={{ alignSelf: 'start', color: 'primary.main' }}
-          startIcon={<IconPlus size={16} />}
-          disabled={urls.length >= 32}
-          onClick={() => change({ ...value, public_urls: [...urls, ''] })}
+          <SettingTextField
+            label='Адрес DVT'
+            value={url}
+            onChange={setUrl}
+            previous={url === initialUrl ? undefined : initialUrl}
+            onUndo={() => setUrl(initialUrl)}
+            error={urlError(value, 0)}
+            warning={closedPortWarning(url, value, interfaces)}
+            disabled={disabled}
+            placeholder='https://dvt.example.com'
+          />
+        </SettingRow>
+        <SettingRow
+          field='bindings'
+          label='Сеть'
+          description='Откуда можно подключиться к DVT'
+          width={320}
         >
-          Добавить адрес
-        </Button>
-      </Stack>
-    </Stack>
+          <SettingControl
+            undoLabel={
+              addressChanged
+                ? 'Вернуть Сеть: ' +
+                  (options.find(o => o.value === initialMain.address)?.label ??
+                    initialMain.address)
+                : undefined
+            }
+            onUndo={undoAddress}
+            warning={isAnyAddress(main.address) ? EXTERNAL : undefined}
+          >
+            <SettingSelect
+              label='Сеть'
+              value={isCustom ? CUSTOM : main.address}
+              options={[...options, { value: CUSTOM, label: 'Другой IP' }]}
+              changed={addressChanged}
+              disabled={disabled}
+              onChange={next => {
+                setCustom(next === CUSTOM);
+                setMain({ address: next === CUSTOM ? '' : next });
+              }}
+            />
+          </SettingControl>
+          {isCustom && (
+            <div style={{ marginTop: 8 }}>
+              <SettingTextField
+                label='IP сервера'
+                placeholder='IP сервера'
+                value={main.address}
+                onChange={address => setMain({ address })}
+                error={badAddress ? mainError : undefined}
+                disabled={disabled}
+              />
+            </div>
+          )}
+        </SettingRow>
+        <SettingRow label='Порт' width={320}>
+          <SettingTextField
+            label='Порт'
+            value={main.port}
+            onChange={port => setMain({ port })}
+            previous={
+              main.port === initialMain.port ? undefined : initialMain.port
+            }
+            onUndo={() => setMain({ port: initialMain.port })}
+            error={badAddress ? undefined : mainError}
+            disabled={disabled}
+            inputMode='numeric'
+            maxLength={5}
+          />
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup title='Дополнительно'>
+        <Extra
+          label='Другие адреса'
+          description='Если DVT открывают не только по основному'
+          addLabel='Добавить адрес'
+          removeLabel='Удалить адрес'
+          disabled={disabled}
+          full={urls.length >= 32}
+          items={urls.slice(1).map((name, i) => ({
+            name,
+            error: urlError(value, i + 1),
+            warning: closedPortWarning(name, value, interfaces),
+          }))}
+          onAdd={() => setDialog({ kind: 'url' })}
+          onEdit={i => setDialog({ kind: 'url', index: i + 1 })}
+          onRemove={i =>
+            change({ ...value, public_urls: without(urls, i + 1) })
+          }
+        />
+        <Extra
+          label='Другие сети и порты'
+          description='Если одной сети или порта мало'
+          addLabel='Добавить сеть'
+          removeLabel='Удалить сеть'
+          disabled={disabled}
+          full={bindings.length >= 128}
+          items={bindings.slice(1).map((row, i) => ({
+            name: bindingName(row, interfaces),
+            error: bindingError(value, i + 1),
+            warning: isAnyAddress(row.address) ? EXTERNAL : undefined,
+          }))}
+          onAdd={() => setDialog({ kind: 'binding' })}
+          onEdit={i => setDialog({ kind: 'binding', index: i + 1 })}
+          onRemove={i =>
+            change({ ...value, bindings: without(bindings, i + 1) })
+          }
+        />
+      </SettingGroup>
+      {dialog?.kind === 'url' && (
+        <UrlDialog
+          value={value}
+          index={dialog.index}
+          onClose={() => setDialog(undefined)}
+          onSave={next => {
+            change(next);
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'binding' && (
+        <BindingDialog
+          value={value}
+          index={dialog.index}
+          interfaces={interfaces}
+          onClose={() => setDialog(undefined)}
+          onSave={next => {
+            change(next);
+            setDialog(undefined);
+          }}
+        />
+      )}
+    </>
   );
 }

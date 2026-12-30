@@ -21,6 +21,7 @@ import { PROFILE_SECTION_PATHS } from '@/features/profile/user-profile-navigatio
 
 import type { ModulePermission } from '@/shared/gatewayClient';
 import { can, type Permissions } from '@/shared/lib/permissions';
+import { settingsHash } from '@/shared/lib/settings-modal';
 
 export type HomeSection = {
   group: string;
@@ -116,7 +117,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     label: 'Настройки',
     group: 'Система',
     icon: IconSettings,
-    to: '/settings',
+    to: `/${settingsHash()}`,
   },
   {
     id: 'extensions',
@@ -132,7 +133,7 @@ const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     label: 'Обновление',
     group: 'Система',
     icon: IconCircleArrowUp,
-    to: '/settings/maintenance',
+    to: `/${settingsHash('maintenance')}`,
   },
   {
     id: 'nodes-docs',

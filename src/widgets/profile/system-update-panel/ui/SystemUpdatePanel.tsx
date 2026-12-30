@@ -1,6 +1,4 @@
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import { IconCircleArrowUp } from '@tabler/icons-react';
 
 import { useBuildVersion } from '@/features/profile/build-version-info';
 import {
@@ -10,27 +8,15 @@ import {
 
 import type { UserReadSchema } from '@/shared/gatewayClient';
 import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
-import { PageLayout } from '@/shared/ui/page-layout';
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Spinner,
-} from '@/shared/ui/primitives';
-
-import {
-  FieldHint,
-  FieldLabel,
-  FieldRow,
-  StartErrorNotice,
-  TagInput,
-  UpdateButton,
-  UpdateContent,
-  UpdateSection,
-  UpdateTitle,
-  UpdateVersion,
-} from './styles';
+  SettingButton,
+  SettingGroup,
+  SettingNote,
+  SettingRow,
+  SettingsBanner,
+  SettingsBody,
+  SettingTextField,
+} from '@/shared/ui/settings-layout';
 
 interface SystemUpdatePanelProps {
   currentUser: UserReadSchema | null;
@@ -38,7 +24,6 @@ interface SystemUpdatePanelProps {
 
 // The backend resolves this tag to the latest stable release.
 const LATEST_TAG = 'latest';
-const TAG_INPUT_ID = 'system-update-tag';
 
 export const SystemUpdatePanel = ({ currentUser }: SystemUpdatePanelProps) => {
   const { confirm } = useConfirmDialog();
@@ -69,7 +54,7 @@ export const SystemUpdatePanel = ({ currentUser }: SystemUpdatePanelProps) => {
 
   const handleStart = async () => {
     if (!targetVersion) {
-      setValidationError('Укажите tag образов.');
+      setValidationError('Укажите версию');
       return;
     }
 
@@ -114,108 +99,76 @@ export const SystemUpdatePanel = ({ currentUser }: SystemUpdatePanelProps) => {
     }
   };
 
-  const renderCurrentVersion = () => {
-    if (versionLoading && !versionInfo) {
-      return 'Определение версии…';
-    }
-
-    if (!versionInfo?.version) {
-      return 'Установленная версия неизвестна';
-    }
-
-    return (
-      <>
-        Установлена <b>{versionInfo.version}</b>
-      </>
-    );
-  };
+  const currentVersion =
+    versionLoading && !versionInfo
+      ? 'Определяем…'
+      : (versionInfo?.version ?? 'Неизвестна');
 
   return (
-    <PageLayout width='narrow' title='DVT Update' icon={IconCircleArrowUp}>
-      <UpdateContent>
-        {pausedMarker ? (
-          <Alert variant='warning'>
-            <AlertTitle>Мониторинг обновления приостановлен</AlertTitle>
-            <AlertDescription>
-              Проверка версии {pausedMarker.targetVersion} была остановлена
-              после продолжительной недоступности gateway. Обновление могло
-              продолжить выполняться в installation manager.
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 1,
-                  mt: 2,
-                }}
+    <>
+      {pausedMarker ? (
+        <SettingsBanner
+          title='Проверка обновления приостановлена'
+          actions={
+            <>
+              <SettingButton onClick={() => void handleResetPausedMarker()}>
+                Сбросить статус
+              </SettingButton>
+              <SettingButton primary onClick={resume}>
+                Продолжить проверку
+              </SettingButton>
+            </>
+          }
+        >
+          DVT долго не отвечал при переходе на {pausedMarker.targetVersion}.
+          Обновление могло продолжиться в менеджере установки.
+        </SettingsBanner>
+      ) : null}
+      <SettingsBody aria-busy={isStarting}>
+        <SettingGroup>
+          <SettingRow label='Текущая версия'>{currentVersion}</SettingRow>
+          <SettingRow
+            label='Обновить до версии'
+            description='latest — последний стабильный релиз'
+          >
+            <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ width: 220 }}>
+                <SettingTextField
+                  label='Версия или тег образов'
+                  value={tag}
+                  disabled={isFormDisabled}
+                  spellCheck={false}
+                  error={validationError ?? undefined}
+                  onChange={value => {
+                    setTag(value);
+                    setValidationError(null);
+                    clearStartError();
+                  }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && canStart) {
+                      event.preventDefault();
+                      void handleStart();
+                    }
+                  }}
+                />
+              </div>
+              <SettingButton
+                primary
+                sx={{ height: 36 }}
+                disabled={!canStart}
+                onClick={() => void handleStart()}
               >
-                <Button onClick={resume} size='sm'>
-                  Продолжить проверку
-                </Button>
-                <Button
-                  onClick={() => void handleResetPausedMarker()}
-                  size='sm'
-                  variant='outline'
-                >
-                  Сбросить локальный статус
-                </Button>
-              </Box>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <UpdateSection aria-busy={isStarting}>
-          <UpdateTitle>Версия DVT</UpdateTitle>
-          <UpdateVersion>{renderCurrentVersion()}</UpdateVersion>
-
-          <FieldLabel htmlFor={TAG_INPUT_ID}>Tag образов</FieldLabel>
-          <FieldRow>
-            <TagInput
-              id={TAG_INPUT_ID}
-              value={tag}
-              disabled={isFormDisabled}
-              error={Boolean(validationError)}
-              inputProps={{ spellCheck: false }}
-              onChange={event => {
-                setTag(event.target.value);
-                setValidationError(null);
-                clearStartError();
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && canStart) {
-                  event.preventDefault();
-                  void handleStart();
-                }
-              }}
-            />
-            <UpdateButton
-              disableRipple
-              busy={isStarting}
-              disabled={!canStart}
-              onClick={() => void handleStart()}
-            >
-              {isStarting ? (
-                <>
-                  <Spinner color='inherit' size={12} />
-                  Запуск обновления…
-                </>
-              ) : (
-                'Обновить'
-              )}
-            </UpdateButton>
-          </FieldRow>
-          <FieldHint error={Boolean(validationError)}>
-            {validationError ?? 'latest — последний стабильный релиз'}
-          </FieldHint>
-
+                {isStarting ? 'Запускаем…' : 'Обновить'}
+              </SettingButton>
+            </div>
+          </SettingRow>
           {phase === 'idle' && error ? (
-            <StartErrorNotice
-              title='Не удалось запустить обновление'
-              message={error.message}
-              onDismiss={clearStartError}
-            />
+            <SettingNote tone='error'>
+              Не удалось запустить обновление. {error.message}
+            </SettingNote>
           ) : null}
-        </UpdateSection>
-      </UpdateContent>
-    </PageLayout>
+        </SettingGroup>
+      </SettingsBody>
+    </>
   );
 };

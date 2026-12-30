@@ -15,19 +15,18 @@ export const OOM_GUARD_MODE_OPTIONS: Array<{
 }> = [
   {
     value: 'DISABLED',
-    label: 'Выключен',
-    description: 'DVT не будет останавливать задачи при нехватке памяти.',
+    label: 'Выключена',
+    description: 'DVT не останавливает задачи при нехватке памяти',
   },
   {
     value: 'HOST_PRESSURE',
     label: 'По нагрузке хоста',
-    description:
-      'При нехватке памяти на хосте останавливает задачу с наибольшим потреблением памяти.',
+    description: 'Останавливает задачу, которая занимает больше всего памяти',
   },
   {
     value: 'WORKER_THRESHOLD',
     label: 'По лимиту воркера',
-    description: 'Останавливает задачу, если воркер превысил порог памяти.',
+    description: 'Останавливает задачу, если воркер превысил порог',
   },
 ];
 
@@ -41,7 +40,7 @@ export const OOM_GUARD_THRESHOLD_TYPE_OPTIONS: Array<{
   },
   {
     value: 'ABSOLUTE_MB',
-    label: 'MB',
+    label: 'МБ',
   },
 ];
 

@@ -155,6 +155,23 @@ describe('route permissions', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['#settings/network', '%23settings%2Fnetwork'],
+    ['#pairing=private', ''],
+  ])(
+    'keeps only a settings fragment when signing in from %s',
+    async (hash, suffix) => {
+      session.isAuthenticated = false;
+      visit('/projects?view=list' + hash);
+      expect(await screen.findByText('login')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          '/sign_in?returnUrl=%2Fprojects%3Fview%3Dlist' + suffix
+        )
+      ).toBeInTheDocument();
+    }
+  );
+
   it('does not invent a default grant or return to another origin', () => {
     expect(landingPath([])).toBeNull();
     expect(landingPath(undefined)).toBeNull();

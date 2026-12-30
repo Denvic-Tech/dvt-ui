@@ -642,6 +642,9 @@ const MoreVertSvg = () => (
   </svg>
 );
 
+// One array for every render: effects depend on the list and set state.
+const NO_ITEMS: ProjectFolderItemSchema[] = [];
+
 const useProjectsItems = (
   enabled: boolean,
   folderId: string | null,
@@ -700,7 +703,7 @@ const useProjectsItems = (
   }, []);
 
   return {
-    items: data?.items ?? [],
+    items: data?.items ?? NO_ITEMS,
     total: data?.total ?? 0,
     pageCount: Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)),
     isLoading,
@@ -773,7 +776,7 @@ const useProjectSearch = (
   }, []);
 
   return {
-    items: data?.items ?? [],
+    items: data?.items ?? NO_ITEMS,
     total: data?.total ?? 0,
     pageCount: Math.max(1, Math.ceil((data?.total ?? 0) / pageSize)),
     isLoading,

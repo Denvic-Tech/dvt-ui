@@ -7,6 +7,7 @@ import { resetCurrentUserCache } from '@/entities/user';
 
 import { client } from '@/shared/gatewayClient';
 import { localReturnUrl } from '@/shared/lib/permissions';
+import { keepSettingsHash } from '@/shared/lib/settings-modal';
 
 import { AuthContext } from './AuthContext';
 
@@ -93,7 +94,7 @@ export function AuthProvider({
 
   useEffect(() => {
     const handleAuthStateChange = (event: Event) => {
-      const { pathname, search } = window.location;
+      const { pathname, search, hash } = window.location;
       const isSetupRoute =
         pathname === '/setup' || pathname.startsWith('/setup/');
 
@@ -108,7 +109,7 @@ export function AuthProvider({
       const providedReturnUrl = customEvent.detail?.returnUrl;
       const shouldShowNotification =
         customEvent.detail?.showNotification === true;
-      const fallbackReturnUrl = `${pathname}${search}`;
+      const fallbackReturnUrl = `${pathname}${search}${keepSettingsHash(hash)}`;
       const returnUrl =
         providedReturnUrl?.startsWith('/') === true
           ? providedReturnUrl
