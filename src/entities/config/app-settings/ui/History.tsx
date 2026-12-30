@@ -3,6 +3,13 @@ import { CircularProgress, styled } from '@mui/material';
 
 import type { AppSettingHistoryItemSchema } from '@/shared/gatewayClient';
 import type { SettingsSectionId } from '@/shared/lib/settings-modal';
+import {
+  calendarDay,
+  displayTime,
+  instantMs,
+  serverNow,
+  viewerZone,
+} from '@/shared/lib/time';
 import { tokens } from '@/shared/ui/clean-minimal/tokens';
 import {
   SettingButton,
@@ -33,7 +40,7 @@ interface Props {
 
 interface Entry {
   id: string;
-  time: Date;
+  time: string;
   actor: string;
   label: string;
   /** Empty when the old value must stay hidden. */
@@ -76,17 +83,13 @@ const Values = styled('div')({
   '& > span': { minWidth: 0 },
 });
 
-function dayLabel(date: Date) {
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Сегодня';
-  if (date.toDateString() === yesterday.toDateString()) return 'Вчера';
-  return date.toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    ...(date.getFullYear() !== today.getFullYear() && { year: 'numeric' }),
-  });
+function dayLabel(time: string, today: number) {
+  const ms = instantMs(time);
+  if (!Number.isFinite(ms)) return 'Пояс неизвестен';
+  const day = calendarDay(ms, viewerZone());
+  if (day === today) return 'Сегодня';
+  if (day === today - 1) return 'Вчера';
+  return displayTime(ms, { dateStyle: 'long' });
 }
 
 const RESTORE = {
@@ -128,7 +131,7 @@ export function History({ deployment: d, runtime, go }: Props) {
     const applied = op.stage === 'succeeded';
     return {
       id: op.id,
-      time: new Date(op.created_at),
+      time: op.created_at,
       actor: op.actor,
       label: single ? changes[0].label : groupLabel[group],
       from: text('from'),
@@ -158,7 +161,7 @@ export function History({ deployment: d, runtime, go }: Props) {
     return [
       {
         id: row.key + index,
-        time: new Date(row.changed_at),
+        time: row.changed_at,
         actor: row.changed_by ?? '',
         label: field.label,
         to: secret
@@ -186,10 +189,11 @@ export function History({ deployment: d, runtime, go }: Props) {
     ];
   });
   const days = new Map<string, Entry[]>();
+  const today = calendarDay(serverNow(), viewerZone());
   [...operations, ...values]
-    .sort((a, b) => b.time.getTime() - a.time.getTime())
+    .sort((a, b) => (instantMs(b.time) || 0) - (instantMs(a.time) || 0))
     .forEach(entry => {
-      const day = dayLabel(entry.time);
+      const day = dayLabel(entry.time, today);
       days.set(day, [...(days.get(day) ?? []), entry]);
     });
   const loading = (!rows && !error) || runtime.loading;
@@ -221,11 +225,8 @@ export function History({ deployment: d, runtime, go }: Props) {
                   <div style={{ minWidth: 0 }}>
                     <SettingLabel>{label}</SettingLabel>
                     <SettingDescription>
-                      {time.toLocaleTimeString('ru-RU', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      , {actor || 'Система'}
+                      {displayTime(time, { timeStyle: 'medium' })},{' '}
+                      {actor || 'Система'}
                     </SettingDescription>
                     {note && (
                       <SettingDescription style={{ color: tokens.warningText }}>

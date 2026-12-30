@@ -445,3 +445,35 @@ describe('dataFrameFilter conditions helpers', () => {
     expect(emptyGroup.type).toBe('group');
   });
 });
+
+it('preserves an opted-in date-time policy and validates its source zone', () => {
+  const spec = normalizeFilterRulesSpec({
+    version: 3,
+    datetime_policy_versions: [2],
+  });
+  const datetime_policy = {
+    version: 2,
+    mode: 'source_zone',
+    source_zone: 'Europe/Moscow',
+  } as const;
+  const state = createBuilderStateFromInput(
+    {
+      conditions: {
+        kind: 'condition',
+        left: { type: 'column', column: 'ts' },
+        operator: '==',
+        right: { type: 'literal', value: '2026-01-01T00:00:00Z' },
+        datetime_policy,
+      },
+    },
+    spec,
+    createIdFactory()
+  );
+  const { tree, errors } = buildConditionsTreeFromBuilder(state, spec);
+  expect(errors).toEqual([]);
+  expect(tree).toMatchObject({ conditions: [{ datetime_policy }] });
+  const item = state.nodes[0]!;
+  if (item.type !== 'condition') throw new Error('Expected a condition');
+  item.datetime_policy = { ...datetime_policy, source_zone: '' };
+  expect(buildConditionsTreeFromBuilder(state, spec).errors).toHaveLength(1);
+});

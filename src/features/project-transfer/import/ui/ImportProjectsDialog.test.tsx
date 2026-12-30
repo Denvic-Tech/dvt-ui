@@ -167,6 +167,56 @@ describe('ImportProjectsDialog', () => {
     expect(screen.queryByRole('heading', { name: 'Мастер-формы' })).toBeNull();
   });
 
+  it('refreshes a stale schedule forecast while retaining graph decisions and requiring activation again', async () => {
+    const forecast = (token: string) => ({
+      ...preview,
+      can_manage_schedules: true,
+      projects: preview.projects.map(p => ({
+        ...p,
+        schedule_cron: '0 9 * * *',
+        schedule_time_zone: 'Europe/Moscow',
+        schedule_next_runs: ['2027-01-02T06:00:00Z'],
+        schedule_preview_token: token,
+      })),
+    });
+    previewImport
+      .mockResolvedValueOnce(forecast('old'))
+      .mockResolvedValueOnce(forecast('new'));
+    render(
+      <ImportProjectsDialog open target={MERGE_TARGET} onClose={vi.fn()} />
+    );
+    const file = await openSettings();
+    const schedule = () => screen.getByRole('switch', { name: 'Расписание' });
+    const enable = () =>
+      screen.getByRole('switch', { name: 'Включить расписание после импорта' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Заменить' }));
+    fireEvent.click(schedule());
+    fireEvent.click(enable());
+    expect(enable()).toBeChecked();
+    fireEvent.click(screen.getByText(/Обновить прогноз/));
+    await waitFor(() => expect(schedule()).toBeEnabled());
+    expect(schedule()).not.toBeChecked();
+    fireEvent.click(schedule());
+    expect(enable()).not.toBeChecked();
+    fireEvent.click(
+      screen.getByTestId('features/project-transfer/import-submit')
+    );
+    await waitFor(() =>
+      expect(importBundle).toHaveBeenCalledWith(
+        file,
+        expect.objectContaining({
+          merge_strategy: 'replace',
+          schedule: {
+            import_schedule: true,
+            enable: false,
+            conflict: 'keep',
+            preview_tokens: { p1: 'new' },
+          },
+        })
+      )
+    );
+  });
+
   it('imports with the chosen strategy, closes and reports the result', async () => {
     const onImported = vi.fn();
     const onBeforeImport = vi.fn().mockResolvedValue(undefined);

@@ -4,6 +4,7 @@ import { Box, ButtonBase } from '@mui/material';
 import type * as React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { displayTime, isInstant, viewerZone } from '@/shared/lib/time';
 import { homeRowAppearSx } from '@/shared/ui/home-theme/motion';
 import { hc, homeEllipsisSx } from '@/shared/ui/home-theme/tokens';
 import { getRunTone } from '@/shared/ui/run-ticks/runs';
@@ -46,11 +47,18 @@ export const RecentProjectRow = ({
   time,
 }: RecentProjectRowProps) => {
   const running = getRunTone(project.last_runs?.[0]?.status) === 'run';
-  const openedAt = project.updated_at ?? project.created_at ?? null;
+  const updatedAt = project.updated_at ?? project.created_at ?? null;
   const timeSlot: RecentProjectRowTime = time ?? {
-    label: formatOpenedAt(openedAt),
-    ...(openedAt
-      ? { title: new Date(openedAt).toLocaleString('ru-RU') }
+    label:
+      updatedAt && !isInstant(updatedAt)
+        ? 'пояс неизвестен'
+        : formatOpenedAt(updatedAt),
+    ...(updatedAt
+      ? {
+          title:
+            displayTime(updatedAt) +
+            (isInstant(updatedAt) ? ' · ' + viewerZone() : ''),
+        }
       : null),
   };
 

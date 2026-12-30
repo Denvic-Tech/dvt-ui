@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
+import { can } from '@/shared/lib/permissions';
 import { useSettingsModal } from '@/shared/lib/settings-modal';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,7 +13,7 @@ const SettingsModal = lazy(() =>
 
 function AuthorizedSettings() {
   const { user } = useCurrentUser();
-  if (!user || normalizeRole(user.role) !== 'superadmin') return null;
+  if (!user || !can(user.permissions, 'system')) return null;
   return (
     <Suspense fallback={null}>
       <SettingsModal key={user.email} user={user} />

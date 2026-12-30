@@ -3,6 +3,7 @@ import { Link, Stack } from '@mui/material';
 import { IconExternalLink, IconX } from '@tabler/icons-react';
 
 import type { DeploymentConfig } from '@/shared/gatewayClient';
+import { displayTime, serverNow, viewerZone } from '@/shared/lib/time';
 import {
   SettingButton,
   SettingDialog,
@@ -22,15 +23,20 @@ import {
 import type { Deployment } from '../../model/hooks/useDeployment';
 
 function Countdown({ deadline }: { deadline: string }) {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(serverNow()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   const left = Math.ceil((Date.parse(deadline) - now) / 1000);
-  return left > 0
-    ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
-    : 'время вышло, проверяем результат';
+  return (
+    <>
+      {displayTime(deadline)} · {viewerZone()} ·{' '}
+      {left > 0
+        ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+        : 'время вышло, проверяем результат'}
+    </>
+  );
 }
 
 const mainOrigin = (config: DeploymentConfig) =>

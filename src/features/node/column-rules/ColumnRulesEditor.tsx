@@ -72,6 +72,9 @@ export function ColumnRulesEditor(props: NodeModalExtensionProps) {
   if (!operation) return <Alert severity='error'>Неизвестная операция.</Alert>;
   return (
     <RulesForm
+      calendarRules={
+        props.nodeDefinition.additional_schema?.['calendar_rules_version'] === 2
+      }
       operation={operation}
       columns={metadata?.columns ?? EMPTY_COLUMNS}
       metadataKnown={!!metadata}
@@ -85,6 +88,7 @@ export function ColumnRulesEditor(props: NodeModalExtensionProps) {
 }
 
 export function RulesForm({
+  calendarRules = false,
   operation,
   columns,
   metadataKnown,
@@ -92,6 +96,7 @@ export function RulesForm({
   onChange,
   setValidationCallback,
 }: {
+  calendarRules?: boolean;
   operation: Operation;
   columns: Column[];
   metadataKnown: boolean;
@@ -369,6 +374,7 @@ export function RulesForm({
                         }
                       />
                       <OperationFields
+                        calendarRules={calendarRules}
                         operation={operation}
                         params={rule.params}
                         columns={columns}

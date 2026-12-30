@@ -8,6 +8,8 @@ import type {
   ProjectReadSchema,
   ProjectScheduleResponse,
 } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import { homeAppearSx } from '@/shared/ui/home-theme/motion';
 import { hc, homeCardSx } from '@/shared/ui/home-theme/tokens';
 import { Skeleton } from '@/shared/ui/primitives';
@@ -51,18 +53,33 @@ const toRows = (projects: readonly HomeProject[]): PanelRow[] =>
 
 /** Next-run label for the scheduled tab instead of «last opened». */
 const getScheduleTime = (
-  schedule: ProjectScheduleResponse
+  schedule: ProjectScheduleResponse,
+  zone: string
 ): RecentProjectRowTime => {
+  const issue =
+    schedule.suspension_reason || schedule.latest_run_chain?.clock_hold_reason;
+  if (issue)
+    return {
+      label: schedule.suspension_reason ? 'приостановлено' : 'проверить время',
+      muted: true,
+      title: [schedule.cron, schedule.time_zone ?? 'UTC', issue].join(' · '),
+    };
   if (schedule.disabled) {
-    return { label: 'отключено', muted: true, title: schedule.cron };
+    return {
+      label: 'отключено',
+      muted: true,
+      title: schedule.cron + ' · ' + (schedule.time_zone ?? 'UTC'),
+    };
   }
 
   return {
-    label: schedule.next_run_time ? formatUntil(schedule.next_run_time) : '—',
+    label: schedule.next_run_time
+      ? formatUntil(schedule.next_run_time)
+      : 'нет расчёта',
     title: [
-      schedule.cron,
+      schedule.cron + ' · ' + (schedule.time_zone ?? 'UTC'),
       schedule.next_run_time
-        ? new Date(schedule.next_run_time).toLocaleString('ru-RU')
+        ? formatInstant(schedule.next_run_time, zone) + ' · ' + zone
         : null,
     ]
       .filter(Boolean)
@@ -116,22 +133,25 @@ export const RecentProjectsPanel = ({
     () => search.results.filter(isFavorite),
     [isFavorite, search.results]
   );
+  const zone = useViewerZone();
   const { scheduleByProjectId } = scheduled;
   const scheduledRows = React.useMemo<PanelRow[]>(
     () =>
       (scheduled.items ?? []).map(({ project, schedule }) => ({
         project,
-        time: getScheduleTime(schedule),
+        time: getScheduleTime(schedule, zone),
       })),
-    [scheduled.items]
+    [scheduled.items, zone]
   );
   const scheduledSearchRows = React.useMemo<PanelRow[]>(
     () =>
       search.results.flatMap(project => {
         const schedule = scheduleByProjectId.get(project.id);
-        return schedule ? [{ project, time: getScheduleTime(schedule) }] : [];
+        return schedule
+          ? [{ project, time: getScheduleTime(schedule, zone) }]
+          : [];
       }),
-    [scheduleByProjectId, search.results]
+    [scheduleByProjectId, search.results, zone]
   );
   const recentRows = React.useMemo(() => toRows(projects), [projects]);
   const searchRows = React.useMemo(
@@ -377,7 +397,7 @@ export const RecentProjectsPanel = ({
         <>
           <ColumnHeader
             hidden={filteredProjects.length === 0}
-            timeLabel={activeTab === 'scheduled' ? 'Запуск' : 'Открыт'}
+            timeLabel={activeTab === 'scheduled' ? 'Запуск' : 'Обновлён'}
           />
 
           <Box
@@ -514,7 +534,7 @@ const PanelLoadError = ({
 
 const ColumnHeader = ({
   hidden = false,
-  timeLabel = 'Открыт',
+  timeLabel = 'Обновлён',
 }: {
   hidden?: boolean;
   timeLabel?: string;

@@ -1,9 +1,11 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { IconCopy, IconTrash } from '@tabler/icons-react';
-import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 
+import { useTimeZone } from '@/entities/user/model/useTimeZone';
+
 import type { MasterFormSummarySchema } from '@/shared/gatewayClient';
+import { formatInstant } from '@/shared/lib/time';
 import {
   Badge,
   Button,
@@ -19,13 +21,16 @@ import {
 
 export function MasterFormsTable({
   forms,
+  showProjects,
   onClone,
   onDelete,
 }: {
   forms: MasterFormSummarySchema[];
+  showProjects: boolean;
   onClone: (source: MasterFormSummarySchema) => void;
   onDelete: (form: MasterFormSummarySchema['form']) => void;
 }) {
+  const { zone } = useTimeZone();
   return (
     <Table aria-label='Список мастер-форм' sx={{ minWidth: 760 }}>
       <TableHeader>
@@ -38,10 +43,14 @@ export function MasterFormsTable({
           <TableHead scope='col' align='right'>
             Строки
           </TableHead>
-          <TableHead scope='col' align='right'>
-            Проекты
+          {showProjects && (
+            <TableHead scope='col' align='right'>
+              Проекты
+            </TableHead>
+          )}
+          <TableHead scope='col'>
+            Обновлено <small>({zone})</small>
           </TableHead>
-          <TableHead scope='col'>Обновлено</TableHead>
           <TableHead scope='col' align='right'>
             Действия
           </TableHead>
@@ -118,28 +127,36 @@ export function MasterFormsTable({
               <TableCell align='right'>
                 {item.row_count.toLocaleString('ru-RU')}
               </TableCell>
-              <TableCell align='right'>
-                {item.reader_project_count ? (
-                  <Tooltip title='Где используется' describeChild>
-                    <Box
-                      component={Link}
-                      to={`${path}?tab=usage`}
-                      sx={{ color: 'primary.main', textUnderlineOffset: 3 }}
-                    >
-                      {item.reader_project_count}
-                    </Box>
-                  </Tooltip>
-                ) : (
-                  0
-                )}
-              </TableCell>
+              {showProjects && (
+                <TableCell align='right'>
+                  {item.reader_project_count ? (
+                    <Tooltip title='Где используется' describeChild>
+                      <Box
+                        component={Link}
+                        to={`${path}?tab=usage`}
+                        sx={{ color: 'primary.main', textUnderlineOffset: 3 }}
+                      >
+                        {item.reader_project_count}
+                      </Box>
+                    </Tooltip>
+                  ) : (
+                    (item.reader_project_count ?? '—')
+                  )}
+                </TableCell>
+              )}
               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                 <Typography
                   component='time'
                   dateTime={form.updated_at}
                   variant='body2'
                 >
-                  {dayjs(form.updated_at).format('DD.MM.YYYY HH:mm')}
+                  {formatInstant(form.updated_at, zone, {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </Typography>
               </TableCell>
               <TableCell>

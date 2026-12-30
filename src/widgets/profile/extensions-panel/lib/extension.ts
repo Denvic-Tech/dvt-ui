@@ -3,6 +3,7 @@ import type {
   ExtensionReadSchema,
 } from '@/shared/gatewayClient';
 import { type ApiErrorPayload, isApiError } from '@/shared/lib/errors';
+import { displayTime } from '@/shared/lib/time';
 
 export type ExtensionsTab = 'installed' | 'available';
 
@@ -112,36 +113,19 @@ export const getReleaseNote = (
   return release.operation === 'reinstall' ? 'Установлено' : null;
 };
 
-const MONTHS = [
-  'янв.',
-  'февр.',
-  'мар.',
-  'апр.',
-  'мая',
-  'июн.',
-  'июл.',
-  'авг.',
-  'сент.',
-  'окт.',
-  'нояб.',
-  'дек.',
-];
-
 // «15 сент. 2026, 12:15».
 export const formatInstalledAt = (value?: string | null) => {
   if (!value) {
     return '—';
   }
 
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}, ${hours}:${minutes}`;
+  return displayTime(value, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 };
 
 export const buildErrorPayload = (

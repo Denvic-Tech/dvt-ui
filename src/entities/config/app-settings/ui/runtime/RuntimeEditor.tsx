@@ -7,11 +7,14 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 
+import { useTimeZone } from '@/entities/user/model/useTimeZone';
+
 import { tokens } from '@/shared/ui/clean-minimal/tokens';
 import { HeaderCopyChip } from '@/shared/ui/header-copy-chip';
 import {
   CaptionedField,
   SettingControl,
+  SettingDescription,
   SettingGroup,
   SettingIconButton,
   SettingInput,
@@ -24,6 +27,8 @@ import {
   SettingTextField,
   spotlight,
 } from '@/shared/ui/settings-layout';
+import { TimeZoneSelect } from '@/shared/ui/time-zone-select';
+import { zoneSources } from '@/shared/ui/time-zone-select/sources';
 
 import { normalizeOomGuardSettingsFormValue } from '../../model/adapters';
 import type { RuntimeDrafts } from '../../model/hooks/useRuntimeDrafts';
@@ -62,6 +67,13 @@ const groups: {
   description?: string;
   has: (field: RuntimeField) => boolean;
 }[] = [
+  {
+    section: 'general',
+    title: 'Время и расписания',
+    has: field =>
+      field.key === 'runtime.time_zone' ||
+      field.key === 'runtime.zoned_schedules_enabled',
+  },
   {
     section: 'general',
     title: 'Обработка данных',
@@ -184,6 +196,21 @@ function PasswordField({
   );
 }
 
+function SiteTimeZone(props: React.ComponentProps<typeof TimeZoneSelect>) {
+  const { instanceSource } = useTimeZone();
+  return (
+    <>
+      <TimeZoneSelect {...props} />
+      {instanceSource && (
+        <SettingDescription>
+          Источник текущей настройки ·{' '}
+          {zoneSources[instanceSource] ?? instanceSource}
+        </SettingDescription>
+      )}
+    </>
+  );
+}
+
 function FieldControl({
   model,
   field,
@@ -212,6 +239,17 @@ function FieldControl({
       />
     );
   if (secret) return <PasswordField model={model} field={field} />;
+  if (key === 'runtime.time_zone')
+    return (
+      <SettingControl {...undo}>
+        <SiteTimeZone
+          value={String(value ?? 'UTC')}
+          onChange={change}
+          disabled={disabled}
+          error={error}
+        />
+      </SettingControl>
+    );
   if (kind === 'boolean')
     return (
       <SettingSwitch
@@ -355,7 +393,14 @@ function FieldRow({
       </WideRow>
     );
   const width =
-    kind === 'boolean' ? {} : { width: field.namespace === 'dcc' ? 320 : 220 };
+    kind === 'boolean'
+      ? {}
+      : {
+          width:
+            field.namespace === 'dcc' || key === 'runtime.time_zone'
+              ? 320
+              : 220,
+        };
   return (
     <SettingRow
       field={key}

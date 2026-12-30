@@ -12,6 +12,7 @@ import {
 } from '@/shared/gatewayClient';
 import { isApiError } from '@/shared/lib/errors';
 import { useDelayedLoading } from '@/shared/lib/hooks/useDelayedLoading';
+import { instantMs } from '@/shared/lib/time';
 import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { PageLayout } from '@/shared/ui/page-layout';
 import {
@@ -57,7 +58,7 @@ const emptyForm: OrganizationFormState = {
 };
 
 const getCreatedTime = (organization: OrganizationReadSchema) =>
-  organization.created_at ? new Date(organization.created_at).getTime() : 0;
+  organization.created_at ? instantMs(organization.created_at) || 0 : 0;
 
 const resolveErrorMessage = (error: unknown, fallback: string): string => {
   if (isApiError(error)) {

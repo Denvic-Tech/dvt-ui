@@ -29,6 +29,7 @@ function versionLabel(version: MasterFormVersionReadSchema) {
 export const MasterFormDataTab: React.FC<MasterFormDataTabProps> = ({
   details,
   readOnly = false,
+  showProjects = false,
   onDirtyChange,
   selectedVersionNumber,
   onSelectVersionNumber,
@@ -142,6 +143,7 @@ export const MasterFormDataTab: React.FC<MasterFormDataTabProps> = ({
         <DataGrid
           key={`${formId}:${snapshot.version.id}`}
           readOnly={readOnly}
+          showProjects={showProjects}
           onDirtyChange={onDirtyChange}
           snapshot={snapshot}
           draft={draft}

@@ -4,6 +4,8 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useGetFailingProjectsQuery } from '@/entities/home-widget';
 
 import type { FailingProjectsWidgetSchema } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import { hc, homeEllipsisSx } from '@/shared/ui/home-theme/tokens';
 import { StatusDot } from '@/shared/ui/run-ticks/StatusDot';
 
@@ -33,6 +35,7 @@ const FailingProjectsView = ({
 }: {
   data: FailingProjectsWidgetSchema;
 }) => {
+  const zone = useViewerZone();
   if (!data.items.length) {
     return <Box sx={widgetEmptySx}>За 7 дней проектов с ошибками нет</Box>;
   }
@@ -79,7 +82,7 @@ const FailingProjectsView = ({
             </Box>
           </Box>
           <Box
-            title={new Date(item.last_error_at).toLocaleString('ru-RU')}
+            title={formatInstant(item.last_error_at, zone) + ' · ' + zone}
             sx={{ fontSize: 11.5, color: hc.ink3, whiteSpace: 'nowrap' }}
           >
             {formatOpenedAt(item.last_error_at)}

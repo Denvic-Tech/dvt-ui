@@ -1,8 +1,9 @@
 import { Box, Skeleton } from '@mui/material';
 import { IconBuilding } from '@tabler/icons-react';
-import dayjs from 'dayjs';
 
 import type { OrganizationReadSchema } from '@/shared/gatewayClient';
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
+import { formatInstant } from '@/shared/lib/time';
 import {
   TokenListGridRow,
   TokenListRowCell,
@@ -31,9 +32,15 @@ export const shortenInn = (inn: string) =>
     ? `${inn.slice(0, INN_EDGE)}…${inn.slice(-INN_EDGE)}`
     : inn;
 
-const formatDateTime = (value?: string | null) =>
-  value && dayjs(value).isValid()
-    ? dayjs(value).format('DD.MM.YYYY, HH:mm')
+const formatDateTime = (zone: string, value?: string | null) =>
+  value
+    ? formatInstant(value, zone, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : '—';
 
 type OrganizationRowProps = {
@@ -49,6 +56,7 @@ export const OrganizationRow = ({
   onEdit,
   onToggleActive,
 }: OrganizationRowProps) => {
+  const zone = useViewerZone();
   const isActive = organization.is_active ?? true;
   const inn = organization.inn?.trim() ?? '';
   const description = organization.description?.trim() ?? '';
@@ -86,9 +94,9 @@ export const OrganizationRow = ({
       </OrganizationStatus>
 
       <OrganizationDate
-        title={`Изменена: ${formatDateTime(organization.updated_at)}`}
+        title={`Изменена: ${formatDateTime(zone, organization.updated_at)}`}
       >
-        {formatDateTime(organization.created_at)}
+        {formatDateTime(zone, organization.created_at)}
       </OrganizationDate>
 
       <TokenListRowMenu

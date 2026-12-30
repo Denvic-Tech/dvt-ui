@@ -2,8 +2,9 @@ import dayjs, { type Dayjs } from 'dayjs';
 
 import { pluralizeRu } from '@/shared/lib/string/pluralizeRu';
 
+import { calendarDay, displayTime, serverNow, viewerZone } from '../time';
+
 const EXPIRING_SOON_DAYS = 14;
-const HOURS_IN_DAY = 24;
 
 export type TokenExpiryTone = 'normal' | 'soon' | 'expired';
 
@@ -14,7 +15,7 @@ export type TokenExpiry = {
 
 export const getTokenExpiry = (
   expiresAt: number | null | undefined,
-  now: Dayjs = dayjs()
+  now: Dayjs = dayjs(serverNow())
 ): TokenExpiry => {
   if (!expiresAt) {
     return { tone: 'normal', label: 'Бессрочный' };
@@ -25,7 +26,11 @@ export const getTokenExpiry = (
     return { tone: 'expired', label: 'Истёк' };
   }
 
-  const daysLeft = Math.ceil(expiration.diff(now, 'hour', true) / HOURS_IN_DAY);
+  const daysLeft = Math.max(
+    1,
+    calendarDay(expiration.valueOf(), viewerZone()) -
+      calendarDay(now.valueOf(), viewerZone())
+  );
   if (daysLeft <= EXPIRING_SOON_DAYS) {
     return {
       tone: 'soon',
@@ -35,6 +40,6 @@ export const getTokenExpiry = (
 
   return {
     tone: 'normal',
-    label: `Истекает ${expiration.format('DD.MM.YYYY')}`,
+    label: `Истекает ${displayTime(expiration.valueOf(), { day: '2-digit', month: '2-digit', year: 'numeric' })}`,
   };
 };

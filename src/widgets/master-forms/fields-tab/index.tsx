@@ -11,7 +11,11 @@ import {
   useSaveMasterFormSchemaMutation,
 } from '@/entities/master-form';
 
-import type { MasterFormVersionReadSchema } from '@/shared/gatewayClient';
+import {
+  client,
+  type MasterFormSchemaPreviewResponse,
+  type MasterFormVersionReadSchema,
+} from '@/shared/gatewayClient';
 import { Alert, Badge, Button, Input } from '@/shared/ui/primitives';
 
 import type { MasterFormFieldsTabProps } from '../types';
@@ -48,6 +52,9 @@ function FieldsEditor({
   const statusId = useId();
   const [edit, setEdit] = useState<SchemaEdit | null>(null);
   const [tag, setTag] = useState('');
+  const [preview, setPreview] =
+    useState<MasterFormSchemaPreviewResponse | null>(null);
+  const [checking, setChecking] = useState(false);
   const [saveError, setSaveError] = useState<SchemaSaveError | null>(null);
   const [saved, setSaved] = useState<{
     previousRevision: string;
@@ -86,8 +93,19 @@ function FieldsEditor({
     [activeSchema, prepared]
   );
   const stale = edit !== null && edit.revision !== revision;
+  const changedClock = useMemo(() => {
+    const instants = (schema?: MasterFormSchemaSnapshot | null) =>
+      schema?.fields
+        .filter(field => field.type_params.time_semantics === 'instant_v1')
+        .map(field => field.field_id)
+        .sort();
+    return (
+      JSON.stringify(instants(activeSchema)) !==
+      JSON.stringify(instants(prepared?.schema))
+    );
+  }, [activeSchema, prepared]);
   const editingDisabled = Boolean(
-    readOnly || migrating || pending || stale || isSaving
+    readOnly || migrating || pending || stale || isSaving || checking
   );
   const newVersion = diff?.kind === 'new_version';
   const showVersionInfo =
@@ -105,6 +123,7 @@ function FieldsEditor({
 
   function resetDraft() {
     setEdit(null);
+    setPreview(null);
     setTag('');
     setSaveError(null);
   }
@@ -114,6 +133,33 @@ function FieldsEditor({
     if (!canSave || !prepared || !diff) return;
     setSaveError(null);
 
+    if (changedClock && !preview) {
+      setChecking(true);
+      try {
+        const response = await client.masterForms
+          .formId(details.form.id)
+          .schema.preview.post(
+            {
+              body: {
+                schema_snapshot: toSchemaSnapshot(prepared.schema),
+                expected_version: active?.version_number ?? null,
+                expected_schema_rev: active?.schema_rev ?? null,
+              },
+            },
+            { silent: true }
+          );
+        setPreview(response.data);
+      } catch {
+        setSaveError({
+          message:
+            'Не удалось проверить строки. Обновите данные и повторите проверку.',
+        });
+      } finally {
+        setChecking(false);
+      }
+      return;
+    }
+
     try {
       const outcome = await saveSchema({
         formId: details.form.id,
@@ -121,6 +167,13 @@ function FieldsEditor({
           schema_snapshot: toSchemaSnapshot(prepared.schema),
           version_tag: newVersion ? tag.trim() || null : null,
           expected_schema_rev: active?.schema_rev ?? null,
+          ...(changedClock && preview
+            ? {
+                expected_version: preview.version_number,
+                expected_schema_rev: preview.schema_rev,
+                expected_data_rev: preview.data_rev,
+              }
+            : {}),
         },
       }).unwrap();
 
@@ -147,6 +200,7 @@ function FieldsEditor({
         });
       }
     } catch (error) {
+      setPreview(null);
       setSaveError(describeSchemaSaveError(error, diff.kind === 'in_place'));
     }
   }
@@ -269,11 +323,42 @@ function FieldsEditor({
           onChange={next => {
             if (editingDisabled) return;
             setSaveError(null);
+            setPreview(null);
             setEdit({ revision, draft: next });
           }}
         />
       )}
 
+      {changedClock && !stale && (
+        <Alert variant={preview?.invalid_row_count ? 'warning' : 'info'}>
+          {preview ? (
+            <Stack spacing={0.5}>
+              <Typography variant='body2'>
+                Проверено строк · {preview.row_count}. С ошибками ·{' '}
+                {preview.invalid_row_count}. Совпадающие ключи ·{' '}
+                {preview.duplicate_row_count}.
+              </Typography>
+              {preview.issues.slice(0, 3).map((issue, i) => (
+                <Typography variant='caption' key={i}>
+                  Строка {issue.row_index + 1} · {issue.field_name} ·{' '}
+                  {issue.code === 'DUPLICATE_UNIQUE_KEY'
+                    ? 'Совпадает ключ после преобразования'
+                    : issue.code === 'INVALID_INSTANT'
+                      ? 'Требуется Z или смещение'
+                      : issue.message}
+                </Typography>
+              ))}
+              <Typography variant='body2'>
+                {preview.invalid_row_count
+                  ? 'Будет создан черновик. Исправьте строки до публикации.'
+                  : 'После подтверждения будет опубликована новая версия.'}
+              </Typography>
+            </Stack>
+          ) : (
+            'Изменится формат времени. Перед сохранением проверьте значения и уникальные ключи. Для времени без пояса смещение нужно указать вручную.'
+          )}
+        </Alert>
+      )}
       {saveError && (
         <Alert variant='destructive'>
           {saveError.message}
@@ -307,7 +392,13 @@ function FieldsEditor({
           aria-describedby={showVersionInfo ? statusId : undefined}
           disabled={!canSave}
         >
-          {isSaving ? 'Сохранение…' : 'Сохранить схему'}
+          {checking
+            ? 'Проверка…'
+            : changedClock && !preview
+              ? 'Проверить строки и ключи'
+              : isSaving
+                ? 'Сохранение…'
+                : 'Сохранить схему'}
         </Button>
       </Stack>
     </Stack>

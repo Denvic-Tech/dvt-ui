@@ -1,41 +1,31 @@
 import { Box, Skeleton } from '@mui/material';
 
+import { useTimeZone } from '@/entities/user/model/useTimeZone';
+
 import type { ProjectScheduleResponse } from '@/shared/gatewayClient';
+import { formatInstant } from '@/shared/lib/time';
 import { RunTicks } from '@/shared/ui/run-ticks/RunTicks';
 import { TokenListRowMenu } from '@/shared/ui/token-list';
 
 import * as S from './styles';
 
-const formatNextRun = (value?: string | null) => {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  const dateText = new Intl.DateTimeFormat('ru-RU', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
-    .format(date)
-    .replace(/\.$/, '');
-  const timeText = new Intl.DateTimeFormat('ru-RU', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-
-  return `${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} ${timeText}`;
-};
+const formatNextRun = (zone: string, value?: string | null) =>
+  value
+    ? formatInstant(value, zone, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZoneName: 'shortOffset',
+      })
+    : null;
 
 type ScheduleRowProps = {
   schedule: ProjectScheduleResponse;
   name: string;
   isPending: boolean;
   onToggle: () => void;
+  onSuspend?: (() => void) | undefined;
   onEdit: () => void;
   onDelete: () => void;
 };
@@ -45,11 +35,37 @@ export const ScheduleRow = ({
   name,
   isPending,
   onToggle,
+  onSuspend,
   onEdit,
   onDelete,
 }: ScheduleRowProps) => {
   const enabled = !schedule.disabled;
-  const nextRun = formatNextRun(schedule.next_run_time);
+  const { zone } = useTimeZone();
+  const nextRun = formatNextRun(zone, schedule.next_run_time);
+  const ruleZone = schedule.time_zone ?? 'UTC';
+  const occurrence = schedule.latest_occurrence;
+  const detail = [
+    nextRun &&
+      zone +
+        ' · ' +
+        nextRun +
+        ' · ' +
+        formatInstant(schedule.next_run_time, 'UTC') +
+        ' UTC',
+    schedule.suspension_reason,
+    schedule.latest_run_chain?.clock_hold_reason,
+    occurrence &&
+      [
+        occurrence.id,
+        occurrence.disposition,
+        'План: ' + formatInstant(occurrence.planned_at, zone),
+        'Обработка: ' + formatInstant(occurrence.observed_at, zone),
+      ].join(' · '),
+    schedule.latest_run_chain?.next_retry_at &&
+      'Повтор: ' + formatInstant(schedule.latest_run_chain.next_retry_at, zone),
+  ]
+    .filter(Boolean)
+    .join('\n');
   const hasRuns = (schedule.recent_runs?.length ?? 0) > 0;
 
   return (
@@ -70,10 +86,20 @@ export const ScheduleRow = ({
         </S.ScheduleName>
       </S.ScheduleNameCell>
 
-      <S.ScheduleCron title={schedule.cron}>{schedule.cron}</S.ScheduleCron>
+      <S.ScheduleCron title={schedule.cron + ' ' + ruleZone}>
+        {schedule.cron}
+        <br />
+        {ruleZone}
+      </S.ScheduleCron>
 
-      <S.ScheduleNextRun muted={!enabled || !nextRun}>
-        {enabled ? (nextRun ?? 'Не рассчитано') : 'Отключено'}
+      <S.ScheduleNextRun title={detail} muted={!enabled || !nextRun}>
+        {schedule.suspension_reason
+          ? 'Приостановлено'
+          : schedule.latest_run_chain?.clock_hold_reason
+            ? 'Проверить время'
+            : enabled
+              ? (nextRun ?? 'Не рассчитано')
+              : 'Отключено'}
       </S.ScheduleNextRun>
 
       <S.ScheduleHistory>
@@ -88,6 +114,16 @@ export const ScheduleRow = ({
         label={`Действия с расписанием ${name}`}
         actions={[
           { label: 'Изменить', onSelect: onEdit },
+          ...(onSuspend
+            ? [
+                {
+                  label: schedule.suspension_reason
+                    ? 'Возобновить запуски'
+                    : 'Приостановить запуски',
+                  onSelect: onSuspend,
+                },
+              ]
+            : []),
           { label: 'Удалить', onSelect: onDelete, danger: true },
         ]}
       />

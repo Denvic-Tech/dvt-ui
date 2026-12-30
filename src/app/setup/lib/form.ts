@@ -16,6 +16,8 @@ export interface SetupFieldDescriptor {
   scalarKind: SetupFieldScalarKind;
   inputKind: SetupFieldInputKind;
   value?: unknown;
+  timeZoneOptions?: string[] | undefined;
+  timeZoneSource?: string | undefined;
 }
 
 export type SetupFormValue = string | number | boolean;
@@ -89,6 +91,8 @@ export const getSetupFieldDescriptors = ({
     scalarKind: resolveScalarKind(field.type),
     inputKind: resolveInputKind(field.type),
     value: field.value,
+    timeZoneOptions: field.time_zone_options ?? undefined,
+    timeZoneSource: field.time_zone_source ?? undefined,
   }));
 
 export const createSetupFormValues = ({
@@ -99,7 +103,10 @@ export const createSetupFormValues = ({
   fields: SetupFieldDescriptor[];
 }): SetupFormValues =>
   fields.reduce<SetupFormValues>((acc, field) => {
-    acc[field.key] = normalizeFieldValue(values?.[field.key] ?? field.value, field);
+    acc[field.key] = normalizeFieldValue(
+      values?.[field.key] ?? field.value,
+      field
+    );
     return acc;
   }, {});
 
@@ -128,7 +135,11 @@ export const validateSetupFormValues = ({
       return acc;
     }
 
-    if (field.scalarKind === 'string' && field.required && isBlankString(value)) {
+    if (
+      field.scalarKind === 'string' &&
+      field.required &&
+      isBlankString(value)
+    ) {
       acc[field.key] = `${field.label} is required.`;
     }
 

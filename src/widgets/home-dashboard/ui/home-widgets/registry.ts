@@ -5,16 +5,13 @@ import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
 
 import { PROFILE_SECTION_PATHS } from '@/features/profile/user-profile-navigation';
 
-import type { HomeRole } from '../config/sections';
+import { can, type Permissions } from '@/shared/lib/permissions';
 
 import { FailingProjectsWidget } from './FailingProjectsWidget';
 import { Runs24hWidget } from './Runs24hWidget';
 import { ScheduledRunsWidget } from './ScheduledRunsWidget';
 import { ServicesWidget } from './ServicesWidget';
 import type { HomeWidgetDefinition } from './types';
-
-const ADMINS: readonly HomeRole[] = ['admin', 'superadmin'];
-const SUPERADMINS: readonly HomeRole[] = ['superadmin'];
 
 /**
  * All home widgets. Declaration order is the default order; with the default
@@ -27,12 +24,13 @@ export const HOME_WIDGETS: readonly HomeWidgetDefinition[] = [
     description: 'Ближайшие запуски и статус последнего',
     icon: CalendarMonthOutlinedIcon,
     size: { w: 1, h: 2 },
-    roles: ADMINS,
+    permission: 'schedules',
     to: PROFILE_SECTION_PATHS.schedule,
     Body: ScheduledRunsWidget,
   },
   {
     id: 'failing-projects',
+    permission: 'projects',
     title: 'Проблемные проекты',
     description: 'Проекты с ошибками запусков за 7 дней',
     icon: ErrorOutlineRoundedIcon,
@@ -42,6 +40,7 @@ export const HOME_WIDGETS: readonly HomeWidgetDefinition[] = [
   },
   {
     id: 'runs-24h',
+    permission: 'projects',
     title: 'Запуски за 24 ч',
     description: 'Пульс всех пайплайнов по часам',
     icon: InsightsRoundedIcon,
@@ -54,18 +53,16 @@ export const HOME_WIDGETS: readonly HomeWidgetDefinition[] = [
     description: 'Состояние runtime-сервисов и воркеров',
     icon: DnsOutlinedIcon,
     size: { w: 1, h: 1 },
-    roles: SUPERADMINS,
+    permission: 'system',
     to: PROFILE_SECTION_PATHS.services,
     Body: ServicesWidget,
   },
 ];
 
 export const getAvailableHomeWidgets = (
-  role: HomeRole | null
+  permissions: Permissions
 ): HomeWidgetDefinition[] =>
-  HOME_WIDGETS.filter(
-    widget => !widget.roles || (role != null && widget.roles.includes(role))
-  );
+  HOME_WIDGETS.filter(widget => can(permissions, widget.permission));
 
 /**
  * Saved order filtered to widgets the user can see; without a saved choice

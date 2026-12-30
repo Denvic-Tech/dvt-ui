@@ -58,7 +58,11 @@ export function classifySchemaChange(
     if (previous.name !== next.name) {
       summary.renamed.push({ from: previous.name, to: next.name });
     }
-    if (previous.kind !== next.kind || narrowed)
+    if (
+      previous.kind !== next.kind ||
+      narrowed ||
+      previous.type_params.time_semantics !== next.type_params.time_semantics
+    )
       summary.typeChanged.push(next.name);
     if (previous.nullable !== next.nullable)
       summary.nullabilityChanged.push(next.name);

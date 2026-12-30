@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     email: 'superadmin@example.com',
     organization_id: 'org-1',
     role: 'superadmin',
+    permissions: ['system'],
   },
 }));
 
@@ -80,6 +81,7 @@ describe('SystemUpdateOverlayHost authentication recovery', () => {
       email: 'superadmin@example.com',
       organization_id: 'org-1',
       role: 'superadmin',
+      permissions: ['system'],
     };
     mocks.state = makeState('running');
   });

@@ -6,14 +6,20 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
-import { IconButton, InputAdornment, TextField, Typography } from '@mui/material';
 import { ActionIcon, CheckIcon, MantineProvider, Popover } from '@mantine/core';
 import { DatePicker, TimePicker } from '@mantine/dates';
 import { useClickOutside } from '@mantine/hooks';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import {
+  IconButton,
+  InputAdornment,
+  TextField,
+  Typography,
+} from '@mui/material';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import utc from 'dayjs/plugin/utc';
+
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 
@@ -212,25 +218,10 @@ export const MantineUtcDateTimePicker: React.FC<
 
   const closeDropdown = useCallback(() => {
     setOpened(false);
-    if (!slotsHaveAnyDigit(inputSlots)) {
-      commitValue(null);
-      return;
-    }
-
-    const completeDigits = slotsToCompleteDigits(inputSlots);
-    if (!completeDigits) {
-      restoreLastValidValue();
-      return;
-    }
-
-    const parsed = parseDisplayDigits(completeDigits);
-    if (parsed) {
-      commitValue(parsed);
-      return;
-    }
-
+    // Valid edits are committed immediately. Re-parsing the display on blur
+    // would replace an untouched expression, offset or fractional timestamp.
     restoreLastValidValue();
-  }, [commitValue, inputSlots, restoreLastValidValue]);
+  }, [restoreLastValidValue]);
 
   useClickOutside(closeDropdown, undefined, [
     rootRef.current,
@@ -479,7 +470,7 @@ export const MantineUtcDateTimePicker: React.FC<
                 color: '#9ca3af',
               }}
             >
-              {`Формат: ${DISPLAY_MASK}`}
+              {`UTC · Формат: ${DISPLAY_MASK}`}
             </Typography>
             <TextField
               inputRef={inputRef}

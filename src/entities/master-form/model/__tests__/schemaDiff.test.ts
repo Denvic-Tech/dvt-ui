@@ -187,3 +187,16 @@ describe('classifySchemaChange', () => {
     });
   });
 });
+
+it('versions the transition between plain timestamps and explicit instants in either direction', () => {
+  const legacy = schema([{ ...label, kind: 'DATETIME' }]);
+  const instants = schema([
+    {
+      ...label,
+      kind: 'DATETIME',
+      type_params: { time_semantics: 'instant_v1' },
+    },
+  ]);
+  expect(classifySchemaChange(legacy, instants).kind).toBe('new_version');
+  expect(classifySchemaChange(instants, legacy).kind).toBe('new_version');
+});

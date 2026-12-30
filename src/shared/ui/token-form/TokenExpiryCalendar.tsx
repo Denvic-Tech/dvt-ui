@@ -3,13 +3,16 @@ import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { Box, IconButton } from '@mui/material';
 import dayjs, { type Dayjs } from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 
+import { calendarDay, serverNow, viewerZone } from '@/shared/lib/time';
 import {
   EXPIRY_PRESETS,
   type TokenExpiryMode,
   type TokenExpiryValue,
 } from '@/shared/lib/token/tokenExpiryForm';
 
+dayjs.extend(utc);
 const WEEK_DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 const formatMonth = (month: Dayjs): string => {
@@ -38,7 +41,8 @@ export const TokenExpiryCalendar = <T extends TokenExpiryValue>({
   onChange,
   onClose,
 }: TokenExpiryCalendarProps<T>) => {
-  const today = dayjs();
+  const [zone] = React.useState(() => form.expiryZone ?? viewerZone());
+  const today = dayjs.utc(calendarDay(serverNow(), zone) * 86400000);
   const selectedDate = form.expiryMode === 'date' ? form.expiryDate : null;
   const [month, setMonth] = React.useState(() =>
     (selectedDate ?? today).startOf('month')
@@ -52,7 +56,13 @@ export const TokenExpiryCalendar = <T extends TokenExpiryValue>({
     expiryMode: TokenExpiryMode,
     expiryDate: Dayjs | null = form.expiryDate
   ) => {
-    onChange({ ...form, expiryMode, expiryDate });
+    onChange({
+      ...form,
+      expiryMode,
+      expiryDate,
+      expiryZone: zone,
+      chosenAt: serverNow(),
+    });
     onClose();
   };
 
@@ -163,9 +173,9 @@ export const TokenExpiryCalendar = <T extends TokenExpiryValue>({
               component='button'
               type='button'
               aria-pressed={selected}
-              disabled={!day.isAfter(today, 'day')}
+              disabled={day.isBefore(today, 'day')}
               // The token works until the end of the chosen day.
-              onClick={() => pick('date', day.endOf('day'))}
+              onClick={() => pick('date', day)}
               sx={{
                 height: 32,
                 p: 0,

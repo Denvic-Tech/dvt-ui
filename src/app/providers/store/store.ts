@@ -16,12 +16,15 @@ import {
   alertsPersistTransform,
   initGatewayAlertHandler,
 } from '@/app/notifications';
-import { websocketMiddleware } from '@/app/realtime/websocket';
+import { disconnect, websocketMiddleware } from '@/app/realtime/websocket';
 
 import { syncGraphMiddleware } from '@/features/project-editor/sync-graph';
 
 import { dataCatalogApi } from '@/entities/data/data-catalog';
-import { dbCatalogApi } from '@/entities/data/db-connection';
+import {
+  dbCatalogApi,
+  resetConnectionSession,
+} from '@/entities/data/db-connection';
 import { lineageApi } from '@/entities/data/lineage';
 import { homeWidgetsApi } from '@/entities/home-widget';
 import { masterFormsApi } from '@/entities/master-form';
@@ -91,3 +94,18 @@ export const persistor = persistStore(store);
 
 initGatewayAlertHandler(store.dispatch);
 initGatewaySystemUpdatingHandler(store.dispatch);
+
+export function clearSessionState() {
+  store.dispatch(resetConnectionSession());
+  store.dispatch(disconnect(undefined));
+  for (const api of [
+    dbCatalogApi,
+    dataCatalogApi,
+    lineageApi,
+    homeWidgetsApi,
+    masterFormsApi,
+  ]) {
+    store.dispatch(api.util.resetApiState());
+  }
+  store.dispatch({ type: 'session/changed' });
+}

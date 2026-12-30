@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SettingsPage from '..';
+
+const user = vi.hoisted(() => ({ permissions: ['system', 'home'] }));
+vi.mock('@/entities/user', () => ({ useCurrentUser: () => ({ user }) }));
 
 function Home() {
   const { pathname, hash } = useLocation();
@@ -10,6 +13,10 @@ function Home() {
 }
 
 describe('Ссылки на прежнюю страницу настроек', () => {
+  beforeEach(() => {
+    user.permissions = ['system', 'home'];
+  });
+
   it.each([
     ['/settings', '/#settings/general'],
     ['/settings/network', '/#settings/network'],
@@ -33,4 +40,25 @@ describe('Ссылки на прежнюю страницу настроек', (
     );
     expect(screen.getByText(to)).toBeInTheDocument();
   });
+  it.each([
+    [['system', 'projects'], '/projects'],
+    [['system'], '/settings'],
+  ] as const)(
+    'открывает старую ссылку без доступа к главной с %j',
+    (permissions, target) => {
+      user.permissions = [...permissions];
+      render(
+        <MemoryRouter initialEntries={['/settings/network']}>
+          <Home />
+          <Routes>
+            <Route path='/settings/*' element={<SettingsPage />} />
+            <Route path='/projects' element={null} />
+          </Routes>
+        </MemoryRouter>
+      );
+      expect(
+        screen.getByText(target + '#settings/network')
+      ).toBeInTheDocument();
+    }
+  );
 });

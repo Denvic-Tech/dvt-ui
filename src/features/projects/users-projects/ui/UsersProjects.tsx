@@ -48,6 +48,7 @@ import type {
   TaskExecutionStatus,
 } from '@/shared/gatewayClient';
 import { isApiError } from '@/shared/lib/errors';
+import { displayTime, instantMs, serverNow } from '@/shared/lib/time';
 import { useConfirmDialog } from '@/shared/ui/confirm-dialog';
 
 import { OrganizationSwitcherBar } from './OrganizationSwitcherBar';
@@ -209,7 +210,7 @@ const formatProjectDate = (value: string | null | undefined): string => {
     return '-';
   }
 
-  return new Date(value).toLocaleDateString('ru-RU', {
+  return displayTime(value, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -226,7 +227,8 @@ const formatProjectDateTooltip = (value: string | null | undefined): string => {
     return 'Дата недоступна';
   }
 
-  return new Date(value).toLocaleString('ru-RU', {
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -294,7 +296,7 @@ const toTimestamp = (value: string | null | undefined): number => {
   if (!value) {
     return Number.NEGATIVE_INFINITY;
   }
-  const timestamp = new Date(value).getTime();
+  const timestamp = instantMs(value);
   return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp;
 };
 
@@ -363,18 +365,13 @@ const formatDuration = (
     return null;
   }
 
-  const startMs = new Date(start).getTime();
+  const startMs = instantMs(start);
   if (Number.isNaN(startMs)) {
     return null;
   }
 
-  const endMs =
-    end == null
-      ? fallbackEndMs
-      : Number.isNaN(new Date(end).getTime())
-        ? null
-        : new Date(end).getTime();
-  if (endMs == null) {
+  const endMs = end == null ? fallbackEndMs : instantMs(end);
+  if (endMs == null || !Number.isFinite(endMs)) {
     return null;
   }
 
@@ -384,7 +381,7 @@ const formatDuration = (
   }
 
   if (durationMs < 1000) {
-    return `${durationMs}мс`;
+    return `${Math.floor(durationMs)}мс`;
   }
 
   if (durationMs < 60000) {
@@ -407,15 +404,14 @@ const formatRunDateTime = (value: string | null | undefined): string => {
     return value;
   }
 
-  return date
-    .toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
-    .replace(',', '');
+  return displayTime(value, {
+    timeZoneName: 'shortOffset',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).replace(',', '');
 };
 
 const getErrorStatus = (error: unknown): number | undefined => {
@@ -943,9 +939,9 @@ const RunDetailsDialog: React.FC<{
           {group.runs.map(run => {
             const runStatus = normalizeRunStatus(run.status);
             const duration = formatDuration(
-              run.started_at ?? run.queued_at,
+              run.started_at,
               run.finished_at,
-              openedAtMs ?? undefined
+              runStatus === 'RUNNING' ? (openedAtMs ?? undefined) : undefined
             );
 
             return (
@@ -1009,7 +1005,9 @@ const RunDetailsDialog: React.FC<{
                   }}
                 >
                   <Box>
-                    <Box sx={{ color: '#9ca3af', mb: 0.25 }}>Started:</Box>
+                    <Box sx={{ color: '#9ca3af', mb: 0.25 }}>
+                      {run.started_at ? 'Started:' : 'Queued:'}
+                    </Box>
                     <Box sx={{ color: '#111827', fontWeight: 500 }}>
                       {formatRunDateTime(run.started_at ?? run.queued_at)}
                     </Box>
@@ -2024,7 +2022,7 @@ export const UsersProjects: React.FC = () => {
 
   const handleOpenRunGroup = (group: RunGroup) => {
     setRunDetailsGroup(group);
-    setRunDetailsOpenedAtMs(Date.now());
+    setRunDetailsOpenedAtMs(serverNow());
   };
 
   const handleCloseRunGroup = () => {

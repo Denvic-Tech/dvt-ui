@@ -17,11 +17,12 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import { getAvailableProfileSectionGroups } from '@/features/profile/user-profile-navigation';
 
-import { normalizeRole, useCurrentUser } from '@/entities/user';
+import { useCurrentUser } from '@/entities/user';
 
+import { can } from '@/shared/lib/permissions';
 import { useSettingsLink } from '@/shared/lib/settings-modal';
 
-import { useAuth } from '@/contexts/AuthContext.tsx';
+import { useAuth } from '@/contexts/AuthContext';
 
 const MENU_WIDTH = 228;
 const MENU_GROUP_IDS = new Set(['general', 'admin']);
@@ -88,10 +89,10 @@ export const UserMenu: React.FC = () => {
   const initial = (displayName[0] ?? 'U').toUpperCase();
   const groups = React.useMemo(
     () =>
-      getAvailableProfileSectionGroups(user?.role).filter(group =>
+      getAvailableProfileSectionGroups(user?.permissions).filter(group =>
         MENU_GROUP_IDS.has(group.id)
       ),
-    [user?.role]
+    [user?.permissions]
   );
 
   const handleLogout = async () => {
@@ -141,67 +142,69 @@ export const UserMenu: React.FC = () => {
         }}
         MenuListProps={{ disablePadding: true }}
       >
-        <MenuItem
-          component={RouterLink}
-          to='/profile'
-          disableRipple
-          onClick={close}
-          title='Открыть профиль'
-          sx={{
-            gap: '10px',
-            padding: '5px 8px 5px 10px',
-            borderRadius: '8px',
-            fontFamily: MENU_FONT_FAMILY,
-            '&:hover, &.Mui-focusVisible': { bgcolor: '#F5F6FA' },
-            '& .user-menu-chevron': {
-              flexShrink: 0,
-              color: '#9AA0AD',
-            },
-          }}
-        >
-          <Box
-            component='span'
-            sx={{ ...avatarSx, width: 28, height: 28, fontSize: 12 }}
-          >
-            {initial}
-          </Box>
-          <Box
-            component='span'
+        {user?.permissions?.includes('profile') && (
+          <MenuItem
+            component={RouterLink}
+            to='/profile'
+            disableRipple
+            onClick={close}
+            title='Открыть профиль'
             sx={{
-              flex: 1,
-              minWidth: 0,
-              display: 'flex',
-              flexDirection: 'column',
+              gap: '10px',
+              padding: '5px 8px 5px 10px',
+              borderRadius: '8px',
+              fontFamily: MENU_FONT_FAMILY,
+              '&:hover, &.Mui-focusVisible': { bgcolor: '#F5F6FA' },
+              '& .user-menu-chevron': {
+                flexShrink: 0,
+                color: '#9AA0AD',
+              },
             }}
           >
-            <Typography
+            <Box
               component='span'
-              noWrap
+              sx={{ ...avatarSx, width: 28, height: 28, fontSize: 12 }}
+            >
+              {initial}
+            </Box>
+            <Box
+              component='span'
               sx={{
-                color: '#1B1F2A',
-                fontFamily: MENU_FONT_FAMILY,
-                fontSize: 13.5,
-                fontWeight: 600,
-                lineHeight: '16px',
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
               }}
             >
-              {displayName}
-            </Typography>
-            <Typography
-              component='span'
-              noWrap
-              sx={{
-                color: '#6B7385',
-                fontFamily: MENU_FONT_FAMILY,
-                fontSize: 12,
-                lineHeight: '15px',
-              }}
-            >
-              {user?.email ?? ''}
-            </Typography>
-          </Box>
-          <IconChevronRight className='user-menu-chevron' size={14} />
-        </MenuItem>
+              <Typography
+                component='span'
+                noWrap
+                sx={{
+                  color: '#1B1F2A',
+                  fontFamily: MENU_FONT_FAMILY,
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  lineHeight: '16px',
+                }}
+              >
+                {displayName}
+              </Typography>
+              <Typography
+                component='span'
+                noWrap
+                sx={{
+                  color: '#6B7385',
+                  fontFamily: MENU_FONT_FAMILY,
+                  fontSize: 12,
+                  lineHeight: '15px',
+                }}
+              >
+                {user?.email ?? ''}
+              </Typography>
+            </Box>
+            <IconChevronRight className='user-menu-chevron' size={14} />
+          </MenuItem>
+        )}
 
         {groups.flatMap(group => [
           <Box
@@ -229,7 +232,7 @@ export const UserMenu: React.FC = () => {
         ])}
 
         <Box role='separator' sx={separatorSx} />
-        {normalizeRole(user?.role) === 'superadmin' && (
+        {can(user?.permissions, 'system') && (
           <MenuItem
             component={RouterLink}
             {...settingsLink}

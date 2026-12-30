@@ -27,11 +27,11 @@ import { SettingsModalHost } from '../SettingsModalHost';
 
 const user = vi.hoisted(() => ({
   role: 'superadmin',
+  permissions: ['system'],
   email: 'operator@example.com',
 }));
 vi.mock('@/entities/user', () => ({
   useCurrentUser: () => ({ user, loading: false }),
-  normalizeRole: (role: string) => role,
 }));
 vi.mock('@/widgets/profile/system-update-panel', () => ({
   OperatorUpdatePanel: () => <div>Обновления</div>,
@@ -154,6 +154,7 @@ const pick = async (label: string, option: string) => {
 };
 beforeEach(() => {
   user.role = 'superadmin';
+  user.permissions = ['system'];
   vi.spyOn(deploymentApi, 'read').mockResolvedValue(state);
   vi.spyOn(deploymentApi, 'preview').mockResolvedValue({
     before: config,
@@ -173,12 +174,32 @@ beforeEach(() => {
 vi.setConfig({ testTimeout: 20_000 });
 
 describe('Окно настроек', () => {
-  it.each(['admin', 'user'])('не загружает данные для роли %s', role => {
-    user.role = role;
-    open('#settings/integrations');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(appSettingsApi.get).not.toHaveBeenCalled();
-    expect(deploymentApi.read).not.toHaveBeenCalled();
+  it.each(['admin', 'user', 'superadmin'])(
+    'без права system не загружает данные для роли %s',
+    role => {
+      user.role = role;
+      user.permissions = [];
+      open('#settings/integrations');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(appSettingsApi.get).not.toHaveBeenCalled();
+      expect(deploymentApi.read).not.toHaveBeenCalled();
+    }
+  );
+  it('показывает настройки часового пояса DVT в новом окне', async () => {
+    vi.mocked(appSettingsApi.definitions).mockResolvedValue([
+      field('runtime.time_zone', 'general', 'string'),
+      field('runtime.zoned_schedules_enabled', 'general', 'boolean'),
+    ]);
+    vi.mocked(appSettingsApi.get).mockResolvedValue({
+      runtime: { time_zone: 'Asia/Tokyo', zoned_schedules_enabled: true },
+    });
+    open('#settings/general');
+    expect(
+      await screen.findByRole('combobox', { name: 'Часовой пояс' })
+    ).toHaveValue('Asia/Tokyo');
+    expect(
+      screen.getByRole('switch', { name: 'Расписания в местном времени' })
+    ).toBeChecked();
   });
   it('открывается поверх любой страницы и возвращает на неё', async () => {
     open('');

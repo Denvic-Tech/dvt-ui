@@ -1,4 +1,4 @@
-import { combineReducers } from '@reduxjs/toolkit';
+import { combineReducers, type UnknownAction } from '@reduxjs/toolkit';
 
 import { errorJournalReducer } from '@/app/errors/error-journal';
 import { languageReducer } from '@/app/i18n';
@@ -60,7 +60,7 @@ import { uiPreferencesReducer } from '@/entities/ui-preferences';
 
 import { apiUtilsReducer } from '@/shared/api/utils';
 
-export const rootReducer = combineReducers({
+const combined = combineReducers({
   websocket: websocketReducer,
   aiAnalysis: aiAnalysisReducer,
   expressionsConfig: expressionsConfigReducer,
@@ -117,4 +117,26 @@ export const rootReducer = combineReducers({
   fileStorageManagerViewer: fileStorageManagerViewerReducer,
 });
 
-export type RootState = ReturnType<typeof rootReducer>;
+export type RootState = ReturnType<typeof combined>;
+
+export function rootReducer(
+  state: RootState | undefined,
+  action: UnknownAction
+): RootState {
+  if (state && action.type === 'session/changed') {
+    // Keep installation and device preferences, discard user data and alert history.
+    return combined(
+      {
+        language: state.language,
+        uiLayout: state.uiLayout,
+        uiPreferences: state.uiPreferences,
+        setup: state.setup,
+        systemAvailability: state.systemAvailability,
+        systemUpdate: state.systemUpdate,
+        buildVersion: state.buildVersion,
+      },
+      action
+    );
+  }
+  return combined(state, action);
+}

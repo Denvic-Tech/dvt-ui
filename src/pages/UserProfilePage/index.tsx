@@ -22,8 +22,6 @@ import {
   canAccessProfilePath,
   DEFAULT_PROFILE_SECTION_PATH,
   getProfileSectionByPath,
-  PROFILE_SECTION_PATHS,
-  type ProfileNavigationRole,
   resolveProfileEntryPath,
 } from '@/features/profile/user-profile-navigation';
 
@@ -68,38 +66,6 @@ const RouteLoadingState: React.FC = () => (
   </PageLayout>
 );
 
-const AdminOnlyRoute: React.FC<{
-  allowed: boolean;
-  loading: boolean;
-  children: React.ReactNode;
-}> = ({ allowed, loading, children }) => {
-  if (loading) {
-    return <RouteLoadingState />;
-  }
-
-  if (!allowed) {
-    return <Navigate to={DEFAULT_PROFILE_SECTION_PATH} replace />;
-  }
-
-  return <>{children}</>;
-};
-
-const ProfileEntryRoute: React.FC<{
-  role: ProfileNavigationRole;
-  loading: boolean;
-}> = ({ role, loading }) => {
-  const { lastSectionPath } = useProfileLastSectionPreference();
-
-  // Access to the saved tab can only be decided once the role is known.
-  if (loading) {
-    return <RouteLoadingState />;
-  }
-
-  return (
-    <Navigate to={resolveProfileEntryPath(role, lastSectionPath)} replace />
-  );
-};
-
 const AppSettingsRoute = () => {
   const { namespaceId } = useParams();
   const { search, hash } = useLocation();
@@ -119,7 +85,8 @@ const AppSettingsRoute = () => {
 export default function ProfilePage() {
   const { user: currentUser, loading: currentUserLoading } = useCurrentUser();
   const { pathname, search, hash } = useLocation();
-  const { setLastSectionPath } = useProfileLastSectionPreference();
+  const { lastSectionPath, setLastSectionPath } =
+    useProfileLastSectionPreference();
 
   // Without a loaded user access is unknown, and the redirect to the default
   // tab must not replace the saved one.
@@ -127,32 +94,23 @@ export default function ProfilePage() {
     if (
       currentUser &&
       getProfileSectionByPath(pathname) &&
-      canAccessProfilePath(currentUser.role, pathname)
+      canAccessProfilePath(currentUser.permissions, pathname)
     ) {
       setLastSectionPath(pathname);
     }
   }, [currentUser, pathname, setLastSectionPath]);
 
-  const canAccessAdminPanel = canAccessProfilePath(
-    currentUser?.role,
-    PROFILE_SECTION_PATHS.admin
-  );
-  const canAccessServicesPanel = canAccessProfilePath(
-    currentUser?.role,
-    PROFILE_SECTION_PATHS.services
-  );
-  const canAccessOrganizationsPanel = canAccessProfilePath(
-    currentUser?.role,
-    PROFILE_SECTION_PATHS.organizations
-  );
-  const canAccessAppSettingsPanel = canAccessProfilePath(
-    currentUser?.role,
-    PROFILE_SECTION_PATHS.appSettings
-  );
-  const canAccessUpdatePanel = canAccessProfilePath(
-    currentUser?.role,
-    PROFILE_SECTION_PATHS.update
-  );
+  if (currentUserLoading) return <RouteLoadingState />;
+  const grants = currentUser?.permissions;
+  const path = pathname.replace(/\/+$/, '');
+  if (path === '/profile') {
+    return (
+      <Navigate to={resolveProfileEntryPath(grants, lastSectionPath)} replace />
+    );
+  }
+  if (!canAccessProfilePath(grants, path)) {
+    return <Navigate to={DEFAULT_PROFILE_SECTION_PATH} replace />;
+  }
 
   return (
     <Box
@@ -195,15 +153,6 @@ export default function ProfilePage() {
 
       <ContentShell>
         <Routes>
-          <Route
-            index
-            element={
-              <ProfileEntryRoute
-                role={currentUser?.role}
-                loading={currentUserLoading}
-              />
-            }
-          />
           <Route path='schedule' element={<SchedulePanel />} />
           <Route path='preferences' element={<PreferencesPanel />} />
           <Route path='extensions' element={<ExtensionsPanel />} />
@@ -211,72 +160,23 @@ export default function ProfilePage() {
           <Route path='mcp' element={<McpPanel />} />
           <Route
             path='admin'
-            element={
-              <AdminOnlyRoute
-                allowed={canAccessAdminPanel}
-                loading={currentUserLoading}
-              >
-                <AdminUsersPanel currentUser={currentUser} />
-              </AdminOnlyRoute>
-            }
+            element={<AdminUsersPanel currentUser={currentUser} />}
           />
-          <Route
-            path='organizations'
-            element={
-              <AdminOnlyRoute
-                allowed={canAccessOrganizationsPanel}
-                loading={currentUserLoading}
-              >
-                <AdminOrganizationsPanel />
-              </AdminOnlyRoute>
-            }
-          />
+          <Route path='organizations' element={<AdminOrganizationsPanel />} />
           <Route path='app-config' element={<AppSettingsRoute />} />
-          <Route
-            path='app-settings'
-            element={
-              <AdminOnlyRoute
-                allowed={canAccessAppSettingsPanel}
-                loading={currentUserLoading}
-              >
-                <AppSettingsRoute />
-              </AdminOnlyRoute>
-            }
-          />
+          <Route path='app-settings' element={<AppSettingsRoute />} />
           <Route
             path='app-settings/:namespaceId'
-            element={
-              <AdminOnlyRoute
-                allowed={canAccessAppSettingsPanel}
-                loading={currentUserLoading}
-              >
-                <AppSettingsRoute />
-              </AdminOnlyRoute>
-            }
+            element={<AppSettingsRoute />}
           />
-          <Route
-            path='services'
-            element={
-              <AdminOnlyRoute
-                allowed={canAccessServicesPanel}
-                loading={currentUserLoading}
-              >
-                <ServicesStatusPanel />
-              </AdminOnlyRoute>
-            }
-          />
+          <Route path='services' element={<ServicesStatusPanel />} />
           <Route
             path='update'
             element={
-              <AdminOnlyRoute
-                allowed={canAccessUpdatePanel}
-                loading={currentUserLoading}
-              >
-                <Navigate
-                  to={{ pathname: '/settings/maintenance', search, hash }}
-                  replace
-                />
-              </AdminOnlyRoute>
+              <Navigate
+                to={{ pathname: '/settings/maintenance', search, hash }}
+                replace
+              />
             }
           />
           <Route

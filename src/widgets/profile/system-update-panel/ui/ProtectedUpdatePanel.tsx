@@ -16,6 +16,7 @@ import {
   zOperationView,
 } from '@/shared/gatewayClient';
 import { toApiErrorPayload } from '@/shared/lib/errors';
+import { displayTime } from '@/shared/lib/time';
 import { Checkbox } from '@/shared/ui/primitives';
 import {
   SettingButton,
@@ -347,10 +348,10 @@ export function ProtectedUpdatePanel({
                       ? 'Установятся по очереди ' + path.join(' → ')
                       : catalog.catalog_fetched_at
                         ? 'Каталог от ' +
-                          new Date(catalog.catalog_fetched_at).toLocaleString(
-                            'ru-RU',
-                            { dateStyle: 'long', timeStyle: 'short' }
-                          )
+                          displayTime(catalog.catalog_fetched_at, {
+                            dateStyle: 'long',
+                            timeStyle: 'short',
+                          })
                         : undefined
                   }
                 >
@@ -493,7 +494,7 @@ export function ProtectedUpdatePanel({
                   label:
                     entry.version +
                     ' · ' +
-                    new Date(entry.created_at).toLocaleString('ru-RU', {
+                    displayTime(entry.created_at, {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     }),

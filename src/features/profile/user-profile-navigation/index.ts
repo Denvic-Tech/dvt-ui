@@ -3,7 +3,7 @@ export {
   profileSectionGroups,
   type ProfileSectionPath,
   profileSections,
-} from './model/profileSections.ts';
+} from './model/profileSections';
 export {
   canAccessProfilePath,
   canAccessProfileSection,
@@ -12,12 +12,10 @@ export {
   getAvailableProfileSections,
   getProfileSectionByPath,
   resolveProfileEntryPath,
-} from '@/features/profile/user-profile-navigation/model/helpers.ts';
+} from '@/features/profile/user-profile-navigation/model/helpers';
 export type {
-  ProfileNavigationRole,
   ProfileSectionConfig,
   ProfileSectionGroup,
   ProfileSectionGroupConfig,
   ProfileSectionGroupId,
-  ProfileSectionRoleRequirement,
-} from '@/features/profile/user-profile-navigation/model/types.ts';
+} from '@/features/profile/user-profile-navigation/model/types';

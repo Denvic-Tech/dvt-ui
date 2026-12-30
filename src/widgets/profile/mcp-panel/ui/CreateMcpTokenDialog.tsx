@@ -71,6 +71,7 @@ export const CreateMcpTokenDialog = ({
   };
 
   const handleCreate = async () => {
+    if (!isTokenAccessFormValid(form)) return;
     try {
       await createMcpToken({
         name: name.trim() || namePlaceholder,

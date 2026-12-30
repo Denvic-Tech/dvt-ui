@@ -16,6 +16,7 @@ import {
   startAIAnalysis,
 } from '@/entities/ai-analysis';
 
+import { useViewerZone } from '@/shared/lib/hooks/useViewerZone';
 import { Button, IconButton, Skeleton, Tooltip } from '@/shared/ui';
 
 import {
@@ -548,8 +549,10 @@ const CompletedItem = ({
   const isSuccess = item.status === 'success';
   const isError = item.status === 'error';
   const node = getAnalysisNode(item);
+  const zone = useViewerZone();
   const timeText = formatAnalysisRelativeTime(
-    item.finished_at ?? item.created_at
+    item.finished_at ?? item.created_at,
+    zone
   );
 
   const handleOpen = () => {

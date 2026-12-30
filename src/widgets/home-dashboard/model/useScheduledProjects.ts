@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import type { ProjectScheduleResponse } from '@/shared/gatewayClient';
+import { instantMs } from '@/shared/lib/time';
 
 import { homeDashboardApi } from '../api/homeDashboardApi';
 
@@ -24,7 +25,7 @@ const IDLE_STATE: ScheduleState = {
 };
 
 const toTime = (value: string | null | undefined): number => {
-  const time = value ? new Date(value).getTime() : Number.NaN;
+  const time = instantMs(value);
   return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY;
 };
 

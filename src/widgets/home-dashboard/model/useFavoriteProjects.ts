@@ -1,13 +1,13 @@
 import * as React from 'react';
 
+import { instantMs } from '@/shared/lib/time';
+
 import { homeDashboardApi } from '../api/homeDashboardApi';
 
 import type { HomeProject } from './types';
 
 const getUpdatedTime = (project: HomeProject): number => {
-  const time = new Date(
-    project.updated_at ?? project.created_at ?? ''
-  ).getTime();
+  const time = instantMs(project.updated_at ?? project.created_at);
   return Number.isFinite(time) ? time : 0;
 };
 
@@ -28,7 +28,7 @@ type FavoritesState = {
  * Favorites list plus optimistic star toggling. Until the list loads, the
  * star state falls back to `is_favorite` from the project payload.
  */
-export const useFavoriteProjects = () => {
+export const useFavoriteProjects = (enabled = true) => {
   const [state, setState] = React.useState<FavoritesState>({
     error: null,
     favorites: null,
@@ -64,12 +64,12 @@ export const useFavoriteProjects = () => {
   }, []);
 
   React.useEffect(() => {
-    reload();
+    if (enabled) reload();
 
     return () => {
       requestIdRef.current += 1;
     };
-  }, [reload]);
+  }, [enabled, reload]);
 
   const favoriteIds = React.useMemo(
     () =>

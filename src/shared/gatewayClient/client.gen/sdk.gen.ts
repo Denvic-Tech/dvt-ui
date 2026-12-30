@@ -184,6 +184,9 @@ import type {
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteData,
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteErrors,
   DeleteScheduleProjectsSchedulerScheduleProjectIdDeleteResponses,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteErrors,
+  DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses,
   DeleteUserAdminUsersUserIdDeleteData,
   DeleteUserAdminUsersUserIdDeleteErrors,
   DeleteUserAdminUsersUserIdDeleteResponses,
@@ -378,6 +381,8 @@ import type {
   GetRuntimeConfigSystemRuntimeConfigGetResponses,
   GetScheduledProjectsProjectsSchedulerScheduledGetData,
   GetScheduledProjectsProjectsSchedulerScheduledGetResponses,
+  GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+  GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetData,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetErrors,
   GetScheduledRunsWidgetWidgetsScheduledRunsGetResponses,
@@ -434,6 +439,8 @@ import type {
   GetUsersPublicAdminUsersGetData,
   GetUsersPublicAdminUsersGetErrors,
   GetUsersPublicAdminUsersGetResponses,
+  GetUserTimeZonesUserTimeZonesGetData,
+  GetUserTimeZonesUserTimeZonesGetResponses,
   GetVersionSystemVersionGetData,
   GetVersionSystemVersionGetResponses,
   ImportAgentSkillBundleAgentSkillsImportedBundlePostData,
@@ -463,6 +470,9 @@ import type {
   ListAnyStorageStorageListGetData,
   ListAnyStorageStorageListGetErrors,
   ListAnyStorageStorageListGetResponses,
+  ListClockHoldsProjectsSchedulerClockHoldsGetData,
+  ListClockHoldsProjectsSchedulerClockHoldsGetErrors,
+  ListClockHoldsProjectsSchedulerClockHoldsGetResponses,
   ListConnectionsDbConnectionsGetData,
   ListConnectionsDbConnectionsGetErrors,
   ListConnectionsDbConnectionsGetResponses,
@@ -517,6 +527,9 @@ import type {
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchErrors,
   PatchScheduleProjectsSchedulerScheduleProjectIdPatchResponses,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchErrors,
+  PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses,
   PostQueueQueuePostData,
   PostQueueQueuePostErrors,
   PostQueueQueuePostResponses,
@@ -532,6 +545,12 @@ import type {
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostErrors,
   PreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponses,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostErrors,
+  PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses,
+  PreviewScheduleProjectsSchedulerV2PreviewPostData,
+  PreviewScheduleProjectsSchedulerV2PreviewPostErrors,
+  PreviewScheduleProjectsSchedulerV2PreviewPostResponses,
   ProcessGraphOpProjectsProjectIdGraphOpsPostData,
   ProcessGraphOpProjectsProjectIdGraphOpsPostErrors,
   ProcessGraphOpProjectsProjectIdGraphOpsPostResponses,
@@ -571,6 +590,9 @@ import type {
   RenamePathStoragePathRenamePostData,
   RenamePathStoragePathRenamePostErrors,
   RenamePathStoragePathRenamePostResponses,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostErrors,
+  ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostErrors,
   ResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponses,
@@ -592,9 +614,14 @@ import type {
   SaveMasterFormScratchMasterFormsFormIdScratchPutData,
   SaveMasterFormScratchMasterFormsFormIdScratchPutErrors,
   SaveMasterFormScratchMasterFormsFormIdScratchPutResponses,
+  ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+  ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses,
   ScheduleProjectsSchedulerSchedulePostData,
   ScheduleProjectsSchedulerSchedulePostErrors,
   ScheduleProjectsSchedulerSchedulePostResponses,
+  ScheduleV2ProjectsSchedulerV2SchedulePostData,
+  ScheduleV2ProjectsSchedulerV2SchedulePostErrors,
+  ScheduleV2ProjectsSchedulerV2SchedulePostResponses,
   SearchDatasetsDataCatalogDatasetsGetData,
   SearchDatasetsDataCatalogDatasetsGetErrors,
   SearchDatasetsDataCatalogDatasetsGetResponses,
@@ -631,6 +658,9 @@ import type {
   SubmitSetupStepSuperadminSetupSuperadminPostData,
   SubmitSetupStepSuperadminSetupSuperadminPostErrors,
   SubmitSetupStepSuperadminSetupSuperadminPostResponses,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostErrors,
+  SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses,
   SyncExtensionsExtensionsSyncPostData,
   SyncExtensionsExtensionsSyncPostResponses,
   TruncateTableUtilsDdlTruncateTablePostData,
@@ -693,6 +723,9 @@ import type {
   UpdateUserPublicAdminUsersPatchData,
   UpdateUserPublicAdminUsersPatchErrors,
   UpdateUserPublicAdminUsersPatchResponses,
+  UpdateUserTimeZoneUserTimeZonePatchData,
+  UpdateUserTimeZoneUserTimeZonePatchErrors,
+  UpdateUserTimeZoneUserTimeZonePatchResponses,
   UploadFileViaGatewayStorageUploadFilePostData,
   UploadFileViaGatewayStorageUploadFilePostErrors,
   UploadFileViaGatewayStorageUploadFilePostResponses,
@@ -822,6 +855,8 @@ import {
   zDeleteQueueTopicQueueTopicsTopicIdDeleteResponse,
   zDeleteScheduleProjectsSchedulerScheduleProjectIdDeleteData,
   zDeleteScheduleProjectsSchedulerScheduleProjectIdDeleteResponse,
+  zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+  zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponse,
   zDeleteUserAdminUsersUserIdDeleteData,
   zDeleteUserAdminUsersUserIdDeleteResponse,
   zDeleteUserAdminUsersUserIdentifierDeleteData,
@@ -956,6 +991,8 @@ import {
   zGetRuntimeConfigSystemRuntimeConfigGetResponse,
   zGetScheduledProjectsProjectsSchedulerScheduledGetData,
   zGetScheduledProjectsProjectsSchedulerScheduledGetResponse,
+  zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+  zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponse,
   zGetScheduledRunsWidgetWidgetsScheduledRunsGetData,
   zGetScheduledRunsWidgetWidgetsScheduledRunsGetResponse,
   zGetServicesSystemInfoSystemServicesStatsGetData,
@@ -1000,6 +1037,8 @@ import {
   zGetUsersAdminUsersGetResponse,
   zGetUsersPublicAdminUsersGetData,
   zGetUsersPublicAdminUsersGetResponse,
+  zGetUserTimeZonesUserTimeZonesGetData,
+  zGetUserTimeZonesUserTimeZonesGetResponse,
   zGetVersionSystemVersionGetData,
   zGetVersionSystemVersionGetResponse,
   zImportAgentSkillBundleAgentSkillsImportedBundlePostData,
@@ -1020,6 +1059,8 @@ import {
   zListAiAnalysisRequestsProjectsProjectIdAiAnalyzeGetResponse,
   zListAnyStorageStorageListGetData,
   zListAnyStorageStorageListGetResponse,
+  zListClockHoldsProjectsSchedulerClockHoldsGetData,
+  zListClockHoldsProjectsSchedulerClockHoldsGetResponse,
   zListConnectionsDbConnectionsGetData,
   zListConnectionsDbConnectionsGetResponse,
   zListConnectionsPublicDbConnectionsGetData,
@@ -1061,6 +1102,8 @@ import {
   zPatchMasterFormRowsMasterFormsFormIdRowsPatchResponse,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchData,
   zPatchScheduleProjectsSchedulerScheduleProjectIdPatchResponse,
+  zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+  zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponse,
   zPostQueueQueuePostData,
   zPostQueueQueuePostResponse,
   zPreviewDeploymentSettingsInstallationSettingsPreviewPostData,
@@ -1071,6 +1114,10 @@ import {
   zPreviewImportProjectsImportPreviewPostResponse,
   zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostData,
   zPreviewMasterFormExcelMasterFormsFormIdExcelPreviewPostResponse,
+  zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+  zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponse,
+  zPreviewScheduleProjectsSchedulerV2PreviewPostData,
+  zPreviewScheduleProjectsSchedulerV2PreviewPostResponse,
   zProcessGraphOpProjectsProjectIdGraphOpsPostData,
   zProcessGraphOpProjectsProjectIdGraphOpsPostResponse,
   zPublishMasterFormDraftMasterFormsFormIdDraftPublishPostData,
@@ -1098,6 +1145,8 @@ import {
   zRemoveImportedAgentSkillBundleAgentSkillsImportedBundleDeleteResponse,
   zRenamePathStoragePathRenamePostData,
   zRenamePathStoragePathRenamePostResponse,
+  zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+  zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponse,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostData,
   zResolveWriteColumnsUtilsDdlResolveWriteColumnsPostResponse,
   zRestoreMasterFormVersionMasterFormsFormIdVersionsVersionNumberRestorePostData,
@@ -1112,8 +1161,12 @@ import {
   zSaveMasterFormSchemaMasterFormsFormIdSchemaPostResponse,
   zSaveMasterFormScratchMasterFormsFormIdScratchPutData,
   zSaveMasterFormScratchMasterFormsFormIdScratchPutResponse,
+  zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+  zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponse,
   zScheduleProjectsSchedulerSchedulePostData,
   zScheduleProjectsSchedulerSchedulePostResponse,
+  zScheduleV2ProjectsSchedulerV2SchedulePostData,
+  zScheduleV2ProjectsSchedulerV2SchedulePostResponse,
   zSearchDatasetsDataCatalogDatasetsGetData,
   zSearchDatasetsDataCatalogDatasetsGetResponse,
   zSearchProjectsProjectsSearchGetData,
@@ -1135,6 +1188,8 @@ import {
   zSubmitSetupStepOrganizationSetupOrganizationPostResponse,
   zSubmitSetupStepSuperadminSetupSuperadminPostData,
   zSubmitSetupStepSuperadminSetupSuperadminPostResponse,
+  zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+  zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponse,
   zSyncExtensionsExtensionsSyncPostData,
   zSyncExtensionsExtensionsSyncPostResponse,
   zTruncateTableUtilsDdlTruncateTablePostData,
@@ -1177,6 +1232,8 @@ import {
   zUpdateUserAdminUsersUserIdentifierPatchResponse,
   zUpdateUserPublicAdminUsersPatchData,
   zUpdateUserPublicAdminUsersPatchResponse,
+  zUpdateUserTimeZoneUserTimeZonePatchData,
+  zUpdateUserTimeZoneUserTimeZonePatchResponse,
   zUploadFileViaGatewayStorageUploadFilePostData,
   zUploadFileViaGatewayStorageUploadFilePostResponse,
   zUploadNodeFileInputProjectsProjectIdGraphNodesNodeIdFileInputsInputNamePostData,
@@ -3001,6 +3058,312 @@ export const getScheduledProjectsProjectsSchedulerScheduledGet = <
     },
     url: '/projects/scheduler/scheduled',
     ...options,
+  });
+};
+
+/**
+ * Schedule Capabilities
+ */
+export const scheduleCapabilitiesProjectsSchedulerV2CapabilitiesGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).get<
+    ScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zScheduleCapabilitiesProjectsSchedulerV2CapabilitiesGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/capabilities',
+    ...options,
+  });
+};
+
+/**
+ * Get Scheduled Projects V2
+ */
+export const getScheduledProjectsV2ProjectsSchedulerV2ScheduledGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).get<
+    GetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetScheduledProjectsV2ProjectsSchedulerV2ScheduledGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/scheduled',
+    ...options,
+  });
+};
+
+/**
+ * Preview Schedule
+ */
+export const previewScheduleProjectsSchedulerV2PreviewPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PreviewScheduleProjectsSchedulerV2PreviewPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    PreviewScheduleProjectsSchedulerV2PreviewPostResponses,
+    PreviewScheduleProjectsSchedulerV2PreviewPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPreviewScheduleProjectsSchedulerV2PreviewPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPreviewScheduleProjectsSchedulerV2PreviewPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/preview',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Schedule V2
+ */
+export const scheduleV2ProjectsSchedulerV2SchedulePost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ScheduleV2ProjectsSchedulerV2SchedulePostData, ThrowOnError>
+) => {
+  return (options.client ?? client).post<
+    ScheduleV2ProjectsSchedulerV2SchedulePostResponses,
+    ScheduleV2ProjectsSchedulerV2SchedulePostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zScheduleV2ProjectsSchedulerV2SchedulePostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zScheduleV2ProjectsSchedulerV2SchedulePostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/schedule',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Delete Schedule V2
+ */
+export const deleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDelete = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).delete<
+    DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponses,
+    DeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zDeleteScheduleV2ProjectsSchedulerV2ScheduleProjectIdDeleteResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/schedule/{project_id}',
+    ...options,
+  });
+};
+
+/**
+ * Patch Schedule V2
+ */
+export const patchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatch = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).patch<
+    PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponses,
+    PatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPatchScheduleV2ProjectsSchedulerV2ScheduleProjectIdPatchResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/schedule/{project_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * Suspend Schedule
+ *
+ * Suspend new triggers without cancelling existing retries. A null reason resumes.
+ */
+export const suspendScheduleProjectsSchedulerV2SuspendProjectIdPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponses,
+    SuspendScheduleProjectsSchedulerV2SuspendProjectIdPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zSuspendScheduleProjectsSchedulerV2SuspendProjectIdPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/v2/suspend/{project_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+};
+
+/**
+ * List Clock Holds
+ */
+export const listClockHoldsProjectsSchedulerClockHoldsGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<
+    ListClockHoldsProjectsSchedulerClockHoldsGetData,
+    ThrowOnError
+  >
+) => {
+  return (options?.client ?? client).get<
+    ListClockHoldsProjectsSchedulerClockHoldsGetResponses,
+    ListClockHoldsProjectsSchedulerClockHoldsGetErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zListClockHoldsProjectsSchedulerClockHoldsGetData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zListClockHoldsProjectsSchedulerClockHoldsGetResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/clock-holds',
+    ...options,
+  });
+};
+
+/**
+ * Resolve Clock Hold
+ */
+export const resolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponses,
+    ResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostData.parseAsync(
+        data
+      );
+    },
+    responseValidator: async data => {
+      return await zResolveClockHoldProjectsSchedulerClockHoldsRunIdResolvePostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/projects/scheduler/clock-holds/{run_id}/resolve',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 };
 
@@ -4946,6 +5309,44 @@ export const listMasterFormVersionsMasterFormsFormIdVersionsGet = <
     },
     url: '/master-forms/{form_id}/versions',
     ...options,
+  });
+};
+
+/**
+ * Preview Master Form Schema
+ *
+ * Check candidate field semantics and composite keys without creating a version.
+ */
+export const previewMasterFormSchemaMasterFormsFormIdSchemaPreviewPost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<
+    PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData,
+    ThrowOnError
+  >
+) => {
+  return (options.client ?? client).post<
+    PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponses,
+    PreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostData.parseAsync(
+        data
+      );
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zPreviewMasterFormSchemaMasterFormsFormIdSchemaPreviewPostResponse.parseAsync(
+        data
+      );
+    },
+    url: '/master-forms/{form_id}/schema/preview',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 };
 
@@ -7017,8 +7418,6 @@ export const createUserAdminUsersPost = <ThrowOnError extends boolean = false>(
 
 /**
  * Получить информацию о пользователе
- *
- * Получить информацию о пользователе.
  */
 export const getUserInfoUserInfoGet = <ThrowOnError extends boolean = false>(
   options?: Options<GetUserInfoUserInfoGetData, ThrowOnError>
@@ -7037,6 +7436,64 @@ export const getUserInfoUserInfoGet = <ThrowOnError extends boolean = false>(
     },
     url: '/user/info',
     ...options,
+  });
+};
+
+/**
+ * Get User Time Zones
+ *
+ * The same offline catalog used by the scheduler, without administrative settings.
+ */
+export const getUserTimeZonesUserTimeZonesGet = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetUserTimeZonesUserTimeZonesGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    GetUserTimeZonesUserTimeZonesGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zGetUserTimeZonesUserTimeZonesGetData.parseAsync(data);
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zGetUserTimeZonesUserTimeZonesGetResponse.parseAsync(data);
+    },
+    url: '/user/time-zones',
+    ...options,
+  });
+};
+
+/**
+ * Update User Time Zone
+ */
+export const updateUserTimeZoneUserTimeZonePatch = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<UpdateUserTimeZoneUserTimeZonePatchData, ThrowOnError>
+) => {
+  return (options.client ?? client).patch<
+    UpdateUserTimeZoneUserTimeZonePatchResponses,
+    UpdateUserTimeZoneUserTimeZonePatchErrors,
+    ThrowOnError
+  >({
+    requestValidator: async data => {
+      return await zUpdateUserTimeZoneUserTimeZonePatchData.parseAsync(data);
+    },
+    responseType: 'json',
+    responseValidator: async data => {
+      return await zUpdateUserTimeZoneUserTimeZonePatchResponse.parseAsync(
+        data
+      );
+    },
+    url: '/user/time-zone',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 };
 

@@ -10,27 +10,32 @@ import {
   resolveProfileEntryPath,
 } from '@/features/profile/user-profile-navigation';
 
+import { grants } from '@/entities/user/model/__tests__/grants';
+
 describe('features/user-profile-navigation', () => {
   it('opens the saved section only when the role can access it', () => {
-    expect(resolveProfileEntryPath('user', PROFILE_SECTION_PATHS.mcp)).toBe(
-      PROFILE_SECTION_PATHS.mcp
-    );
-    expect(resolveProfileEntryPath('user', PROFILE_SECTION_PATHS.admin)).toBe(
+    expect(
+      resolveProfileEntryPath(grants('user'), PROFILE_SECTION_PATHS.mcp)
+    ).toBe(PROFILE_SECTION_PATHS.mcp);
+    expect(
+      resolveProfileEntryPath(grants('user'), PROFILE_SECTION_PATHS.admin)
+    ).toBe(PROFILE_SECTION_PATHS.preferences);
+    expect(resolveProfileEntryPath(grants('user'), '/profile/unknown')).toBe(
       PROFILE_SECTION_PATHS.preferences
     );
-    expect(resolveProfileEntryPath('user', '/profile/unknown')).toBe(
-      PROFILE_SECTION_PATHS.preferences
-    );
-    expect(resolveProfileEntryPath('user', null)).toBe(
+    expect(resolveProfileEntryPath(grants('user'), null)).toBe(
       PROFILE_SECTION_PATHS.preferences
     );
     expect(
-      resolveProfileEntryPath('superadmin', '/profile/app-settings/runtime')
+      resolveProfileEntryPath(
+        grants('superadmin'),
+        '/profile/app-settings/runtime'
+      )
     ).toBe(PROFILE_SECTION_PATHS.preferences);
   });
 
   it('allows public sections for regular users', () => {
-    const items = getAvailableProfileSections('user');
+    const items = getAvailableProfileSections(grants('user'));
 
     expect(items.map(item => item.to)).toEqual([
       PROFILE_SECTION_PATHS.preferences,
@@ -40,7 +45,7 @@ describe('features/user-profile-navigation', () => {
   });
 
   it('builds grouped navigation without changing role-based access', () => {
-    expect(getAvailableProfileSectionGroups('user')).toEqual([
+    expect(getAvailableProfileSectionGroups(grants('user'))).toEqual([
       {
         id: 'general',
         label: 'Основное',
@@ -61,44 +66,55 @@ describe('features/user-profile-navigation', () => {
       },
     ]);
     expect(
-      getAvailableProfileSectionGroups('superadmin').map(group => group.id)
+      getAvailableProfileSectionGroups(grants('superadmin')).map(
+        group => group.id
+      )
     ).toEqual(['general', 'admin', 'system']);
   });
 
   it('allows admin sections for admin and superadmin roles', () => {
-    expect(canAccessProfilePath('admin', PROFILE_SECTION_PATHS.admin)).toBe(
-      true
-    );
     expect(
-      canAccessProfilePath('superadmin', PROFILE_SECTION_PATHS.organizations)
+      canAccessProfilePath(grants('admin'), PROFILE_SECTION_PATHS.admin)
     ).toBe(true);
     expect(
-      canAccessProfilePath('admin', PROFILE_SECTION_PATHS.organizations)
+      canAccessProfilePath(
+        grants('superadmin'),
+        PROFILE_SECTION_PATHS.organizations
+      )
+    ).toBe(true);
+    expect(
+      canAccessProfilePath(grants('admin'), PROFILE_SECTION_PATHS.organizations)
     ).toBe(false);
     expect(
-      canAccessProfilePath('superadmin', PROFILE_SECTION_PATHS.services)
+      canAccessProfilePath(grants('superadmin'), PROFILE_SECTION_PATHS.services)
     ).toBe(true);
     expect(
-      canAccessProfilePath('superadmin', PROFILE_SECTION_PATHS.update)
+      canAccessProfilePath(grants('superadmin'), PROFILE_SECTION_PATHS.update)
     ).toBe(true);
-    expect(canAccessProfilePath('admin', PROFILE_SECTION_PATHS.update)).toBe(
-      false
-    );
-    expect(canAccessProfilePath('user', PROFILE_SECTION_PATHS.update)).toBe(
-      false
-    );
     expect(
-      canAccessProfilePath('user', PROFILE_SECTION_PATHS.appSettings)
+      canAccessProfilePath(grants('admin'), PROFILE_SECTION_PATHS.update)
     ).toBe(false);
     expect(
-      canAccessProfilePath('superadmin', PROFILE_SECTION_PATHS.appSettings)
+      canAccessProfilePath(grants('user'), PROFILE_SECTION_PATHS.update)
+    ).toBe(false);
+    expect(
+      canAccessProfilePath(grants('user'), PROFILE_SECTION_PATHS.appSettings)
+    ).toBe(false);
+    expect(
+      canAccessProfilePath(
+        grants('superadmin'),
+        PROFILE_SECTION_PATHS.appSettings
+      )
     ).toBe(true);
     expect(
-      canAccessProfilePath('superadmin', '/profile/app-settings/runtime')
+      canAccessProfilePath(
+        grants('superadmin'),
+        '/profile/app-settings/runtime'
+      )
     ).toBe(true);
-    expect(canAccessProfilePath('superadmin', '/profile/app-config')).toBe(
-      true
-    );
+    expect(
+      canAccessProfilePath(grants('superadmin'), '/profile/app-config')
+    ).toBe(true);
     expect(canAccessProfilePath(null, PROFILE_SECTION_PATHS.admin)).toBe(false);
   });
 
@@ -111,10 +127,12 @@ describe('features/user-profile-navigation', () => {
     expect(adminSection).not.toBeNull();
     expect(scheduleSection).not.toBeNull();
     expect(
-      adminSection != null && canAccessProfileSection('admin', adminSection)
+      adminSection != null &&
+        canAccessProfileSection(grants('admin'), adminSection)
     ).toBe(true);
     expect(
-      adminSection != null && canAccessProfileSection('user', adminSection)
+      adminSection != null &&
+        canAccessProfileSection(grants('user'), adminSection)
     ).toBe(false);
     expect(
       getProfileSectionByPath(PROFILE_SECTION_PATHS.organizations)
@@ -123,6 +141,8 @@ describe('features/user-profile-navigation', () => {
       scheduleSection != null &&
         canAccessProfileSection(undefined, scheduleSection)
     ).toBe(false);
-    expect(canAccessProfilePath('admin', '/profile/unknown')).toBe(false);
+    expect(canAccessProfilePath(grants('admin'), '/profile/unknown')).toBe(
+      false
+    );
   });
 });

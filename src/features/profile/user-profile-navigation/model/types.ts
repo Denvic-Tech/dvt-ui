@@ -1,12 +1,7 @@
 import type { ElementType } from 'react';
 
-import type { DvtDefaultRoles } from '@/shared/gatewayClient';
+import type { ModulePermission } from '@/shared/gatewayClient';
 
-import type { ProfileSectionPath } from './profileSections.ts';
-
-export const AnyRole = '*';
-
-export type ProfileSectionRoleRequirement = DvtDefaultRoles | typeof AnyRole;
 export type ProfileSectionGroupId = 'general' | 'admin' | 'settings' | 'system';
 
 export type ProfileSectionGroupConfig = {
@@ -19,10 +14,8 @@ export type ProfileSectionConfig = {
   label: string;
   icon: ElementType;
   group: ProfileSectionGroupId;
-  require_roles?: readonly ProfileSectionRoleRequirement[];
+  permission: ModulePermission;
 };
-
-export type ProfileNavigationRole = DvtDefaultRoles | string | null | undefined;
 
 export type ProfileSectionGroup = ProfileSectionGroupConfig & {
   items: ProfileSectionConfig[];

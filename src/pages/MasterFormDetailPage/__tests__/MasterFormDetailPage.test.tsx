@@ -26,6 +26,9 @@ import { ApiError } from '@/shared/lib/errors';
 
 import MasterFormDetailPage from '../index';
 
+const getCurrentUser = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/user', () => ({ useCurrentUser: getCurrentUser }));
+
 const gateway = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
@@ -166,8 +169,49 @@ function renderWorkspace(initialEntry = '/master-forms/form-1') {
 describe('MasterFormDetailPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    getCurrentUser.mockReturnValue({
+      user: { permissions: ['master_forms', 'projects'] },
+      loading: false,
+    });
     gateway.get.mockResolvedValue({ data: details });
     gateway.editor.mockResolvedValue({ data: true });
+  });
+
+  it('removes usage deep links without mounting project content and keeps all form tabs editable', async () => {
+    getCurrentUser.mockReturnValue({
+      user: { permissions: ['master_forms'] },
+      loading: false,
+    });
+    gateway.get.mockResolvedValue({
+      data: {
+        ...details,
+        readers: [{ project_id: 'p', project_name: 'Расчёт', node_ui_id: 'n' }],
+      },
+    });
+    renderWorkspace('/master-forms/form-1?tab=usage&keep=1');
+    expect(
+      await screen.findByRole('tabpanel', { name: 'Данные' })
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByLabelText('URL')).toHaveTextContent(
+        /^\/master-forms\/form-1\?keep=1$/
+      )
+    );
+    expect(screen.queryByText(/Где используется|Проекты|Расчёт/)).toBeNull();
+    expect(document.querySelector('a[href*="project-editor"]')).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Черновое значение')).not.toHaveAttribute(
+        'readonly'
+      )
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Поля' }));
+    expect(screen.getByRole('button', { name: 'Изменить поле' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Версии' }));
+    expect(screen.getByRole('button', { name: 'Изменить тег' })).toBeEnabled();
+    expect(
+      screen.getByRole('link', { name: 'К мастер-формам' })
+    ).toHaveAttribute('href', '/master-forms');
   });
 
   it('loads the form and starts on the active data version', async () => {
